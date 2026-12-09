@@ -27,9 +27,57 @@
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script>
-    // v7.0.0 Clean Boot: purges any legacy IndexedDB OTA cache so iPhone, iPad & Windows always run the exact live PWA version.
+    // v7.1.0 Safe Semver OTA Bootloader: auto-loads newer Admin-published updates from Google Drive/IndexedDB (bypass with ?safe=1)
     (function () {
-      try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
+      function parseVer(v) {
+        return String(v || '0').replace(/^[^0-9]*/, '').split('.').map(function (n) { return parseInt(n, 10) || 0; });
+      }
+      function compareVer(a, b) {
+        var pa = parseVer(a), pb = parseVer(b);
+        var len = Math.max(pa.length, pb.length);
+        for (var i = 0; i < len; i++) {
+          var da = pa[i] || 0, db = pb[i] || 0;
+          if (da !== db) return da > db ? 1 : -1;
+        }
+        return 0;
+      }
+      window.__giatUiCompareVer = compareVer;
+      if (window.__GIATUI_OTA_BOOTED__) return;
+      if (/[?&]safe=1(?:&|$)/i.test(window.location.search || '')) {
+        try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
+        return;
+      }
+      var BASE_VER = 'v7.1.0';
+      try {
+        var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
+        req.onupgradeneeded = function (ev) {
+          var db = ev.target.result;
+          if (!db.objectStoreNames.contains('bundles')) db.createObjectStore('bundles', { keyPath: 'id' });
+        };
+        req.onsuccess = function (ev) {
+          var db = ev.target.result;
+          try {
+            var tx = db.transaction('bundles', 'readonly');
+            var getReq = tx.objectStore('bundles').get('active_update');
+            getReq.onsuccess = function () {
+              var rec = getReq.result;
+              if (!rec || !rec.html || !rec.version) return;
+              if (compareVer(rec.version, BASE_VER) <= 0) {
+                try {
+                  var wtx = db.transaction('bundles', 'readwrite');
+                  wtx.objectStore('bundles').delete('active_update');
+                } catch (e) {}
+                return;
+              }
+              window.__GIATUI_OTA_BOOTED__ = true;
+              var injected = rec.html.replace('<head>', '<head><script>window.__GIATUI_OTA_BOOTED__=true;<\/script>');
+              document.open();
+              document.write(injected);
+              document.close();
+            };
+          } catch (e) {}
+        };
+      } catch (e) {}
     })();
   </script>
 
@@ -709,7 +757,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <h1 id="header-shop-name" class="font-extrabold text-slate-900 text-sm sm:text-base md:text-lg truncate">Tiệm giặt ủi Ngọc Trí</h1>
-              <span id="app-version-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-700 shrink-0">v7.0.0</span>
+              <span id="app-version-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-700 shrink-0">v7.1.0</span>
             </div>
             <div class="flex items-center gap-2 text-[11px] text-slate-500">
               <span id="header-role-subtitle" class="truncate">Nhận đồ • Tem 60×40mm • Drive Sync</span>
@@ -1850,7 +1898,7 @@
                 <div class="p-2.5 rounded-lg bg-white/90 border border-indigo-200/70 flex items-center justify-between gap-2">
                   <div class="min-w-0">
                     <span class="block text-[10px] font-bold uppercase text-slate-500">Authorized JavaScript Origin (dán vào Google Cloud Console)</span>
-                    <code id="oauth-origin-url" class="text-[11px] font-mono font-bold text-indigo-700 break-all">https://giat-ui-ngoc-tri.pages.dev</code>
+                    <code id="oauth-origin-url" class="text-[11px] font-mono font-bold text-indigo-700 break-all">https://ngocduy200199-max.github.io</code>
                   </div>
                   <button type="button" id="btn-copy-oauth-origin" class="px-2.5 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold text-[11px] shrink-0">Copy</button>
                 </div>
@@ -2288,26 +2336,64 @@
             </div>
 
             <div class="lg:col-span-5 space-y-5">
-              <!-- SYSTEM STATUS & PWA VERSION CARD -->
+              <!-- SYSTEM STATUS & DIRECT ADMIN OTA UPDATE CARD -->
               <div class="bg-gradient-to-br from-emerald-50 via-white to-sky-50 rounded-2xl border-2 border-emerald-200/90 shadow-xs p-5 space-y-3.5">
                 <div class="flex items-center justify-between gap-2">
                   <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
-                    <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i>
-                    Web & App PWA (iPhone • iPad • Windows)
+                    <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
+                    Cập nhật trực tiếp qua Admin (Không cần GitHub)
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v7.0.0</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v7.1.0</span>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed">
-                  Ứng dụng chạy chuẩn <strong>Web + App cài đặt (PWA)</strong> trên <strong>iPhone, iPad &amp; Windows</strong> (hỗ trợ Cloudflare Pages, GitHub Pages, Vercel). Mọi đơn hàng, trạng thái, thanh toán, nhân viên và lương tự động đồng bộ 2 chiều thời gian thực qua Google Drive/Sheets trên tất cả thiết bị.
+                  Sau này khi có bản mới, Admin chỉ cần chọn tệp <strong>.ZIP</strong> hoặc <strong>.HTML</strong> ngay tại đây — hệ thống sẽ tự đẩy lên Google Drive để <strong>tất cả iPhone, iPad &amp; Windows tự động cập nhật</strong> mà không cần vào GitHub nữa.
                 </p>
+
+                <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1">
+                  <div class="flex justify-between gap-2">
+                    <span class="text-slate-500">Bản đang chạy:</span>
+                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v7.1.0)</strong>
+                  </div>
+                  <div class="flex justify-between gap-2">
+                    <span class="text-slate-500">Cập nhật lúc:</span>
+                    <span id="ota-updated-at" class="text-slate-700 font-medium">Chạy trực tiếp từ Web/App</span>
+                  </div>
+                  <div class="flex justify-between gap-2">
+                    <span class="text-slate-500">Bản OTA trên Drive:</span>
+                    <span id="ota-cloud-ver-label" class="text-sky-700 font-bold">Chưa kiểm tra</span>
+                  </div>
+                </div>
+
+                <div id="ota-progress-banner" class="hidden p-2.5 rounded-xl bg-sky-100 border border-sky-300 text-sky-900 text-xs font-bold flex items-center gap-2">
+                  <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+                  <span id="ota-progress-text">Đang xử lý bản cập nhật...</span>
+                </div>
+
+                <label for="inp-ota-file" class="cursor-pointer w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all">
+                  <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                  <span>Tải tệp .ZIP / .HTML để cập nhật toàn bộ máy</span>
+                  <input id="inp-ota-file" type="file" accept=".zip,.html,application/zip,text/html" class="hidden" />
+                </label>
+
                 <div class="grid grid-cols-2 gap-2">
-                  <button type="button" id="btn-admin-sync-now" class="py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all">
-                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                    <span>Đồng bộ 2 chiều ngay</span>
+                  <button type="button" id="btn-ota-check-cloud" class="py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all">
+                    <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+                    <span>Kiểm tra bản mới</span>
                   </button>
-                  <button type="button" id="btn-admin-force-reload" class="py-2.5 px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+                  <button type="button" id="btn-ota-reset" class="py-2.5 px-3 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Gỡ OTA về gốc</span>
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-emerald-200/60">
+                  <button type="button" id="btn-admin-sync-now" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>Đồng bộ 2 chiều &amp; Ảnh</span>
+                  </button>
+                  <button type="button" id="btn-admin-force-reload" class="py-2 px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
                     <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
-                    <span>Tải lại trang mới nhất</span>
+                    <span>Tải lại trang</span>
                   </button>
                 </div>
               </div>
@@ -2318,7 +2404,7 @@
                     <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i>
                     Sao lưu cục bộ &amp; Phiên bản
                   </h3>
-                  <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-700 text-xs font-bold">v7.0.0</span>
+                  <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-700 text-xs font-bold">v7.1.0</span>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -2644,7 +2730,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v7.0.0';
+      const APP_VERSION = 'v7.1.0';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbzuNPmkGLp9kBQ6wwg0InqcYhRyZ62-ICZeJ5Bl7PbOcfj-_9jgHrHDd9np3yuQUTCIkQ/exec'; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -3657,6 +3743,30 @@ function doPost(e) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var body = JSON.parse(e.postData.contents);
 
+    if (body.action === 'upload_photo' && body.dataUrl) {
+      var folderName = 'GiatUiPro_Photos';
+      var folders = DriveApp.getFoldersByName(folderName);
+      var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+      var parts = String(body.dataUrl).split(',');
+      var meta = parts[0] || '';
+      var b64 = parts.length > 1 ? parts[1] : parts[0];
+      var mimeMatch = meta.match(/data:([^;]+);base64/i);
+      var mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+      var ext = mimeType.indexOf('png') >= 0 ? 'png' : 'jpg';
+      var safeId = String(body.orderId || 'ORDER').replace(/[^a-zA-Z0-9_-]/g, '');
+      var idx = Number(body.index || 1);
+      var fileName = safeId + '_' + idx + '_' + Date.now() + '.' + ext;
+      var bytes = Utilities.base64Decode(b64);
+      var blob = Utilities.newBlob(bytes, mimeType, fileName);
+      var imgFile = folder.createFile(blob);
+      try {
+        imgFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      } catch (shareErr) {}
+      var fileId = imgFile.getId();
+      var thumbUrl = 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1000';
+      return jsonOut({ ok: true, fileId: fileId, url: thumbUrl, viewUrl: imgFile.getUrl() });
+    }
+
     if (body.action === 'publish_update' && body.html) {
       var fname = 'GiatUiPro_OTA_Bundle.html';
       var files = DriveApp.getFilesByName(fname);
@@ -3671,11 +3781,12 @@ function doPost(e) {
     var wageLogs = Array.isArray(body.wageLogs) ? body.wageLogs : [];
     var now = new Date().toISOString();
 
-    // 1. Luu JSON dong bo vao sheet CauHinh_TaiKhoan (bo anh lon de nhe sheet)
+    // 1. Luu JSON dong bo (giu nguyen link anh Google Drive, chi bo chuoi base64 chua tai len)
     var lightOrders = orders.map(function(o) {
       var copy = {};
       for (var k in o) { if (k !== 'photos') copy[k] = o[k]; }
-      copy.photos = [];
+      var rawPhotos = Array.isArray(o.photos) ? o.photos : [];
+      copy.photos = rawPhotos.filter(function(p) { return typeof p === 'string' && p.indexOf('https://') === 0; });
       return copy;
     });
     try {
@@ -3696,8 +3807,8 @@ function doPost(e) {
       ['wageLogs', wagesStr.length < 48000 ? wagesStr : JSON.stringify(wageLogs.slice(0, 100)), now]
     ]);
 
-    // 2. Cap nhat bang chi tiet DonHang
-    var orderHeaders = ['MaDon', 'KhachHang', 'SDT', 'QuanAo', 'Men', 'GaGoi', 'Mung', 'TongSL', 'NgayGiat', 'NgayLay', 'NVNhan', 'TrangThai', 'SoTien', 'ThanhToan', 'GhiChu'];
+    // 2. Cap nhat bang chi tiet DonHang (co cot LinkAnhDrive)
+    var orderHeaders = ['MaDon', 'KhachHang', 'SDT', 'QuanAo', 'Men', 'GaGoi', 'Mung', 'TongSL', 'NgayGiat', 'NgayLay', 'NVNhan', 'TrangThai', 'SoTien', 'ThanhToan', 'GhiChu', 'LinkAnhDrive'];
     var ordSh = getOrCreateSheet(ss, 'DonHang', orderHeaders);
     ordSh.clearContents();
     ordSh.getRange(1, 1, 1, orderHeaders.length).setValues([orderHeaders]).setFontWeight('bold').setBackground('#e0f2fe');
@@ -3709,7 +3820,8 @@ function doPost(e) {
           it['Quần áo'] || 0, it['Mền'] || 0, it['Ga gối'] || 0, it['Mùng'] || 0,
           o.totalQty || 0, o.receivedAt || '', o.dueDate || '',
           o.createdBy || '', o.status || '', o.amount || 0,
-          o.paid ? 'Da thanh toan' : 'Chua thanh toan', o.note || ''
+          o.paid ? 'Da thanh toan' : 'Chua thanh toan', o.note || '',
+          (Array.isArray(o.photos) ? o.photos.join(' | ') : '')
         ];
       });
       ordSh.getRange(2, 1, rows.length, orderHeaders.length).setValues(rows);
@@ -3870,7 +3982,11 @@ function doPost(e) {
           if (!lo) {
             map.set(co.id, co);
           } else {
-            const localPhotos = (lo.photos && lo.photos.length) ? lo.photos : (co.photos || []);
+            const remoteDrivePhotos = Array.isArray(co.photos) ? co.photos.filter(p => typeof p === 'string' && p.startsWith('https://')) : [];
+            const localDrivePhotos = Array.isArray(lo.photos) ? lo.photos.filter(p => typeof p === 'string' && p.startsWith('https://')) : [];
+            const localPendingData = Array.isArray(lo.photos) ? lo.photos.filter(p => typeof p === 'string' && p.startsWith('data:')) : [];
+            const mergedDrive = Array.from(new Set([...localDrivePhotos, ...remoteDrivePhotos]));
+            const localPhotos = mergedDrive.length ? [...mergedDrive, ...localPendingData] : (lo.photos && lo.photos.length ? lo.photos : (co.photos || []));
             if (getTs(co) >= getTs(lo)) {
               map.set(co.id, { ...co, photos: localPhotos });
             } else {
@@ -3890,9 +4006,71 @@ function doPost(e) {
       function stripPhotosForSync(list) {
         return (list || []).map(o => {
           const copy = { ...o };
-          copy.photos = [];
+          copy.photos = Array.isArray(o.photos) ? o.photos.filter(p => typeof p === 'string' && p.startsWith('https://')) : [];
           return copy;
         });
+      }
+
+      let photoUploadInProgress = false;
+      async function uploadOrderPhotosToDrive(order, silent = true) {
+        const cloudUrl = getCloudApiUrl();
+        if (!cloudUrl || !navigator.onLine || !order || !Array.isArray(order.photos)) return false;
+        const hasPending = order.photos.some(p => typeof p === 'string' && p.startsWith('data:'));
+        if (!hasPending) return false;
+
+        let uploadedAny = false;
+        for (let i = 0; i < order.photos.length; i++) {
+          const src = order.photos[i];
+          if (typeof src !== 'string' || !src.startsWith('data:')) continue;
+          try {
+            const res = await fetch(cloudUrl, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'upload_photo',
+                orderId: order.id,
+                index: i + 1,
+                dataUrl: src
+              })
+            });
+            const text = await res.text();
+            let d = null;
+            try { d = JSON.parse(text); } catch (e) {}
+            if (d && d.ok && d.url) {
+              order.photos[i] = d.url;
+              order.updatedAt = new Date().toISOString();
+              uploadedAny = true;
+            }
+          } catch (err) {}
+        }
+        if (uploadedAny) {
+          safeSetStorage(STORAGE_KEY_ORDERS, orders);
+          if (selectedOrderId === order.id && currentTab === 'deliver') renderDeliverDetail();
+          if (!silent) showToast(`Đã tải ảnh đơn ${order.id} lên Google Drive!`, 'success');
+        }
+        return uploadedAny;
+      }
+
+      async function uploadPendingPhotosToDrive(silent = true) {
+        if (photoUploadInProgress || !navigator.onLine || !getCloudApiUrl()) return false;
+        photoUploadInProgress = true;
+        let totalUploaded = 0;
+        try {
+          for (const ord of orders) {
+            if (Array.isArray(ord.photos) && ord.photos.some(p => typeof p === 'string' && p.startsWith('data:'))) {
+              const ok = await uploadOrderPhotosToDrive(ord, true);
+              if (ok) totalUploaded++;
+            }
+          }
+          if (totalUploaded > 0) {
+            await pushDatabaseToDrive(true);
+            if (!silent) showToast(`Đã đồng bộ ảnh của ${totalUploaded} đơn lên thư mục GiatUiPro_Photos trên Drive!`, 'success');
+          }
+        } finally {
+          photoUploadInProgress = false;
+        }
+        return totalUploaded > 0;
       }
 
       async function pushDatabaseToDrive(silent = false) {
@@ -4016,6 +4194,7 @@ function doPost(e) {
       }
 
       async function syncTwoWayNow(silent = false) {
+        await uploadPendingPhotosToDrive(true);
         const okPull = await pullDatabaseFromDrive(true);
         const okPush = await pushDatabaseToDrive(true);
         if (!silent && okPull && okPush) {
@@ -4244,6 +4423,13 @@ function doPost(e) {
             htmlContent = htmlContent.replace(
               /const DEFAULT_CLOUD_API_URL = '[^']*';/,
               `const DEFAULT_CLOUD_API_URL = '${currentCloud.replace(/'/g, '')}';`
+            );
+          }
+          const currentClientId = (settings.googleClientId || DEFAULT_GOOGLE_CLIENT_ID || '').trim();
+          if (currentClientId) {
+            htmlContent = htmlContent.replace(
+              /const DEFAULT_GOOGLE_CLIENT_ID = '[^']*';/,
+              `const DEFAULT_GOOGLE_CLIENT_ID = '${currentClientId.replace(/'/g, '')}';`
             );
           }
 
@@ -6381,7 +6567,7 @@ function doPost(e) {
         const btnCopyOAuthOrigin = document.getElementById('btn-copy-oauth-origin');
         if (btnCopyOAuthOrigin) {
           btnCopyOAuthOrigin.addEventListener('click', async () => {
-            const origin = (window.location && /^https?:$/i.test(window.location.protocol)) ? window.location.origin : 'https://giat-ui-ngoc-tri.pages.dev';
+            const origin = (window.location && /^https?:$/i.test(window.location.protocol)) ? window.location.origin : 'https://ngocduy200199-max.github.io';
             try {
               await navigator.clipboard.writeText(origin);
               showToast('Đã sao chép Origin: ' + origin, 'success');
@@ -6583,7 +6769,11 @@ function doPost(e) {
           populateCustomerDatalist();
           renderRecentReceived();
           resetReceiveForm();
-          maybeAutoSyncDrive();
+          if (newOrder.photos && newOrder.photos.length) {
+            uploadOrderPhotosToDrive(newOrder, false).then(() => maybeAutoSyncDrive());
+          } else {
+            maybeAutoSyncDrive();
+          }
 
           showToast(`Đã nhận đơn ${newOrder.id} & tự động tạo phiếu Giao đồ!`, 'success');
           openPrintLabelsModal(newOrder.id);
@@ -6812,7 +7002,29 @@ function doPost(e) {
           showToast('Đã lưu cài đặt cửa tiệm & VietQR!', 'success');
         });
 
-        // System Sync & Reload buttons (v6.0.0 streamlined mode)
+        // Direct Admin OTA Update buttons (ZIP/HTML -> Google Drive -> All devices)
+        const inpOtaFile = document.getElementById('inp-ota-file');
+        if (inpOtaFile) {
+          inpOtaFile.addEventListener('change', e => {
+            const f = e.target.files && e.target.files[0];
+            if (f) handleOtaFileUpload(f);
+            e.target.value = '';
+          });
+        }
+        const btnOtaCheck = document.getElementById('btn-ota-check-cloud');
+        if (btnOtaCheck) btnOtaCheck.addEventListener('click', () => checkCloudOtaUpdate(false));
+        const btnOtaReset = document.getElementById('btn-ota-reset');
+        if (btnOtaReset) {
+          btnOtaReset.addEventListener('click', () => {
+            openConfirm('Gỡ bản cập nhật OTA?', 'Ứng dụng sẽ quay về bản gốc đang lưu trên GitHub Pages (dữ liệu đơn hàng và lương vẫn giữ nguyên).', async () => {
+              await clearOtaBundleLocal();
+              showToast('Đã gỡ bản OTA, đang tải lại bản gốc...', 'info');
+              setTimeout(() => window.location.reload(), 600);
+            });
+          });
+        }
+
+        // System Sync & Reload buttons
         const btnAdminSyncNow = document.getElementById('btn-admin-sync-now');
         if (btnAdminSyncNow) btnAdminSyncNow.addEventListener('click', () => syncTwoWayNow(false));
         const btnAdminReload = document.getElementById('btn-admin-force-reload');
@@ -6965,8 +7177,12 @@ function doPost(e) {
         // Multi-device real-time 2-way sync (initial pull + 25s polling + online reconnect + cross-tab)
         if (getCloudApiUrl()) {
           (async () => {
+            await uploadPendingPhotosToDrive(true);
             if (pendingCloudPush && navigator.onLine) await pushDatabaseToDrive(true);
             await pullDatabaseFromDrive(true);
+            if (!window.__GIATUI_OTA_JUST_UPDATED__) {
+              setTimeout(() => checkCloudOtaUpdate(true), 3000);
+            }
           })();
 
           let lastDataPullAt = Date.now();

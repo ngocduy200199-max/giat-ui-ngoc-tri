@@ -6,12 +6,8 @@ echo   CAI DAT APP TIEM GIAT UI NGOC TRI TREN WINDOWS
 echo   (Mo cua so App doc lap, dong bo iPhone / iPad / Web)
 echo ============================================================
 echo.
-set /p APP_URL=Dan link web moi cua ban (VD: https://giat-ui-ngoc-tri.pages.dev): 
-if "%APP_URL%"=="" (
-  echo Ban chua nhap link web! Vui long chay lai va dan link web.
-  pause
-  exit /b 1
-)
+set "APP_URL=https://ngocduy200199-max.github.io/giat-ui-ngoc-tri/"
+echo Dang cai dat App ket noi toi: %APP_URL%
 
 set "BROWSER="
 if exist "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" set "BROWSER=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"

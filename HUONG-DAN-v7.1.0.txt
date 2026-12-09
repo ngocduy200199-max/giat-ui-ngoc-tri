@@ -1,0 +1,20 @@
+HƯỚNG DẪN CÀI ĐẶT LẦN ĐẦU (v7.1.0) — ĐỒNG BỘ ẢNH GOOGLE DRIVE & CẬP NHẬT TRỰC TIẾP TRONG ADMIN
+==================================================================================================
+
+1. ĐẨY BẢN NỀN v7.1.0 LÊN GITHUB (LÀM 1 LẦN DUY NHẤT — TỪ LẦN SAU CẬP NHẬT TRONG ADMIN):
+   - Mở https://github.com/ngocduy200199-max/giat-ui-ngoc-tri -> Add file -> Upload files.
+   - Kéo thả TOÀN BỘ file bên trong thư mục giải nén (index.html, manifest.json, sw.js, .nojekyll,
+     _headers, vercel.json và thư mục icons/) -> bấm Commit changes.
+
+2. CẬP NHẬT MÃ GOOGLE APPS SCRIPT ĐỂ TẢI ẢNH LÊN THƯ MỤC GiatUiPro_Photos TRÊN DRIVE (LÀM 1 LẦN):
+   - Mở https://ngocduy200199-max.github.io/giat-ui-ngoc-tri/ -> Đăng nhập Admin.
+   - Vào Admin -> Google Drive Lưu trữ -> bấm nút "Copy Code.gs & Mở Apps Script ngay".
+   - Dán đè toàn bộ mã mới (Ctrl+A -> Ctrl+V -> Ctrl+S).
+   - Bấm Triển khai (Deploy) -> Quản lý các bản triển khai (Manage deployments) -> bấm biểu tượng
+     bút chì (Edit) -> Phiên bản: Phiên bản mới (New version) -> bấm Triển khai (Deploy).
+     (Giữ nguyên đường link /exec cũ, không cần đổi link!)
+
+3. CẬP NHẬT CÁC PHIÊN BẢN SAU NÀY KHÔNG CẦN VÀO GITHUB NỮA:
+   - Vào Admin -> Cửa tiệm & Nâng cấp -> bấm "Tải tệp .ZIP / .HTML để cập nhật toàn bộ máy".
+   - Chọn file .zip hoặc .html mới -> App tự đẩy lên Google Drive để iPhone, iPad và Windows tự cập nhật!
+   - Nếu cần quay về bản gốc khẩn cấp: mở link kèm ?safe=1 hoặc bấm nút "Gỡ OTA về gốc".
