@@ -6,7 +6,7 @@ echo   CAI DAT APP TIEM GIAT UI NGOC TRI TREN WINDOWS
 echo   (Mo cua so App doc lap, dong bo iPhone / iPad / Web)
 echo ============================================================
 echo.
-set "APP_URL=https://ngocduy200199-max.github.io/giat-ui-ngoc-tri/"
+set "APP_URL=https://giat-ui-ngoc-tri.pages.dev/"
 echo Dang cai dat App ket noi toi: %APP_URL%
 
 set "BROWSER="
