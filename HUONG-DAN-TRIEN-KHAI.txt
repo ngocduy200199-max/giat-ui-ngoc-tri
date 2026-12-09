@@ -1,0 +1,53 @@
+HƯỚNG DẪN ĐƯA LÊN WEB (KHÔNG DÙNG NETLIFY) & CÀI APP TRÊN IPHONE, IPAD, WINDOWS
+==================================================================================
+
+Gói này đã được nâng cấp lên phiên bản v7.0.0 (Web + App PWA chuẩn) với đồng bộ 2 chiều
+tự động giữa iPhone, iPad, Windows và Web thông qua Google Sheets / Google Drive hiện tại
+của bạn (không mất dữ liệu cũ, không phụ thuộc Netlify).
+
+----------------------------------------------------------------------------------
+BƯỚC 1: ĐƯA LÊN WEB MIỄN PHÍ (CHỌN 1 TRONG 2 CÁCH — KHÔNG DÙNG NETLIFY)
+----------------------------------------------------------------------------------
+
+CÁCH A — CLOUDFLARE PAGES (Khuyên dùng: Nhanh nhất VN, kéo thả thư mục trong 30 giây)
+  1. Giải nén file GiatUi-NgocTri-WebApp-v7.0.0.zip thành 1 thư mục.
+  2. Vào https://dash.cloudflare.com (đăng nhập bằng Google).
+  3. Menu trái chọn: Workers & Pages -> Create -> Pages -> Direct Upload.
+  4. Đặt tên dự án (VD: giat-ui-ngoc-tri) -> Kéo thả TOÀN BỘ thư mục vừa giải nén vào.
+  5. Bấm Deploy -> Bạn nhận ngay link cố định miễn phí: https://giat-ui-ngoc-tri.pages.dev
+
+CÁCH B — GITHUB PAGES (Miễn phí vĩnh viễn)
+  1. Tạo 1 repository mới trên GitHub (VD: giat-ui-ngoc-tri).
+  2. Tải toàn bộ file trong thư mục đã giải nén (index.html, manifest.json, sw.js, thư mục icons/, .nojekyll) lên nhánh main.
+  3. Vào Settings -> Pages -> Source: Deploy from a branch -> chọn nhánh main (/root) -> Save.
+  4. Link web sẽ là: https://<ten-github>.github.io/giat-ui-ngoc-tri/
+
+----------------------------------------------------------------------------------
+BƯỚC 2: CẬP NHẬT LINK MỚI CHO ĐĂNG NHẬP GOOGLE (LÀM 1 LẦN DUY NHẤT)
+----------------------------------------------------------------------------------
+  1. Mở link web mới của bạn -> Vào Google Cloud Console (APIs & Services -> Credentials
+     -> OAuth 2.0 Client IDs -> chọn Client ID hiện tại).
+  2. Tại mục "Authorized JavaScript origins", bấm Add URI và dán tên miền mới của bạn
+     (VD: https://giat-ui-ngoc-tri.pages.dev hoặc https://<ten>.github.io).
+  3. Bấm Save (chờ 1-2 phút để Google áp dụng).
+
+----------------------------------------------------------------------------------
+BƯỚC 3: CÀI THÀNH APP TRÊN IPHONE, IPAD & WINDOWS
+----------------------------------------------------------------------------------
+  * Trên iPhone / iPad (Safari):
+    1. Mở link web mới bằng trình duyệt Safari.
+    2. Bấm nút Chia sẻ (biểu tượng mũi tên lên ở thanh dưới) -> chọn "Thêm vào Màn hình chính".
+    3. App "Giặt Ủi Ngọc Trí" có icon riêng sẽ xuất hiện ngoài màn hình chính và chạy toàn màn hình!
+
+  * Trên Windows (Chrome hoặc Edge):
+    - Cách 1 (Nhanh nhất): Mở link web mới bằng Edge/Chrome -> bấm nút "Cài App" ngay trên thanh đầu trang của web -> chọn Cài đặt (Install). App sẽ hiện trên Desktop, Start Menu và Taskbar.
+    - Cách 2 (File cài nhanh): Nhấp đúp file Cai-App-Windows.bat trong thư mục giải nén, dán link web mới vào để tạo lối tắt App ngay trên Desktop.
+
+----------------------------------------------------------------------------------
+ĐỒNG BỘ TẤT CẢ THIẾT BỊ (IPHONE <-> IPAD <-> WINDOWS <-> WEB)
+----------------------------------------------------------------------------------
+  - Mọi đơn hàng, cập nhật trạng thái, số tiền, thanh toán, bảng lương và nhân viên
+    tự động đẩy lên Google Sheet/Drive ngay khi thao tác và tự kéo dữ liệu mới về
+    mỗi 25 giây (hoặc ngay lập tức khi bấm nút "Đồng bộ" trên góc phải).
+  - Nếu mất mạng tạm thời, dữ liệu lưu an toàn trên máy và tự động đồng bộ lại ngay
+    khi có Wi-Fi / 4G.
