@@ -48,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v8.0.0';
+      var BASE_VER = 'v8.0.1';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -2394,7 +2394,7 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
                     Cập nhật nhanh 1 chạm
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.0.0</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.0.1</span>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed">
                   Chọn file <strong>.ZIP</strong> hoặc <strong>.HTML</strong> mới <strong>1 lần duy nhất</strong>: cập nhật tức thì trên máy này, tự đẩy ngược lên GitHub để các máy khác tự nhận bản mới và giữ nguyên 100% thông tin, ảnh chụp &amp; cài đặt.
@@ -2403,7 +2403,7 @@
                 <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
                   <div class="flex justify-between gap-2">
                     <span class="text-slate-500">Phiên bản đang chạy:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.0.0)</strong>
+                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.0.1)</strong>
                   </div>
                   <div class="flex justify-between gap-2 items-center">
                     <span class="text-slate-500">Tự đẩy lên GitHub:</span>
@@ -2837,7 +2837,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v8.0.0';
+      const APP_VERSION = 'v8.0.1';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -2850,7 +2850,6 @@
       const STORAGE_KEY_ACCOUNTS = 'giatui_pro_accounts_v3';
       const STORAGE_KEY_WAGES = 'giatui_pro_wages_v5';
       const STORAGE_KEY_SESSION = 'giatui_pro_session_v3';
-      const STORAGE_KEY_DRIVE_META = 'giatui_pro_drive_meta_v3';
       const ITEM_TYPES = ['Quần áo', 'Mền', 'Ga gối', 'Mùng'];
 
       const BANK_NAMES = {
@@ -3012,7 +3011,6 @@
         currentSession.role = 'receive_only';
         safeSetStorage(STORAGE_KEY_SESSION, currentSession);
       }
-      let driveMeta = safeGetStorage(STORAGE_KEY_DRIVE_META) || { dbFileId: '', statsFileId: '', lastSyncAt: null };
       // Pure local + GitHub architecture (zero Google Drive / Google Sheets)
 
       let orders = safeGetStorage(STORAGE_KEY_ORDERS);
@@ -3619,16 +3617,7 @@
           switchTab('receive');
         }
 
-        // Update Drive pill in header
-        const driveDot = document.getElementById('header-drive-dot');
-        const driveText = document.getElementById('header-drive-text');
-        if (driveAccessToken) {
-          driveDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
-          driveText.textContent = 'Drive: Đã kết nối';
-        } else {
-          driveDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
-          driveText.textContent = driveMeta.lastSyncAt ? 'Drive: Đã sao lưu' : 'Drive: Chưa kết nối';
-        }
+
       }
 
       // ============================================================
@@ -3834,6 +3823,13 @@
           if (Number(v) > cutoff) out[k] = Number(v);
         }
         return out;
+      }
+
+      function markOrderDeletedLocally(orderId) {
+        if (!orderId) return;
+        deletedOrderIds[orderId] = Date.now();
+        deletedOrderIds = pruneOldDeletedIds(deletedOrderIds);
+        safeSetStorage(STORAGE_KEY_DELETED_IDS, deletedOrderIds);
       }
 
       function broadcastLocalChange() {
@@ -5525,7 +5521,7 @@
                       <td class="py-2.5 px-3 text-center font-bold">${o.totalQty || 0}</td>
                       <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${escapeHtml(formatDateTimeVN(o.receivedAt))}</td>
                       <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${o.status === 'delivered' ? 'bg-slate-100 text-slate-700' : o.status === 'ready' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${getOrderStatusLabelVN(o.status)}</span></td>
-                      <td class="py-2.5 px-3 text-right font-bold whitespace-nowrap">${formatMoneyVN(o.amount || 0)}</td>
+                      <td class="py-2.5 px-3 text-right font-bold whitespace-nowrap">${formatVND(o.amount || 0)}</td>
                       <td class="py-2.5 px-3 whitespace-nowrap">${o.paid ? '<span class="text-emerald-700 font-bold">Đã thanh toán</span>' : '<span class="text-rose-600 font-semibold">Chưa thanh toán</span>'}</td>
                       <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${escapeHtml((o.createdBy || SUPER_ADMIN_EMAIL).split('@')[0])}</td>
                       <td class="py-2.5 px-3 text-slate-600 max-w-xs truncate">${escapeHtml(o.note || '')}</td>
@@ -5565,9 +5561,9 @@
                       <td class="py-2.5 px-4 font-mono font-bold text-slate-900">${escapeHtml(d)}</td>
                       <td class="py-2.5 px-4 text-center font-bold">${byDay[d].count}</td>
                       <td class="py-2.5 px-4 text-center">${byDay[d].qty}</td>
-                      <td class="py-2.5 px-4 text-right font-bold text-slate-900">${formatMoneyVN(byDay[d].total)}</td>
-                      <td class="py-2.5 px-4 text-right font-bold text-emerald-700">${formatMoneyVN(byDay[d].paid)}</td>
-                      <td class="py-2.5 px-4 text-right font-bold text-rose-600">${formatMoneyVN(byDay[d].unpaid)}</td>
+                      <td class="py-2.5 px-4 text-right font-bold text-slate-900">${formatVND(byDay[d].total)}</td>
+                      <td class="py-2.5 px-4 text-right font-bold text-emerald-700">${formatVND(byDay[d].paid)}</td>
+                      <td class="py-2.5 px-4 text-right font-bold text-rose-600">${formatVND(byDay[d].unpaid)}</td>
                     </tr>
                   `).join('') : '<tr><td colspan="6" class="py-10 text-center text-slate-400">Chưa có dữ liệu thống kê ngày.</td></tr>'}
                 </tbody>
@@ -5606,7 +5602,7 @@
                       <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(getWageTypeLabelVN(w))}</td>
                       <td class="py-2.5 px-3 font-mono text-sky-700 whitespace-nowrap">${escapeHtml(w.orderId || '—')}</td>
                       <td class="py-2.5 px-3 text-center">${w.hasPhoto ? 'Có' : 'Không'}</td>
-                      <td class="py-2.5 px-3 text-right font-bold ${Number(w.totalWage) < 0 ? 'text-rose-600' : 'text-emerald-700'} whitespace-nowrap">${formatMoneyVN(w.totalWage || 0)}</td>
+                      <td class="py-2.5 px-3 text-right font-bold ${Number(w.totalWage) < 0 ? 'text-rose-600' : 'text-emerald-700'} whitespace-nowrap">${formatVND(w.totalWage || 0)}</td>
                       <td class="py-2.5 px-3 text-slate-600">${escapeHtml(w.note || '')}</td>
                     </tr>
                   `).join('') : '<tr><td colspan="8" class="py-10 text-center text-slate-400">Chưa có dữ liệu lương nhân viên.</td></tr>'}
@@ -6932,11 +6928,7 @@
           populateCustomerDatalist();
           renderRecentReceived();
           resetReceiveForm();
-          if (newOrder.photos && newOrder.photos.length) {
-            uploadOrderPhotosToDrive(newOrder, false).then(() => maybeAutoSyncDrive());
-          } else {
-            maybeAutoSyncDrive();
-          }
+          maybeAutoSyncDrive();
 
           showToast(`Đã nhận đơn ${newOrder.id} & tự động tạo phiếu Giao đồ!`, 'success');
           openPrintLabelsModal(newOrder.id);
@@ -7233,15 +7225,11 @@
           });
         }
 
-        // System Sync & Reload buttons
-        const btnAdminSyncNow = document.getElementById('btn-admin-sync-now');
-        if (btnAdminSyncNow) btnAdminSyncNow.addEventListener('click', () => syncTwoWayNow(false));
-        const btnAdminReload = document.getElementById('btn-admin-force-reload');
-        if (btnAdminReload) btnAdminReload.addEventListener('click', () => window.location.reload());
+
 
         // Export / Import JSON & Clear all
         document.getElementById('btn-export-json').addEventListener('click', () => {
-          const payload = { app: 'GiatUiPro', version: APP_VERSION, admin: SUPER_ADMIN_EMAIL, exportedAt: new Date().toISOString(), settings, staffAccounts, orders };
+          const payload = { app: 'GiatUiPro', version: APP_VERSION, admin: SUPER_ADMIN_EMAIL, exportedAt: new Date().toISOString(), settings, staffAccounts, orders, wageLogs, deletedOrderIds };
           const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
