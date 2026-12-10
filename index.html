@@ -48,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v8.2.1';
+      var BASE_VER = 'v8.3.0';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -958,6 +958,38 @@
     <main class="flex-1 max-w-[1400px] w-full mx-auto px-3 sm:px-4 lg:px-6 py-3 sm:py-5 main-content-pad">
 
       <!-- ==================== TAB 1: NHẬN ĐỒ GIẶT ==================== -->
+      <!-- BANNER ĐỒNG BỘ NHANH CHO APP IPHONE MỚI TẠO (iOS tách bộ nhớ Safari & App Màn hình chính) -->
+      <div id="iphone-empty-sync-banner" class="hidden mb-4 rounded-2xl border-2 border-sky-300 bg-gradient-to-r from-sky-50 to-indigo-50 p-4 shadow-xs space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-start gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="smartphone" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-sm font-extrabold text-slate-900">App iPhone mới tạo cần đồng bộ dữ liệu từ Safari</p>
+              <p class="text-xs text-slate-600 mt-0.5">Do iOS tách riêng bộ nhớ giữa Safari và App ngoài màn hình chính, hãy chọn 1 cách bên dưới để nhận ngay thông tin tiệm &amp; đơn hàng:</p>
+            </div>
+          </div>
+          <button type="button" id="btn-dismiss-iphone-sync-banner" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="btn-banner-paste-sync-code" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs">
+            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+            <span>Dán Mã Chuyển từ Safari</span>
+          </button>
+          <button type="button" id="btn-banner-import-zip" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs">
+            <i data-lucide="folder-up" class="w-3.5 h-3.5"></i>
+            <span>Nạp gói .ZIP (kèm ảnh)</span>
+          </button>
+          <button type="button" id="btn-banner-pull-cloud" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5">
+            <i data-lucide="cloud-download" class="w-3.5 h-3.5 text-sky-600"></i>
+            <span>Tải từ máy chủ</span>
+          </button>
+        </div>
+      </div>
+
       <section id="tab-receive" class="tab-section space-y-4">
         <!-- STICKY TOP LIVE PREVIEW TEM 60x40mm (Compact on iPhone, Spacious on iPad) -->
         <div class="sticky-ios top-[60px] sm:top-[68px] z-20 bg-white/95 backdrop-blur-xl rounded-2xl border border-sky-200/90 shadow-md px-3 py-2.5 sm:p-3.5 transition-all">
@@ -2686,7 +2718,7 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
                     Cập nhật nhanh 1 chạm
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.2.1</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.3.0</span>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed">
                   Chọn file <strong>.ZIP</strong> hoặc <strong>.HTML</strong> mới <strong>1 lần duy nhất</strong>: cập nhật tức thì trên máy này, tự đẩy ngược lên GitHub để các máy khác tự nhận bản mới và giữ nguyên 100% thông tin, ảnh chụp &amp; cài đặt.
@@ -2695,7 +2727,7 @@
                 <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
                   <div class="flex justify-between gap-2">
                     <span class="text-slate-500">Phiên bản đang chạy:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.2.1)</strong>
+                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.3.0)</strong>
                   </div>
                   <div class="flex justify-between gap-2 items-center">
                     <span class="text-slate-500">Tự đẩy lên GitHub:</span>
@@ -3081,7 +3113,7 @@
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div class="p-5 space-y-4 text-xs sm:text-sm text-slate-700">
+      <div class="p-5 space-y-4 text-xs sm:text-sm text-slate-700 max-h-[82vh] overflow-y-auto">
         <div id="install-status-banner" class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold flex items-center gap-2">
           <i data-lucide="refresh-cw" class="w-4 h-4 text-sky-600 shrink-0"></i>
           <span>Tất cả thiết bị (iPhone, iPad, Windows &amp; Web) có thể đồng bộ nhanh qua gói .ZIP kèm ảnh trong Kho Dữ Liệu.</span>
@@ -3102,6 +3134,42 @@
               <li>Bấm nút <strong>Chia sẻ (Share ⬆️)</strong> ở thanh dưới (hoặc góc trên iPad).</li>
               <li>Chọn <strong>Thêm vào Màn hình chính (Add to Home Screen)</strong> → bấm <strong>Thêm</strong>.</li>
             </ol>
+          </div>
+
+          <div class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 space-y-2">
+            <p class="font-extrabold text-indigo-950 text-xs flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-indigo-600"></i>
+              <span>Đồng bộ dữ liệu &amp; thông tin tiệm cho App iPhone</span>
+            </p>
+            <p class="text-[11px] text-indigo-900/80 leading-relaxed">
+              iPhone tách riêng bộ nhớ giữa Safari và App ngoài màn hình chính. Trước khi tạo App (hoặc sau khi đổi thông tin tiệm), dùng 1 trong các nút dưới để đồng bộ ngay:
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-copy-iphone-sync-code" class="py-2 px-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Chép Mã Chuyển</span>
+              </button>
+              <button type="button" id="btn-paste-iphone-sync-code" class="py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs">
+                <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+                <span>Dán vào App iPhone</span>
+              </button>
+              <button type="button" id="btn-cloud-push-sync" class="py-2 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs">
+                <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+                <span>Đẩy lên máy chủ</span>
+              </button>
+              <button type="button" id="btn-cloud-pull-sync" class="py-2 px-2.5 rounded-xl bg-white hover:bg-slate-100 border border-indigo-300 text-indigo-800 text-[11px] font-bold flex items-center justify-center gap-1.5">
+                <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+                <span>Tải từ máy chủ</span>
+              </button>
+            </div>
+            <div id="iphone-sync-paste-box" class="hidden pt-1 space-y-1.5">
+              <textarea id="inp-iphone-sync-code" rows="2" placeholder="Dán mã GIATUI-SYNC:... vào đây rồi bấm Áp dụng" class="w-full p-2 rounded-lg border border-indigo-300 bg-white text-[11px] font-mono outline-none focus:border-indigo-500"></textarea>
+              <button type="button" id="btn-apply-iphone-sync-code" class="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Áp dụng dữ liệu ngay</button>
+            </div>
+            <button type="button" id="btn-pwa-force-refresh" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5">
+              <i data-lucide="rotate-cw" class="w-3.5 h-3.5 text-sky-600"></i>
+              <span>Làm mới phiên bản App &amp; dữ liệu (không mất dữ liệu)</span>
+            </button>
           </div>
 
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
@@ -3133,7 +3201,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v8.2.1';
+      const APP_VERSION = 'v8.3.0';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -4464,6 +4532,152 @@
           pushed.push(filePath);
         }
         return { ok: true, pushed };
+      }
+
+
+      // ============================================================
+      // IPHONE PWA SYNC & CLOUD AUTO-UPDATE (v8.3.0)
+      // ============================================================
+      function buildCompactTransferPayload() {
+        // Strip heavy base64 photos so transfer code fits comfortably in clipboard for instant Safari -> iPhone App handoff
+        const lightOrders = orders.slice(0, 150).map(o => {
+          const clone = { ...o };
+          delete clone.photos;
+          delete clone.afterPhotos;
+          return clone;
+        });
+        return {
+          app: 'GiatUiPro',
+          version: APP_VERSION,
+          syncedAt: new Date().toISOString(),
+          settings,
+          staffAccounts,
+          orders: lightOrders,
+          wageLogs: wageLogs.slice(0, 200),
+          deletedOrderIds
+        };
+      }
+
+      function applyIncomingSyncPayload(data, silent = false) {
+        if (!data || typeof data !== 'object') return false;
+        let changed = false;
+
+        if (data.settings && typeof data.settings === 'object') {
+          const localTs = Date.parse(settings._updatedAt || 0) || 0;
+          const inTs = Date.parse(data.settings._updatedAt || data.syncedAt || 0) || 0;
+          if (!isCustomizedShopSettings(settings) || inTs > localTs || !silent) {
+            settings = {
+              ...DEFAULT_SETTINGS,
+              ...settings,
+              ...data.settings,
+              adminEmail: SUPER_ADMIN_EMAIL,
+              googleClientId: (data.settings.googleClientId || settings.googleClientId || '').trim() || DEFAULT_GOOGLE_CLIENT_ID,
+              orderIdFormat: { ...DEFAULT_SETTINGS.orderIdFormat, ...(settings.orderIdFormat || {}), ...(data.settings.orderIdFormat || {}) },
+              labelTemplates: { ...DEFAULT_SETTINGS.labelTemplates, ...(settings.labelTemplates || {}), ...(data.settings.labelTemplates || {}) },
+              prices: { ...DEFAULT_SETTINGS.prices, ...(settings.prices || {}), ...(data.settings.prices || {}) },
+              wageRates: { ...DEFAULT_SETTINGS.wageRates, ...(settings.wageRates || {}), ...(data.settings.wageRates || {}) },
+              features: { ...DEFAULT_SETTINGS.features, ...(settings.features || {}), ...(data.settings.features || {}), autoPrice: false },
+              warehouseShelves: Array.isArray(data.settings.warehouseShelves) && data.settings.warehouseShelves.length ? data.settings.warehouseShelves : getWarehouseShelves()
+            };
+            saveSettingsSafe(false);
+            changed = true;
+          }
+        }
+
+        if (Array.isArray(data.staffAccounts) && data.staffAccounts.length) {
+          const accMap = new Map(staffAccounts.map(a => [a.email.toLowerCase(), a]));
+          data.staffAccounts.forEach(a => { if (a && a.email) accMap.set(a.email.toLowerCase(), { ...a, role: 'receive_only' }); });
+          staffAccounts = Array.from(accMap.values());
+          safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
+          changed = true;
+        }
+
+        if (Array.isArray(data.orders) && data.orders.length) {
+          orders = mergeOrdersList(orders, data.orders, data.deletedOrderIds || {});
+          safeSetStorage(STORAGE_KEY_ORDERS, orders);
+          changed = true;
+        }
+
+        if (Array.isArray(data.wageLogs) && data.wageLogs.length) {
+          wageLogs = mergeWageLogsList(wageLogs, data.wageLogs);
+          safeSetStorage(STORAGE_KEY_WAGES, wageLogs);
+          changed = true;
+        }
+
+        if (changed) {
+          applyShopBranding();
+          applyFeatureFlags();
+          updateActiveBadges();
+          populateCustomerDatalist();
+          if (currentTab === 'deliver') renderDeliverTab();
+          else if (currentTab === 'warehouse') switchWarehouseHubTab(currentWarehouseHubTab);
+          else if (currentTab === 'settings') renderSettingsTab();
+          else if (currentTab === 'receive') { renderRecentReceived(); updateLiveLabelPreview(); }
+          const b = document.getElementById('iphone-empty-sync-banner');
+          if (b) b.classList.add('hidden');
+        }
+        return changed;
+      }
+
+      async function pushShopSyncToGitHub(silent = false) {
+        const cfg = loadGitHubConfig();
+        if (!cfg.token || !cfg.repo) {
+          if (!silent) showToast('Để tự đồng bộ qua máy chủ cho iPhone, hãy dán GitHub Token trong Admin → Cửa tiệm & Cập nhật, hoặc dùng nút "Chép Mã Chuyển" ở trên!', 'info');
+          return false;
+        }
+        try {
+          if (!silent) showToast('Đang đẩy thông tin tiệm & dữ liệu lên máy chủ...', 'info');
+          const payload = buildCompactTransferPayload();
+          await pushSingleFileToGitHub(cfg, 'shop-sync.json', JSON.stringify(payload), `Sync shop config & data (${APP_VERSION})`);
+          if (!silent) showToast('Đã đẩy xong! Mở App trên iPhone và đợi ~30 giây là tự cập nhật.', 'success');
+          return true;
+        } catch (err) {
+          if (!silent) showToast('Lỗi đẩy dữ liệu máy chủ: ' + err.message, 'error');
+          return false;
+        }
+      }
+
+      async function pullCloudShopSyncIfNewer(silent = true) {
+        if (!/^https?:$/i.test(window.location.protocol)) return false;
+        try {
+          const res = await fetch(`./shop-sync.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) {
+            if (!silent) showToast('Chưa có dữ liệu trên máy chủ — hãy bấm "Đẩy lên máy chủ" từ máy Admin trước, hoặc dùng Mã Chuyển / gói .ZIP.', 'info');
+            return false;
+          }
+          const data = await res.json();
+          const applied = applyIncomingSyncPayload(data, silent);
+          if (!silent) {
+            showToast(applied ? 'Đã tải & cập nhật thông tin tiệm và dữ liệu mới nhất!' : 'Dữ liệu trên máy đã là bản mới nhất.', 'success');
+          }
+          return applied;
+        } catch (e) {
+          if (!silent) showToast('Không thể kết nối máy chủ để tải dữ liệu.', 'error');
+          return false;
+        }
+      }
+
+      function decodeAndApplyIphoneSyncCode(raw) {
+        const cleaned = String(raw || '').trim().replace(/^GIATUI-SYNC:/i, '').trim();
+        if (!cleaned) { showToast('Mã chuyển dữ liệu đang trống.', 'error'); return false; }
+        try {
+          const bin = atob(cleaned);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const jsonStr = new TextDecoder().decode(bytes);
+          const data = JSON.parse(jsonStr);
+          if (!data || data.app !== 'GiatUiPro') throw new Error('Mã không hợp lệ');
+          applyIncomingSyncPayload(data, false);
+          showToast('Đã chuyển xong toàn bộ thông tin tiệm, kệ kho & đơn hàng sang App iPhone!', 'success');
+          const box = document.getElementById('iphone-sync-paste-box');
+          if (box) box.classList.add('hidden');
+          const modal = document.getElementById('modal-install-app');
+          if (modal) modal.classList.add('hidden');
+          return true;
+        } catch (err) {
+          showToast('Mã chuyển không đúng định dạng — hãy bấm "Chép Mã Chuyển" lại bên Safari.', 'error');
+          return false;
+        }
       }
 
       async function testGitHubConnection() {
@@ -8397,6 +8611,7 @@
           applyShopBranding();
           pushDatabaseToDrive(true);
           showToast('Đã lưu cài đặt cửa tiệm, VietQR & định dạng mã đơn!', 'success');
+          if (loadGitHubConfig().token) pushShopSyncToGitHub(true);
         });
 
         // Direct Admin OTA Update buttons (ZIP/HTML -> Google Drive -> All devices)
@@ -8540,10 +8755,37 @@
         switchTab('receive');
         checkHashTrackingRoute();
         loadGISScript().catch(() => {});
-        // Register PWA Service Worker (iPhone, iPad & Windows offline + install support)
+        // Register PWA Service Worker with no-cache updates + automatic foreground refresh for iPhone Home Screen App
+        let swRegRef = null;
+        let swReloadedOnce = false;
         if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+            .then(reg => {
+              swRegRef = reg;
+              reg.update().catch(() => {});
+            })
+            .catch(() => {});
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (swReloadedOnce) return;
+            swReloadedOnce = true;
+            window.location.reload();
+          });
         }
+
+        // Auto-pull cloud shop-sync.json on startup & whenever iPhone App returns from background
+        pullCloudShopSyncIfNewer(true);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            if (swRegRef) swRegRef.update().catch(() => {});
+            pullCloudShopSyncIfNewer(true);
+          }
+        });
+        window.addEventListener('pageshow', (ev) => {
+          if (ev.persisted) {
+            if (swRegRef) swRegRef.update().catch(() => {});
+            pullCloudShopSyncIfNewer(true);
+          }
+        });
 
         // PWA Install Prompt & Standalone detection
         let deferredInstallPrompt = null;
@@ -8580,6 +8822,91 @@
         const btnCloseInstall = document.getElementById('btn-close-install-modal');
         if (btnCloseInstall) {
           btnCloseInstall.addEventListener('click', () => installModal.classList.add('hidden'));
+        }
+
+        // Show friendly first-run sync banner ONLY when running in empty iPhone/iPad Standalone App
+        const iphoneBanner = document.getElementById('iphone-empty-sync-banner');
+        if (iphoneBanner && isStandaloneApp && orders.length === 0 && !isCustomizedShopSettings(settings)) {
+          iphoneBanner.classList.remove('hidden');
+        }
+        const btnDismissIphoneBanner = document.getElementById('btn-dismiss-iphone-sync-banner');
+        if (btnDismissIphoneBanner && iphoneBanner) {
+          btnDismissIphoneBanner.addEventListener('click', () => iphoneBanner.classList.add('hidden'));
+        }
+
+        const handleCopySyncCode = async () => {
+          try {
+            const payload = buildCompactTransferPayload();
+            const code = 'GIATUI-SYNC:' + utf8ToBase64(JSON.stringify(payload));
+            await copyToClipboard(code);
+            showToast('Đã chép Mã Chuyển! Giờ hãy mở App ngoài màn hình chính iPhone → bấm "Dán vào App iPhone".', 'success');
+          } catch (e) {
+            showToast('Không thể tạo mã chuyển: ' + e.message, 'error');
+          }
+        };
+        const handlePasteSyncCode = async () => {
+          const pasteBox = document.getElementById('iphone-sync-paste-box');
+          const pasteInp = document.getElementById('inp-iphone-sync-code');
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            try {
+              const clip = await navigator.clipboard.readText();
+              if (clip && clip.trim().startsWith('GIATUI-SYNC:')) {
+                decodeAndApplyIphoneSyncCode(clip);
+                return;
+              }
+            } catch (e) {}
+          }
+          if (installModal) installModal.classList.remove('hidden');
+          if (pasteBox) pasteBox.classList.remove('hidden');
+          if (pasteInp) pasteInp.focus();
+          showToast('Hãy dán mã GIATUI-SYNC:... vào ô rồi bấm "Áp dụng dữ liệu ngay".', 'info');
+        };
+
+        const btnCopyCode = document.getElementById('btn-copy-iphone-sync-code');
+        if (btnCopyCode) btnCopyCode.addEventListener('click', handleCopySyncCode);
+        const btnPasteCode = document.getElementById('btn-paste-iphone-sync-code');
+        if (btnPasteCode) btnPasteCode.addEventListener('click', handlePasteSyncCode);
+        const btnBannerPaste = document.getElementById('btn-banner-paste-sync-code');
+        if (btnBannerPaste) btnBannerPaste.addEventListener('click', handlePasteSyncCode);
+        const btnApplyCode = document.getElementById('btn-apply-iphone-sync-code');
+        if (btnApplyCode) {
+          btnApplyCode.addEventListener('click', () => {
+            decodeAndApplyIphoneSyncCode(document.getElementById('inp-iphone-sync-code')?.value || '');
+          });
+        }
+        const btnBannerZip = document.getElementById('btn-banner-import-zip');
+        if (btnBannerZip) {
+          btnBannerZip.addEventListener('click', () => {
+            const inpZip = document.getElementById('inp-db-import-sync');
+            if (inpZip) inpZip.click();
+          });
+        }
+        const btnBannerPull = document.getElementById('btn-banner-pull-cloud');
+        if (btnBannerPull) btnBannerPull.addEventListener('click', () => pullCloudShopSyncIfNewer(false));
+        const btnCloudPush = document.getElementById('btn-cloud-push-sync');
+        if (btnCloudPush) btnCloudPush.addEventListener('click', () => pushShopSyncToGitHub(false));
+        const btnCloudPull = document.getElementById('btn-cloud-pull-sync');
+        if (btnCloudPull) btnCloudPull.addEventListener('click', () => pullCloudShopSyncIfNewer(false));
+
+        const btnForceRefresh = document.getElementById('btn-pwa-force-refresh');
+        if (btnForceRefresh) {
+          btnForceRefresh.addEventListener('click', async () => {
+            showToast('Đang xóa bộ nhớ đệm cũ & tải bản mới nhất (giữ nguyên 100% dữ liệu)...', 'info');
+            try {
+              saveSettingsSafe(false);
+              await pullCloudShopSyncIfNewer(true);
+              if ('caches' in window) {
+                const keys = await caches.keys();
+                await Promise.all(keys.map(k => caches.delete(k)));
+              }
+              if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map(r => r.update().catch(() => {})));
+              }
+            } catch (e) {}
+            const sep = window.location.search ? '&' : '?';
+            window.location.replace(window.location.pathname + window.location.search + sep + 'v=' + Date.now() + window.location.hash);
+          });
         }
         if (btnNativeInstall) {
           btnNativeInstall.addEventListener('click', async () => {
