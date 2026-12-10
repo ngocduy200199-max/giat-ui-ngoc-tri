@@ -1,5 +1,5 @@
-/* Service Worker - Tiệm giặt ủi Ngọc Trí v8.4.0 (iPhone, iPad & Windows PWA — Bulletproof Auto-Update) */
-const CACHE_NAME = 'ngoctri-pwa-v8.4.0';
+/* Service Worker - Tiệm giặt ủi Ngọc Trí v8.5.0 (iPhone, iPad & Windows PWA — Bulletproof Auto-Update) */
+const CACHE_NAME = 'ngoctri-pwa-v8.5.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -66,7 +66,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html') || caches.match('./')))
+        .catch(() => caches.match(req).then((r) => r || caches.match(req, { ignoreSearch: true })).then((r) => r || caches.match('./index.html') || caches.match('./')))
     );
     return;
   }

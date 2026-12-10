@@ -48,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v8.4.0';
+      var BASE_VER = 'v8.5.0';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -71,7 +71,10 @@
                 return;
               }
               window.__GIATUI_OTA_BOOTED__ = true;
-              var injected = rec.html.replace('<head>', '<head><script>window.__GIATUI_OTA_BOOTED__=true;<\/script>');
+              var bootFlag = '<script>window.__GIATUI_OTA_BOOTED__=true;<\/script>';
+              var injected = /<head\b[^>]*>/i.test(rec.html)
+                ? rec.html.replace(/<head\b[^>]*>/i, function (m) { return m + bootFlag; })
+                : (bootFlag + rec.html);
               document.open();
               document.write(injected);
               document.close();
@@ -2718,7 +2721,7 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
                     Cập nhật nhanh 1 chạm
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.4.0</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.5.0</span>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed">
                   Chọn file <strong>.ZIP</strong> hoặc <strong>.HTML</strong> mới <strong>1 lần duy nhất</strong>: cập nhật tức thì trên máy này, tự đẩy ngược lên GitHub để các máy khác tự nhận bản mới và giữ nguyên 100% thông tin, ảnh chụp &amp; cài đặt.
@@ -2727,7 +2730,7 @@
                 <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
                   <div class="flex justify-between gap-2">
                     <span class="text-slate-500">Phiên bản đang chạy:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.4.0)</strong>
+                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.5.0)</strong>
                   </div>
                   <div class="flex justify-between gap-2 items-center">
                     <span class="text-slate-500">Tự đẩy lên GitHub:</span>
@@ -3201,7 +3204,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v8.4.0';
+      const APP_VERSION = 'v8.5.0';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -3214,6 +3217,8 @@
       const STORAGE_KEY_ACCOUNTS = 'giatui_pro_accounts_v3';
       const STORAGE_KEY_WAGES = 'giatui_pro_wages_v5';
       const STORAGE_KEY_SESSION = 'giatui_pro_session_v3';
+      const STORAGE_KEY_DELETED_IDS = 'giatui_pro_deleted_ids_v7';
+      const STORAGE_KEY_GH_CONFIG = 'giatui_pro_gh_config_v7';
       const ITEM_TYPES = ['Quần áo', 'Mền', 'Ga gối', 'Mùng'];
 
       const BANK_NAMES = {
@@ -3301,33 +3306,58 @@
         STORAGE_KEY_SETTINGS,
         STORAGE_KEY_ACCOUNTS,
         STORAGE_KEY_WAGES,
-        STORAGE_KEY_DELETED_IDS
+        STORAGE_KEY_DELETED_IDS,
+        STORAGE_KEY_GH_CONFIG
       ]);
 
+      let _vaultDbPromise = null;
+      let _vaultWriteChain = Promise.resolve();
+      let vaultHydrated = false;
+      let vaultHydrationPromise = null;
+
       function openPersistentVaultDb() {
-        return new Promise((resolve, reject) => {
+        if (_vaultDbPromise) return _vaultDbPromise;
+        _vaultDbPromise = new Promise((resolve, reject) => {
           try {
+            if (typeof indexedDB === 'undefined') {
+              _vaultDbPromise = null;
+              reject(new Error('IndexedDB unavailable'));
+              return;
+            }
             const req = indexedDB.open('GiatUiPro_PersistentVault_DB', 1);
             req.onupgradeneeded = ev => {
               const db = ev.target.result;
               if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'k' });
             };
-            req.onsuccess = ev => resolve(ev.target.result);
-            req.onerror = ev => reject(ev.target.error);
-          } catch (e) { reject(e); }
+            req.onsuccess = ev => {
+              const db = ev.target.result;
+              db.onclose = () => { _vaultDbPromise = null; };
+              db.onversionchange = () => { try { db.close(); } catch (e) {} _vaultDbPromise = null; };
+              resolve(db);
+            };
+            req.onerror = ev => { _vaultDbPromise = null; reject(ev.target.error); };
+            req.onblocked = () => { _vaultDbPromise = null; reject(new Error('IndexedDB blocked')); };
+          } catch (e) { _vaultDbPromise = null; reject(e); }
         });
+        return _vaultDbPromise;
       }
-      async function putVaultKeyIDB(k, v) {
-        try {
-          const db = await openPersistentVaultDb();
-          await new Promise((res, rej) => {
-            const tx = db.transaction('kv', 'readwrite');
-            tx.objectStore('kv').put({ k, v, savedAt: Date.now() });
-            tx.oncomplete = () => res();
-            tx.onerror = () => rej(tx.error);
-          });
-          return true;
-        } catch (e) { return false; }
+      function putVaultKeyIDB(k, v) {
+        const snapshot = v;
+        const job = _vaultWriteChain.then(async () => {
+          try {
+            const db = await openPersistentVaultDb();
+            await new Promise((res, rej) => {
+              const tx = db.transaction('kv', 'readwrite');
+              tx.objectStore('kv').put({ k, v: snapshot, savedAt: Date.now() });
+              tx.oncomplete = () => res();
+              tx.onerror = () => rej(tx.error);
+              tx.onabort = () => rej(tx.error || new Error('IDB abort'));
+            });
+            return true;
+          } catch (e) { return false; }
+        });
+        _vaultWriteChain = job.catch(() => false);
+        return job;
       }
       async function getVaultKeyIDB(k) {
         try {
@@ -3344,19 +3374,38 @@
       async function loadSettingsFromVaultIDB() { return getVaultKeyIDB('shop_settings'); }
 
       async function flushAllDataToVaultIDB() {
-        await Promise.all([
-          putVaultKeyIDB('shop_settings', settings),
-          putVaultKeyIDB(STORAGE_KEY_SETTINGS, settings),
-          putVaultKeyIDB(STORAGE_KEY_ORDERS, orders),
-          putVaultKeyIDB(STORAGE_KEY_ACCOUNTS, staffAccounts),
-          putVaultKeyIDB(STORAGE_KEY_WAGES, wageLogs),
-          putVaultKeyIDB(STORAGE_KEY_DELETED_IDS, deletedOrderIds)
-        ]);
+        // Never overwrite Vault with unhydrated empty/default state before initial hydration finishes
+        if (!vaultHydrated && vaultHydrationPromise) {
+          try { await vaultHydrationPromise; } catch (e) {}
+        }
+        const jobs = [];
+        if (isCustomizedShopSettings(settings)) {
+          jobs.push(putVaultKeyIDB('shop_settings', settings));
+          jobs.push(putVaultKeyIDB(STORAGE_KEY_SETTINGS, settings));
+        }
+        if (vaultHydrated || (Array.isArray(orders) && orders.length > 0)) {
+          jobs.push(putVaultKeyIDB(STORAGE_KEY_ORDERS, orders));
+        }
+        if (vaultHydrated || (Array.isArray(staffAccounts) && staffAccounts.length > 0)) {
+          jobs.push(putVaultKeyIDB(STORAGE_KEY_ACCOUNTS, staffAccounts));
+        }
+        if (vaultHydrated || (Array.isArray(wageLogs) && wageLogs.length > 0)) {
+          jobs.push(putVaultKeyIDB(STORAGE_KEY_WAGES, wageLogs));
+        }
+        if (vaultHydrated || (deletedOrderIds && Object.keys(deletedOrderIds).length > 0)) {
+          jobs.push(putVaultKeyIDB(STORAGE_KEY_DELETED_IDS, deletedOrderIds));
+        }
+        const ghSaved = safeGetStorage(STORAGE_KEY_GH_CONFIG);
+        if (ghSaved && ghSaved.token) {
+          jobs.push(putVaultKeyIDB(STORAGE_KEY_GH_CONFIG, ghSaved));
+        }
+        await Promise.all(jobs);
+        await _vaultWriteChain;
       }
 
-      function safeSetStorage(key, val) {
+      function safeSetStorage(key, val, options = {}) {
         // Always write to IndexedDB Vault first for core app stores (immune to iOS 5MB localStorage photo quota!)
-        if (VAULT_MIRROR_KEYS.has(key)) {
+        if (!options.skipVault && VAULT_MIRROR_KEYS.has(key)) {
           putVaultKeyIDB(key, val);
           if (key === STORAGE_KEY_SETTINGS) putVaultKeyIDB('shop_settings', val);
         }
@@ -3489,14 +3538,36 @@
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 
         let anyRestored = false;
-        const [idbSt1, idbSt2, idbOrders, idbAccounts, idbWages, idbDel] = await Promise.all([
+        const [idbSt1, idbSt2, idbOrders, idbAccounts, idbWages, idbDel, idbGh] = await Promise.all([
           getVaultKeyIDB('shop_settings'),
           getVaultKeyIDB(STORAGE_KEY_SETTINGS),
           getVaultKeyIDB(STORAGE_KEY_ORDERS),
           getVaultKeyIDB(STORAGE_KEY_ACCOUNTS),
           getVaultKeyIDB(STORAGE_KEY_WAGES),
-          getVaultKeyIDB(STORAGE_KEY_DELETED_IDS)
+          getVaultKeyIDB(STORAGE_KEY_DELETED_IDS),
+          getVaultKeyIDB(STORAGE_KEY_GH_CONFIG)
         ]);
+
+        // 0. Restore/merge Deleted Order Tombstones first so deleted orders never resurrect
+        if (idbDel && typeof idbDel === 'object' && Object.keys(idbDel).length) {
+          const prevDelCount = Object.keys(deletedOrderIds || {}).length;
+          deletedOrderIds = pruneOldDeletedIds({ ...(deletedOrderIds || {}), ...idbDel });
+          if (Object.keys(deletedOrderIds).length !== prevDelCount) {
+            safeSetStorage(STORAGE_KEY_DELETED_IDS, deletedOrderIds, { skipVault: true });
+          }
+          putVaultKeyIDB(STORAGE_KEY_DELETED_IDS, deletedOrderIds);
+        } else if (deletedOrderIds && Object.keys(deletedOrderIds).length) {
+          putVaultKeyIDB(STORAGE_KEY_DELETED_IDS, deletedOrderIds);
+        }
+
+        // 0b. Restore GitHub Auto-Push config (including Token) if localStorage was cleared
+        const localGh = safeGetStorage(STORAGE_KEY_GH_CONFIG);
+        if ((!localGh || !localGh.token) && idbGh && idbGh.token) {
+          safeSetStorage(STORAGE_KEY_GH_CONFIG, idbGh, { skipVault: true });
+          refreshGitHubStatusUI();
+        } else if (localGh && localGh.token) {
+          putVaultKeyIDB(STORAGE_KEY_GH_CONFIG, localGh);
+        }
 
         // 1. Restore/merge Settings
         const idbSt = pickBestStoredSettings([idbSt1, idbSt2]);
@@ -3531,50 +3602,71 @@
           putVaultKeyIDB(STORAGE_KEY_SETTINGS, settings);
         }
 
-        // 2. Restore/merge Orders (including full photos when localStorage hit 5MB limit!)
+        // 2. Restore/merge Orders (including full photos when localStorage hit 5MB limit or was evicted!)
         if (Array.isArray(idbOrders) && idbOrders.length) {
           const prevCount = orders.length;
           const prevPhotoCount = orders.reduce((s, o) => s + (Array.isArray(o.photos) ? o.photos.length : 0) + (Array.isArray(o.afterPhotos) ? o.afterPhotos.length : 0), 0);
-          orders = mergeOrdersList(orders, idbOrders, idbDel || {});
-          const newPhotoCount = orders.reduce((s, o) => s + (Array.isArray(o.photos) ? o.photos.length : 0) + (Array.isArray(o.afterPhotos) ? o.afterPhotos.length : 0), 0);
-          if (orders.length !== prevCount || newPhotoCount > prevPhotoCount) {
+          const mergedOrders = mergeOrdersList(orders, idbOrders, idbDel || {});
+          const newPhotoCount = mergedOrders.reduce((s, o) => s + (Array.isArray(o.photos) ? o.photos.length : 0) + (Array.isArray(o.afterPhotos) ? o.afterPhotos.length : 0), 0);
+          const changedOrders = mergedOrders.length !== prevCount || newPhotoCount !== prevPhotoCount ||
+            mergedOrders.some((o, idx) => !orders[idx] || orders[idx].id !== o.id || (orders[idx].updatedAt || '') !== (o.updatedAt || ''));
+          orders = mergedOrders;
+          if (changedOrders) {
+            safeSetStorage(STORAGE_KEY_ORDERS, orders);
+            if (!selectedOrderId && orders.length) selectedOrderId = orders[0].id;
             anyRestored = true;
+          } else {
+            putVaultKeyIDB(STORAGE_KEY_ORDERS, orders);
           }
-          putVaultKeyIDB(STORAGE_KEY_ORDERS, orders);
         } else if (orders.length) {
           putVaultKeyIDB(STORAGE_KEY_ORDERS, orders);
         }
 
-        // 3. Restore/merge Staff Accounts
+        // 3. Restore/merge Staff Accounts (if localStorage was wiped, prefer full IDB list over default placeholder)
         if (Array.isArray(idbAccounts) && idbAccounts.length) {
-          const accMap = new Map(staffAccounts.map(a => [a.email.toLowerCase(), a]));
-          let addedAcc = false;
-          idbAccounts.forEach(a => {
-            if (a && a.email && !accMap.has(a.email.toLowerCase())) {
-              accMap.set(a.email.toLowerCase(), { ...a, role: 'receive_only' });
-              addedAcc = true;
-            }
-          });
-          if (addedAcc) {
-            staffAccounts = Array.from(accMap.values());
+          if (!hadStoredAccountsInLS) {
+            staffAccounts = idbAccounts.map(a => ({ ...a, role: 'receive_only' }));
             safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
             anyRestored = true;
+          } else {
+            const accMap = new Map(staffAccounts.map(a => [a.email.toLowerCase(), a]));
+            let changedAcc = false;
+            idbAccounts.forEach(a => {
+              if (!a || !a.email) return;
+              const k = a.email.toLowerCase();
+              const existing = accMap.get(k);
+              const inTs = Date.parse(a.updatedAt || a.createdAt || 0) || 0;
+              const locTs = existing ? (Date.parse(existing.updatedAt || existing.createdAt || 0) || 0) : -1;
+              if (!existing || inTs > locTs) {
+                accMap.set(k, { ...a, role: 'receive_only' });
+                changedAcc = true;
+              }
+            });
+            if (changedAcc) {
+              staffAccounts = Array.from(accMap.values());
+              safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
+              anyRestored = true;
+            }
           }
         } else if (staffAccounts.length) {
-          putVaultKeyIDB(STORAGE_KEY_ACCOUNTS, staffAccounts);
+          safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
         }
 
         // 4. Restore/merge Wage Logs
         if (Array.isArray(idbWages) && idbWages.length) {
           const prevW = wageLogs.length;
           wageLogs = mergeWageLogsList(wageLogs, idbWages);
-          if (wageLogs.length !== prevW) {
+          if (wageLogs.length !== prevW || !hadStoredWagesInLS) {
             safeSetStorage(STORAGE_KEY_WAGES, wageLogs);
             anyRestored = true;
           }
         } else if (wageLogs.length) {
           putVaultKeyIDB(STORAGE_KEY_WAGES, wageLogs);
+        } else if (!hadStoredWagesInLS) {
+          safeSetStorage(STORAGE_KEY_WAGES, wageLogs, { skipVault: true });
         }
+
+        vaultHydrated = true;
 
         if (anyRestored) {
           applyShopBranding();
@@ -3590,13 +3682,18 @@
         }
       }
 
+      let deletedOrderIds = safeGetStorage(STORAGE_KEY_DELETED_IDS) || {};
+
       let staffAccounts = safeGetStorage(STORAGE_KEY_ACCOUNTS);
-      if (!Array.isArray(staffAccounts)) {
+      const hadStoredAccountsInLS = Array.isArray(staffAccounts);
+      if (!hadStoredAccountsInLS) {
         staffAccounts = DEFAULT_STAFF_ACCOUNTS.slice();
+        // Do NOT overwrite IndexedDB Vault with defaults before hydrateSettingsFromVaultIDB() finishes!
+        safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts, { skipVault: true });
       } else {
         staffAccounts = staffAccounts.map(a => ({ ...a, role: 'receive_only' }));
+        safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts, { skipVault: true });
       }
-      safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
 
       const STORAGE_KEY_SAVED_LOGIN = 'giatui_pro_saved_login_v7';
       function loadActiveSession() {
@@ -3616,7 +3713,11 @@
 
       let orders = safeGetStorage(STORAGE_KEY_ORDERS);
       let wageLogs = safeGetStorage(STORAGE_KEY_WAGES);
-      if (!Array.isArray(wageLogs)) { wageLogs = []; safeSetStorage(STORAGE_KEY_WAGES, wageLogs); }
+      const hadStoredWagesInLS = Array.isArray(wageLogs);
+      if (!hadStoredWagesInLS) {
+        wageLogs = [];
+        // Do NOT overwrite IndexedDB Vault with [] before hydrateSettingsFromVaultIDB() finishes!
+      }
 
       function getTodayISO(offsetDays = 0) {
         const d = new Date();
@@ -4406,8 +4507,7 @@
       // ============================================================
       // 6B. ĐỒNG BỘ CỤC BỘ SIÊU NHANH, CẬP NHẬT 1 CHẠM & ĐẨY GITHUB
       // ============================================================
-      const STORAGE_KEY_DELETED_IDS = 'giatui_pro_deleted_ids_v7';
-      let deletedOrderIds = safeGetStorage(STORAGE_KEY_DELETED_IDS) || {};
+      // STORAGE_KEY_DELETED_IDS & deletedOrderIds initialized in Section 1/3
       let syncBroadcastChannel = null;
       try {
         if (typeof BroadcastChannel !== 'undefined') syncBroadcastChannel = new BroadcastChannel('giatui_ngoc_tri_sync');
@@ -4463,6 +4563,17 @@
         safeSetStorage(STORAGE_KEY_DELETED_IDS, deletedOrderIds);
         const map = new Map();
         const getTs = o => new Date(o.updatedAt || o.deliveredAt || o.receivedAt || 0).getTime() || 0;
+        const mergePhotoArrays = (loArr, coArr, coIsNewer) => {
+          const hasLo = Array.isArray(loArr);
+          const hasCo = Array.isArray(coArr);
+          // If one side was photo-stripped (undefined, e.g., shop-sync.json or slim localStorage), keep the side that has photos
+          if (hasLo && !hasCo) return loArr.slice();
+          if (!hasLo && hasCo) return coArr.slice();
+          if (!hasLo && !hasCo) return [];
+          // Both sides have explicit arrays: if one side is strictly newer, respect deletions on the newer side unless newer is empty while older has photos and wasn't explicitly cleared
+          if (coIsNewer) return coArr.length ? coArr.slice() : (loArr.length ? coArr.slice() : []);
+          return Array.from(new Set([...loArr, ...coArr]));
+        };
         (localList || []).forEach(o => { if (o && o.id) map.set(o.id, o); });
         (incomingList || []).forEach(co => {
           if (!co || !co.id) return;
@@ -4470,10 +4581,21 @@
           if (!lo) {
             map.set(co.id, co);
           } else {
-            const mergedPhotos = Array.from(new Set([...(Array.isArray(lo.photos) ? lo.photos : []), ...(Array.isArray(co.photos) ? co.photos : [])]));
-            const mergedAfterPhotos = Array.from(new Set([...(Array.isArray(lo.afterPhotos) ? lo.afterPhotos : []), ...(Array.isArray(co.afterPhotos) ? co.afterPhotos : [])]));
-            if (getTs(co) >= getTs(lo)) map.set(co.id, { ...co, photos: mergedPhotos, afterPhotos: mergedAfterPhotos });
-            else map.set(co.id, { ...lo, photos: mergedPhotos, afterPhotos: mergedAfterPhotos });
+            const coTs = getTs(co);
+            const loTs = getTs(lo);
+            const coIsNewer = coTs > loTs;
+            const loIsNewer = loTs > coTs;
+            const mergedPhotos = loIsNewer && Array.isArray(lo.photos)
+              ? lo.photos.slice()
+              : mergePhotoArrays(lo.photos, co.photos, coIsNewer);
+            const mergedAfterPhotos = loIsNewer && Array.isArray(lo.afterPhotos)
+              ? lo.afterPhotos.slice()
+              : mergePhotoArrays(lo.afterPhotos, co.afterPhotos, coIsNewer);
+            if (coIsNewer) {
+              map.set(co.id, { ...lo, ...co, photos: mergedPhotos, afterPhotos: mergedAfterPhotos });
+            } else {
+              map.set(co.id, { ...co, ...lo, photos: mergedPhotos, afterPhotos: mergedAfterPhotos });
+            }
           }
         });
         return Array.from(map.values())
@@ -4545,7 +4667,6 @@
       }
 
       // GitHub Auto-Push (Admin 1-click push to ngocduy200199-max/giat-ui-ngoc-tri)
-      const STORAGE_KEY_GH_CONFIG = 'giatui_pro_gh_config_v7';
       const DEFAULT_GH_CONFIG = {
         repo: 'ngocduy200199-max/giat-ui-ngoc-tri',
         branch: 'main',
@@ -4641,8 +4762,13 @@
       async function pushBundleToGitHub(filesMap, versionLabel) {
         const cfg = loadGitHubConfig();
         if (!cfg.token || !cfg.repo) return { skipped: true };
+        const entries = Object.entries(filesMap).sort(([a], [b]) => {
+          if (a === 'version.json') return 1;
+          if (b === 'version.json') return -1;
+          return 0;
+        });
         const pushed = [];
-        for (const [filePath, textContent] of Object.entries(filesMap)) {
+        for (const [filePath, textContent] of entries) {
           if (!textContent) continue;
           await pushSingleFileToGitHub(cfg, filePath, textContent, `Auto-update ${versionLabel} (${filePath}) from Admin`);
           pushed.push(filePath);
@@ -4652,11 +4778,13 @@
 
 
       // ============================================================
-      // IPHONE PWA SYNC & CLOUD AUTO-UPDATE (v8.3.0)
+      // IPHONE PWA SYNC & CLOUD AUTO-UPDATE (v8.5.0)
       // ============================================================
-      function buildCompactTransferPayload() {
-        // Strip heavy base64 photos so transfer code fits comfortably in clipboard for instant Safari -> iPhone App handoff
-        const lightOrders = orders.slice(0, 150).map(o => {
+      function buildCompactTransferPayload(forCloud = false) {
+        // Strip heavy base64 photos so transfer payload stays lightweight & fast.
+        // Cloud shop-sync.json keeps ALL orders & wageLogs; clipboard transfer code keeps latest 150/200 to fit iOS clipboard.
+        const orderSrc = forCloud ? orders : orders.slice(0, 150);
+        const lightOrders = orderSrc.map(o => {
           const clone = { ...o };
           delete clone.photos;
           delete clone.afterPhotos;
@@ -4669,9 +4797,32 @@
           settings,
           staffAccounts,
           orders: lightOrders,
-          wageLogs: wageLogs.slice(0, 200),
+          wageLogs: forCloud ? wageLogs : wageLogs.slice(0, 200),
           deletedOrderIds
         };
+      }
+
+      function decodeBase64Utf8(b64) {
+        const clean = String(b64 || '').replace(/\s+/g, '');
+        const bin = atob(clean);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      }
+
+      async function fetchShopSyncFromGitHubAPI(cfg) {
+        if (!cfg || !cfg.token || !cfg.repo) return null;
+        const apiUrl = `https://api.github.com/repos/${cfg.repo}/contents/shop-sync.json?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`;
+        const res = await fetchWithTimeout(apiUrl, {
+          headers: {
+            'Authorization': `Bearer ${cfg.token}`,
+            'Accept': 'application/vnd.github+json'
+          }
+        }, 12000);
+        if (!res.ok) return null;
+        const meta = await res.json();
+        if (!meta || !meta.content) return null;
+        return JSON.parse(decodeBase64Utf8(meta.content));
       }
 
       function applyIncomingSyncPayload(data, silent = false) {
@@ -4681,8 +4832,11 @@
         if (data.settings && typeof data.settings === 'object') {
           const localTs = Date.parse(settings._updatedAt || 0) || 0;
           const inTs = Date.parse(data.settings._updatedAt || data.syncedAt || 0) || 0;
-          if (!isCustomizedShopSettings(settings) || inTs > localTs || !silent) {
-            settings = {
+          const shouldApplySettings = (!isCustomizedShopSettings(settings) && isCustomizedShopSettings(data.settings))
+            || (inTs > localTs)
+            || (!silent && inTs >= localTs);
+          if (shouldApplySettings) {
+            const nextSettings = {
               ...DEFAULT_SETTINGS,
               ...settings,
               ...data.settings,
@@ -4695,39 +4849,76 @@
               features: { ...DEFAULT_SETTINGS.features, ...(settings.features || {}), ...(data.settings.features || {}), autoPrice: false },
               warehouseShelves: Array.isArray(data.settings.warehouseShelves) && data.settings.warehouseShelves.length ? data.settings.warehouseShelves : getWarehouseShelves()
             };
-            saveSettingsSafe(false);
-            changed = true;
+            if (JSON.stringify(nextSettings) !== JSON.stringify(settings)) {
+              settings = nextSettings;
+              saveSettingsSafe(false);
+              changed = true;
+            }
           }
         }
 
         if (Array.isArray(data.staffAccounts) && data.staffAccounts.length) {
           const accMap = new Map(staffAccounts.map(a => [a.email.toLowerCase(), a]));
-          data.staffAccounts.forEach(a => { if (a && a.email) accMap.set(a.email.toLowerCase(), { ...a, role: 'receive_only' }); });
-          staffAccounts = Array.from(accMap.values());
-          safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
-          changed = true;
+          let accChanged = false;
+          data.staffAccounts.forEach(a => {
+            if (!a || !a.email) return;
+            const k = a.email.toLowerCase();
+            const existing = accMap.get(k);
+            const inTs = Date.parse(a.updatedAt || a.createdAt || data.syncedAt || 0) || 0;
+            const locTs = existing ? (Date.parse(existing.updatedAt || existing.createdAt || 0) || 0) : -1;
+            const normalized = { ...a, role: 'receive_only' };
+            if (!existing || inTs > locTs || (!silent && inTs >= locTs && JSON.stringify(existing) !== JSON.stringify(normalized))) {
+              if (!existing || JSON.stringify(existing) !== JSON.stringify(normalized)) {
+                accMap.set(k, normalized);
+                accChanged = true;
+              }
+            }
+          });
+          if (accChanged) {
+            staffAccounts = Array.from(accMap.values());
+            safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
+            changed = true;
+          }
         }
 
-        if (Array.isArray(data.orders) && data.orders.length) {
-          orders = mergeOrdersList(orders, data.orders, data.deletedOrderIds || {});
-          safeSetStorage(STORAGE_KEY_ORDERS, orders);
-          changed = true;
+        const hasIncomingOrders = Array.isArray(data.orders) && data.orders.length > 0;
+        const hasIncomingDeleted = data.deletedOrderIds && typeof data.deletedOrderIds === 'object' && Object.keys(data.deletedOrderIds).length > 0;
+        if (hasIncomingOrders || hasIncomingDeleted) {
+          const prevSig = orders.map(o => `${o.id}|${o.updatedAt || ''}|${o.status || ''}|${o.amount || 0}|${o.paid ? 1 : 0}|${o.shelfLocation ? o.shelfLocation.shelfId + ':' + o.shelfLocation.level : ''}`).join('||');
+          const mergedOrders = mergeOrdersList(orders, data.orders || [], data.deletedOrderIds || {});
+          const nextSig = mergedOrders.map(o => `${o.id}|${o.updatedAt || ''}|${o.status || ''}|${o.amount || 0}|${o.paid ? 1 : 0}|${o.shelfLocation ? o.shelfLocation.shelfId + ':' + o.shelfLocation.level : ''}`).join('||');
+          if (nextSig !== prevSig) {
+            orders = mergedOrders;
+            safeSetStorage(STORAGE_KEY_ORDERS, orders);
+            if (!orders.some(o => o.id === selectedOrderId)) {
+              selectedOrderId = orders.length ? orders[0].id : null;
+            }
+            changed = true;
+          }
         }
 
         if (Array.isArray(data.wageLogs) && data.wageLogs.length) {
-          wageLogs = mergeWageLogsList(wageLogs, data.wageLogs);
-          safeSetStorage(STORAGE_KEY_WAGES, wageLogs);
-          changed = true;
+          const prevLen = wageLogs.length;
+          const mergedWages = mergeWageLogsList(wageLogs, data.wageLogs);
+          if (mergedWages.length !== prevLen) {
+            wageLogs = mergedWages;
+            safeSetStorage(STORAGE_KEY_WAGES, wageLogs);
+            changed = true;
+          }
         }
 
         if (changed) {
+          saveEmergencyBackupSnapshot();
           applyShopBranding();
           applyFeatureFlags();
           updateActiveBadges();
           populateCustomerDatalist();
+          // Avoid wiping unsaved typing in Settings forms during silent background sync
+          const activeEl = document.activeElement;
+          const isEditingForm = Boolean(silent && activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT'));
           if (currentTab === 'deliver') renderDeliverTab();
           else if (currentTab === 'warehouse') switchWarehouseHubTab(currentWarehouseHubTab);
-          else if (currentTab === 'settings') renderSettingsTab();
+          else if (currentTab === 'settings' && !isEditingForm) renderSettingsTab();
           else if (currentTab === 'receive') { renderRecentReceived(); updateLiveLabelPreview(); }
           const b = document.getElementById('iphone-empty-sync-banner');
           if (b) b.classList.add('hidden');
@@ -4735,21 +4926,33 @@
         return changed;
       }
 
+      let shopSyncPushInFlight = false;
       async function pushShopSyncToGitHub(silent = false) {
+        if (shopSyncPushInFlight) return false;
         const cfg = loadGitHubConfig();
         if (!cfg.token || !cfg.repo) {
           if (!silent) showToast('Để tự đồng bộ qua máy chủ cho iPhone, hãy dán GitHub Token trong Admin → Cửa tiệm & Cập nhật, hoặc dùng nút "Chép Mã Chuyển" ở trên!', 'info');
           return false;
         }
+        shopSyncPushInFlight = true;
         try {
-          if (!silent) showToast('Đang đẩy thông tin tiệm & dữ liệu lên máy chủ...', 'info');
-          const payload = buildCompactTransferPayload();
+          if (!silent) showToast('Đang gộp dữ liệu máy chủ & đẩy lên GitHub...', 'info');
+          // Pull-before-push merge so pushing from 1 device NEVER overwrites newer orders from another device!
+          try {
+            const remoteData = await fetchShopSyncFromGitHubAPI(cfg);
+            if (remoteData && remoteData.app === 'GiatUiPro') {
+              applyIncomingSyncPayload(remoteData, true);
+            }
+          } catch (e) {}
+          const payload = buildCompactTransferPayload(true);
           await pushSingleFileToGitHub(cfg, 'shop-sync.json', JSON.stringify(payload), `Sync shop config & data (${APP_VERSION})`);
-          if (!silent) showToast('Đã đẩy xong! Mở App trên iPhone và đợi ~30 giây là tự cập nhật.', 'success');
+          if (!silent) showToast('Đã gộp & đẩy xong! Mở App trên iPhone và đợi ~30 giây là tự cập nhật.', 'success');
           return true;
         } catch (err) {
           if (!silent) showToast('Lỗi đẩy dữ liệu máy chủ: ' + err.message, 'error');
           return false;
+        } finally {
+          shopSyncPushInFlight = false;
         }
       }
 
@@ -4759,8 +4962,11 @@
         if (versionCheckInFlight || !/^https?:$/i.test(window.location.protocol)) return false;
         versionCheckInFlight = true;
         try {
+          if (vaultHydrationPromise) { try { await vaultHydrationPromise; } catch (e) {} }
           const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
           if (!res.ok) return false;
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (ct && !ct.includes('json') && !ct.includes('text/plain')) return false;
           const info = await res.json();
           const remoteVer = info && info.version ? String(info.version).trim() : '';
           if (!remoteVer) return false;
@@ -4774,6 +4980,12 @@
             showToast(`Phát hiện bản mới ${remoteVer} — đang bảo toàn dữ liệu & tự động cập nhật...`, 'info');
             saveSettingsSafe(false);
             await flushAllDataToVaultIDB();
+            try {
+              const otaRec = await getOtaBundleLocal();
+              if (otaRec && otaRec.version && typeof window.__giatUiCompareVer === 'function' && window.__giatUiCompareVer(otaRec.version, remoteVer) <= 0) {
+                await clearOtaBundleLocal();
+              }
+            } catch (e) {}
             try {
               if ('caches' in window) {
                 const keys = await caches.keys();
@@ -4799,15 +5011,35 @@
         }
       }
 
+      let shopSyncPullInFlight = false;
       async function pullCloudShopSyncIfNewer(silent = true) {
-        if (!/^https?:$/i.test(window.location.protocol)) return false;
+        if (shopSyncPullInFlight || !/^https?:$/i.test(window.location.protocol)) return false;
+        shopSyncPullInFlight = true;
         try {
-          const res = await fetch(`./shop-sync.json?t=${Date.now()}`, { cache: 'no-store' });
-          if (!res.ok) {
-            if (!silent) showToast('Chưa có dữ liệu trên máy chủ — hãy bấm "Đẩy lên máy chủ" từ máy Admin trước, hoặc dùng Mã Chuyển / gói .ZIP.', 'info');
+          if (vaultHydrationPromise) { try { await vaultHydrationPromise; } catch (e) {} }
+          let data = null;
+          // If manual pull & GitHub Token is configured, read directly from GitHub API to bypass 30-60s CDN cache
+          const ghCfg = loadGitHubConfig();
+          if (!silent && ghCfg.token && ghCfg.repo) {
+            try { data = await fetchShopSyncFromGitHubAPI(ghCfg); } catch (e) {}
+          }
+          if (!data) {
+            const res = await fetch(`./shop-sync.json?t=${Date.now()}`, { cache: 'no-store' });
+            if (!res.ok) {
+              if (!silent) showToast('Chưa có dữ liệu trên máy chủ — hãy bấm "Đẩy lên máy chủ" từ máy Admin trước, hoặc dùng Mã Chuyển / gói .ZIP.', 'info');
+              return false;
+            }
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (ct.includes('text/html')) {
+              if (!silent) showToast('Chưa có file shop-sync.json trên máy chủ — hãy bấm "Đẩy lên máy chủ" từ máy Admin trước.', 'info');
+              return false;
+            }
+            data = await res.json();
+          }
+          if (!data || data.app !== 'GiatUiPro') {
+            if (!silent) showToast('Dữ liệu đồng bộ trên máy chủ chưa hợp lệ.', 'info');
             return false;
           }
-          const data = await res.json();
           const applied = applyIncomingSyncPayload(data, silent);
           if (!silent) {
             showToast(applied ? 'Đã tải & cập nhật thông tin tiệm và dữ liệu mới nhất!' : 'Dữ liệu trên máy đã là bản mới nhất.', 'success');
@@ -4816,6 +5048,8 @@
         } catch (e) {
           if (!silent) showToast('Không thể kết nối máy chủ để tải dữ liệu.', 'error');
           return false;
+        } finally {
+          shopSyncPullInFlight = false;
         }
       }
 
@@ -4876,7 +5110,8 @@
           const rec = await getOtaBundleLocal();
           if (rec && rec.html) htmlContent = rec.html;
           else if (/^https?:$/i.test(window.location.protocol)) {
-            const resp = await fetchWithTimeout(`${window.location.href.split('#')[0]}?_t=${Date.now()}`, { cache: 'no-store' }, 12000);
+            const cleanBase = window.location.origin + window.location.pathname;
+            const resp = await fetchWithTimeout(`${cleanBase}?_t=${Date.now()}`, { cache: 'no-store' }, 12000);
             htmlContent = await resp.text();
           }
           if (!htmlContent || htmlContent.length < 5000 || !/<\/html>/i.test(htmlContent)) {
@@ -4930,6 +5165,7 @@
           safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
           safeSetStorage(STORAGE_KEY_WAGES, wageLogs);
           saveEmergencyBackupSnapshot();
+          await flushAllDataToVaultIDB();
           setOtaStepState(1, 'done');
 
           setOtaStepState(2, 'active');
@@ -5007,7 +5243,10 @@
           setTimeout(() => {
             window.__GIATUI_OTA_BOOTED__ = true;
             window.__GIATUI_OTA_JUST_UPDATED__ = true;
-            const injected = htmlContent.replace('<head>', '<head><script>window.__GIATUI_OTA_BOOTED__=true;window.__GIATUI_OTA_JUST_UPDATED__=true;<\/script>');
+            const otaFlag = '<script>window.__GIATUI_OTA_BOOTED__=true;window.__GIATUI_OTA_JUST_UPDATED__=true;<\/script>';
+            const injected = /<head\b[^>]*>/i.test(htmlContent)
+              ? htmlContent.replace(/<head\b[^>]*>/i, m => m + otaFlag)
+              : (otaFlag + htmlContent);
             document.open();
             document.write(injected);
             document.close();
@@ -5088,7 +5327,7 @@
       function buildOrderTrackUrl(orderId) {
         try {
           if (window.location && /^https?:$/i.test(window.location.protocol)) {
-            const base = window.location.href.split('#')[0];
+            const base = window.location.origin + window.location.pathname;
             const cUrl = getCloudApiUrl();
             const apiPart = (cUrl && !DEFAULT_CLOUD_API_URL) ? `&api=${encodeURIComponent(cUrl)}` : '';
             return `${base}#track=${encodeURIComponent(orderId)}${apiPart}`;
@@ -6012,7 +6251,9 @@
       function triggerQuickSMS(order) {
         const msg = buildNotificationMessage(order);
         markOrderNotified(order);
-        window.location.href = `sms:${order.customerPhone.replace(/\s+/g, '')}&body=${encodeURIComponent(msg)}`;
+        const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const sep = isIOS ? '&' : '?';
+        window.location.href = `sms:${order.customerPhone.replace(/\s+/g, '')}${sep}body=${encodeURIComponent(msg)}`;
         showToast(`Đã mở SMS cho ${order.customerName}`, 'success');
       }
 
@@ -6308,7 +6549,7 @@
       function getWarehouseShelves() {
         if (!Array.isArray(settings.warehouseShelves) || !settings.warehouseShelves.length) {
           settings.warehouseShelves = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.warehouseShelves));
-          safeSetStorage(STORAGE_KEY_SETTINGS, settings);
+          if (vaultHydrated) saveSettingsSafe(false);
         }
         return settings.warehouseShelves;
       }
@@ -6341,6 +6582,7 @@
         whHighlightedOrderId = order.id;
         renderAdminWarehouseTab();
         renderDeliverTab();
+        maybeAutoSyncDrive();
         showToast(`Đã xếp đơn ${order.id} (${order.customerName}) vào ${shelf.name} • Tầng ${lv}`, 'success');
       }
 
@@ -6354,6 +6596,7 @@
         whSelectedOrderId = null;
         renderAdminWarehouseTab();
         renderDeliverTab();
+        maybeAutoSyncDrive();
         showToast(`Đã gỡ đơn ${order.id} khỏi ${prev}`, 'info');
       }
 
@@ -6416,14 +6659,16 @@
         const msg = onShelf.length
           ? `${sh.name} đang có ${onShelf.length} đơn hàng. Xóa kệ sẽ trả các đơn này về khu "Chờ xếp kệ". Tiếp tục?`
           : `Bạn có chắc muốn xóa ${sh.name} khỏi sơ đồ kho?`;
-        if (!confirm(msg)) return;
-        onShelf.forEach(o => { delete o.shelfLocation; o.updatedAt = new Date().toISOString(); });
-        settings.warehouseShelves = shelves.filter(s => s.id !== shelfId);
-        saveSettingsSafe(true);
-        safeSetStorage(STORAGE_KEY_ORDERS, orders);
-        renderAdminWarehouseTab();
-        renderDeliverTab();
-        showToast(`Đã xóa ${sh.name}`, 'info');
+        openConfirm('Xóa kệ kho?', msg, () => {
+          onShelf.forEach(o => { delete o.shelfLocation; o.updatedAt = new Date().toISOString(); });
+          settings.warehouseShelves = shelves.filter(s => s.id !== shelfId);
+          saveSettingsSafe(true);
+          safeSetStorage(STORAGE_KEY_ORDERS, orders);
+          renderAdminWarehouseTab();
+          renderDeliverTab();
+          maybeAutoSyncDrive();
+          showToast(`Đã xóa ${sh.name}`, 'info');
+        });
       }
 
       function renderAdminWarehouseTab() {
@@ -6966,12 +7211,14 @@
                 labelTemplates: { ...DEFAULT_SETTINGS.labelTemplates, ...(settings.labelTemplates || {}), ...(data.settings.labelTemplates || {}) },
                 prices: { ...DEFAULT_SETTINGS.prices, ...(settings.prices || {}), ...(data.settings.prices || {}) },
                 wageRates: { ...DEFAULT_SETTINGS.wageRates, ...(settings.wageRates || {}), ...(data.settings.wageRates || {}) },
-                features: { ...DEFAULT_SETTINGS.features, ...(settings.features || {}), ...(data.settings.features || {}), autoPrice: false }
+                features: { ...DEFAULT_SETTINGS.features, ...(settings.features || {}), ...(data.settings.features || {}), autoPrice: false },
+                warehouseShelves: Array.isArray(data.settings.warehouseShelves) && data.settings.warehouseShelves.length ? data.settings.warehouseShelves : getWarehouseShelves()
               };
               saveSettingsSafe(false);
             }
           }
-          saveEmergencyBackupSnapshot();
+          await flushAllDataToVaultIDB();
+          maybeAutoSyncDrive();
           applyShopBranding();
           applyFeatureFlags();
           updateActiveBadges();
@@ -7795,7 +8042,7 @@
             receiveWithPhoto: Math.max(0, parseInt(document.getElementById('wage-rate-photo').value, 10) || 0),
             foldClothes: Math.max(0, parseInt(document.getElementById('wage-rate-fold').value, 10) || 0)
           };
-          safeSetStorage(STORAGE_KEY_SETTINGS, settings);
+          saveSettingsSafe(true);
           maybeAutoSyncDrive();
           renderAdminWagesTab();
           showToast('Đã lưu mức lương từng công việc vào Kho Dữ Liệu!', 'success');
@@ -7872,6 +8119,7 @@
             const acc = staffAccounts.find(a => a.id === toggleBtn.dataset.toggleAccActive);
             if (acc) {
               acc.active = !acc.active;
+              acc.updatedAt = new Date().toISOString();
               safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
               renderStaffAccountsList();
               maybeAutoSyncDrive();
@@ -7899,6 +8147,7 @@
             const acc = staffAccounts.find(a => a.id === id);
             if (acc) {
               acc.role = newRole;
+              acc.updatedAt = new Date().toISOString();
               safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
               renderStaffAccountsList();
               maybeAutoSyncDrive();
@@ -7982,7 +8231,7 @@
               quickContact: document.getElementById('feat-quick-contact').checked,
               adminOnlyDelete: document.getElementById('feat-admin-only-delete').checked
             };
-            safeSetStorage(STORAGE_KEY_SETTINGS, settings);
+            saveSettingsSafe(true);
             applyFeatureFlags();
             maybeAutoSyncDrive();
             showToast('Đã cập nhật tính năng hệ thống!', 'success');
@@ -8437,6 +8686,7 @@
                 renderDeliverDetail();
                 renderAdminWarehouseTab();
                 renderAdminDatabaseTab();
+                maybeAutoSyncDrive();
                 showToast('Đã xóa ảnh sau giặt.', 'info');
               }
               return;
@@ -8621,6 +8871,7 @@
                   if (o.shelfLocation && o.shelfLocation.shelfId === editId) {
                     o.shelfLocation.shelfName = name;
                     if (o.shelfLocation.level > levels) o.shelfLocation.level = levels;
+                    o.updatedAt = new Date().toISOString();
                   }
                 });
                 safeSetStorage(STORAGE_KEY_ORDERS, orders);
@@ -8632,6 +8883,7 @@
             }
             settings.warehouseShelves = shelves;
             saveSettingsSafe(true);
+            maybeAutoSyncDrive();
             whShelfForm.classList.add('hidden');
             renderAdminWarehouseTab();
             renderDeliverTab();
@@ -8835,8 +9087,12 @@
               const data = JSON.parse(ev.target.result);
               if (!Array.isArray(data.orders)) throw new Error('File không đúng định dạng sao lưu.');
               orders = data.orders;
+              if (data.deletedOrderIds && typeof data.deletedOrderIds === 'object') {
+                deletedOrderIds = pruneOldDeletedIds(data.deletedOrderIds);
+                safeSetStorage(STORAGE_KEY_DELETED_IDS, deletedOrderIds);
+              }
               if (Array.isArray(data.staffAccounts)) {
-                staffAccounts = data.staffAccounts;
+                staffAccounts = data.staffAccounts.map(a => ({ ...a, role: 'receive_only' }));
                 safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
               }
               if (Array.isArray(data.wageLogs)) {
@@ -8860,6 +9116,8 @@
               }
               safeSetStorage(STORAGE_KEY_ORDERS, orders);
               selectedOrderId = orders.length ? orders[0].id : null;
+              flushAllDataToVaultIDB();
+              maybeAutoSyncDrive();
               applyShopBranding();
               applyFeatureFlags();
               updateActiveBadges();
@@ -8876,9 +9134,14 @@
 
         document.getElementById('btn-clear-all-data').addEventListener('click', () => {
           openConfirm('Xóa toàn bộ đơn hàng?', 'Tất cả đơn hàng đã lưu sẽ bị xóa sạch (cài đặt và tài khoản nhân viên vẫn giữ nguyên).', () => {
+            const nowTs = Date.now();
+            orders.forEach(o => { if (o && o.id) deletedOrderIds[o.id] = nowTs; });
+            deletedOrderIds = pruneOldDeletedIds(deletedOrderIds);
+            safeSetStorage(STORAGE_KEY_DELETED_IDS, deletedOrderIds);
             orders = [];
             selectedOrderId = null;
             safeSetStorage(STORAGE_KEY_ORDERS, orders);
+            safeRemoveStorage(STORAGE_KEY_EMERGENCY_BACKUP);
             updateActiveBadges();
             renderSettingsTab();
             renderRecentReceived();
@@ -8903,7 +9166,7 @@
       // ============================================================
       function init() {
         applyShopBranding();
-        hydrateSettingsFromVaultIDB();
+        vaultHydrationPromise = hydrateSettingsFromVaultIDB().catch(() => { vaultHydrated = true; });
         document.getElementById('inp-due-date').value = getTodayISO(1);
         updateLiveClock();
         setInterval(updateLiveClock, 15000);
@@ -8920,6 +9183,7 @@
         // Register PWA Service Worker with no-cache updates + automatic foreground refresh for iPhone Home Screen App
         let swRegRef = null;
         let swReloadedOnce = false;
+        const hadSwControllerAtBoot = Boolean('serviceWorker' in navigator && navigator.serviceWorker.controller);
         if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
           navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
             .then(reg => {
@@ -8927,17 +9191,28 @@
               reg.update().catch(() => {});
             })
             .catch(() => {});
-          navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (swReloadedOnce) return;
+          navigator.serviceWorker.addEventListener('controllerchange', async () => {
+            // Only reload when upgrading from an existing SW, never on first-ever install
+            if (!hadSwControllerAtBoot || swReloadedOnce) return;
             swReloadedOnce = true;
+            try {
+              saveSettingsSafe(false);
+              await flushAllDataToVaultIDB();
+            } catch (e) {}
             window.location.reload();
           });
         }
 
-        // Auto-check version.json + pull cloud shop-sync.json on startup & whenever iPhone/iPad App resumes
-        checkRemoteVersionAndAutoUpdate(false);
-        pullCloudShopSyncIfNewer(true);
+        // Auto-check version.json + pull cloud shop-sync.json ONLY AFTER IndexedDB Vault hydration finishes
+        vaultHydrationPromise.finally(() => {
+          checkRemoteVersionAndAutoUpdate(false);
+          pullCloudShopSyncIfNewer(true);
+        });
+        let lastResumeCheckAt = Date.now();
         const onAppResume = () => {
+          const now = Date.now();
+          if (now - lastResumeCheckAt < 15000) return;
+          lastResumeCheckAt = now;
           if (swRegRef) swRegRef.update().catch(() => {});
           checkRemoteVersionAndAutoUpdate(false);
           pullCloudShopSyncIfNewer(true);
@@ -9066,8 +9341,7 @@
                 await Promise.all(regs.map(r => r.update().catch(() => {})));
               }
             } catch (e) {}
-            const sep = window.location.search ? '&' : '?';
-            window.location.replace(window.location.pathname + window.location.search + sep + 'v=' + Date.now() + window.location.hash);
+            window.location.replace(window.location.pathname + '?v=' + Date.now() + window.location.hash);
           });
         }
         if (btnNativeInstall) {
@@ -9080,23 +9354,64 @@
           });
         }
 
-        // Instant sync across multiple tabs/windows on the same PC or iPad
+        // Instant sync across multiple tabs/windows on the same PC or iPad (photo-safe merge + full state reload)
         const reloadFromLocalStorage = () => {
+          const latestDel = safeGetStorage(STORAGE_KEY_DELETED_IDS) || {};
           const latestO = safeGetStorage(STORAGE_KEY_ORDERS);
           const latestW = safeGetStorage(STORAGE_KEY_WAGES);
-          if (Array.isArray(latestO)) orders = latestO;
+          const latestAcc = safeGetStorage(STORAGE_KEY_ACCOUNTS);
+          const latestSt = safeGetStorage(STORAGE_KEY_SETTINGS);
+
+          if (latestDel && typeof latestDel === 'object') {
+            deletedOrderIds = pruneOldDeletedIds({ ...(deletedOrderIds || {}), ...latestDel });
+          }
+          if (Array.isArray(latestO)) {
+            // Merge instead of raw overwrite so slim localStorage (photo-stripped on iOS 5MB limit) never wipes photos in RAM!
+            orders = mergeOrdersList(orders, latestO, deletedOrderIds);
+            // Also drop any order removed in the other tab even if not in latestO
+            const latestIdSet = new Set(latestO.map(o => o && o.id).filter(Boolean));
+            orders = orders.filter(o => latestIdSet.has(o.id) || !deletedOrderIds[o.id]);
+            if (!orders.some(o => o.id === selectedOrderId)) {
+              selectedOrderId = orders.length ? orders[0].id : null;
+            }
+          }
           if (Array.isArray(latestW)) wageLogs = latestW;
+          if (Array.isArray(latestAcc)) staffAccounts = latestAcc.map(a => ({ ...a, role: 'receive_only' }));
+          if (latestSt && typeof latestSt === 'object') {
+            const localTs = Date.parse(settings._updatedAt || 0) || 0;
+            const inTs = Date.parse(latestSt._updatedAt || 0) || 0;
+            if (inTs > localTs) {
+              settings = {
+                ...DEFAULT_SETTINGS,
+                ...settings,
+                ...latestSt,
+                adminEmail: SUPER_ADMIN_EMAIL,
+                orderIdFormat: { ...DEFAULT_SETTINGS.orderIdFormat, ...(latestSt.orderIdFormat || {}) },
+                prices: { ...DEFAULT_SETTINGS.prices, ...(latestSt.prices || {}) },
+                wageRates: { ...DEFAULT_SETTINGS.wageRates, ...(latestSt.wageRates || {}) },
+                labelTemplates: { ...DEFAULT_SETTINGS.labelTemplates, ...(latestSt.labelTemplates || {}) },
+                features: { ...DEFAULT_SETTINGS.features, ...(latestSt.features || {}), autoPrice: false },
+                warehouseShelves: Array.isArray(latestSt.warehouseShelves) && latestSt.warehouseShelves.length ? latestSt.warehouseShelves : getWarehouseShelves()
+              };
+              applyShopBranding();
+              applyFeatureFlags();
+            }
+          }
           updateActiveBadges();
+          populateCustomerDatalist();
+          const activeEl = document.activeElement;
+          const isEditingForm = Boolean(activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT'));
           if (currentTab === 'deliver') renderDeliverTab();
+          else if (currentTab === 'warehouse') switchWarehouseHubTab(currentWarehouseHubTab);
           else if (currentTab === 'my-wages') renderMyWagesTab();
-          else if (currentTab === 'settings') renderSettingsTab();
+          else if (currentTab === 'settings' && !isEditingForm) renderSettingsTab();
           else renderRecentReceived();
         };
         if (syncBroadcastChannel) {
           syncBroadcastChannel.onmessage = () => reloadFromLocalStorage();
         }
         window.addEventListener('storage', (ev) => {
-          if ([STORAGE_KEY_ORDERS, STORAGE_KEY_WAGES, STORAGE_KEY_SETTINGS].includes(ev.key)) {
+          if ([STORAGE_KEY_ORDERS, STORAGE_KEY_WAGES, STORAGE_KEY_SETTINGS, STORAGE_KEY_ACCOUNTS, STORAGE_KEY_DELETED_IDS].includes(ev.key)) {
             reloadFromLocalStorage();
           }
         });
