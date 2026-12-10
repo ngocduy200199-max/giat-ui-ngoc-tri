@@ -26,6 +26,7 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     // v7.1.0 Safe Semver OTA Bootloader: auto-loads newer Admin-published updates from Google Drive/IndexedDB (bypass with ?safe=1)
     (function () {
@@ -47,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v7.2.0';
+      var BASE_VER = 'v8.0.0';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -623,6 +624,29 @@
       </div>
 
       <div class="p-5 sm:p-6">
+        <!-- UNAUTHORIZED / OAUTH ERROR ALERT BANNER -->
+        <div id="gate-auth-alert" class="hidden mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 space-y-2.5">
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+            <div class="text-xs leading-relaxed flex-1 min-w-0">
+              <p id="gate-auth-alert-title" class="font-extrabold text-rose-800">Email chưa được cấp quyền</p>
+              <p id="gate-auth-alert-msg" class="text-rose-700 mt-0.5 break-words"></p>
+            </div>
+            <button type="button" id="btn-close-gate-alert" class="text-rose-400 hover:text-rose-700 p-0.5 shrink-0" title="Đóng">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btn-gate-retry-other-google" class="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>Chọn email Google khác</span>
+            </button>
+            <button type="button" id="btn-gate-retry-other-portal" class="py-2 px-3 rounded-xl bg-white hover:bg-rose-100/70 border border-rose-200 text-rose-800 font-bold text-xs transition-all">
+              Đổi cổng
+            </button>
+          </div>
+        </div>
+
         <!-- PAGE 0: CHỌN CỔNG ĐĂNG NHẬP RIÊNG -->
         <div id="gate-page-select" class="space-y-4">
           <div class="text-center space-y-1">
@@ -752,7 +776,7 @@
         </div>
 
         <p class="text-[10px] text-center text-slate-400 pt-4 mt-4 border-t border-slate-100">
-          iPhone • iPad • Windows • Đồng bộ tự động Google Drive
+          iPhone • iPad • Windows • Nhanh, gọn & Lưu trữ cục bộ
         </p>
       </div>
     </div>
@@ -816,12 +840,6 @@
           <button type="button" id="btn-header-install-app" title="Cài đặt thành App trên iPhone, iPad hoặc Windows" class="px-2.5 py-2 rounded-xl border border-sky-200 hover:border-sky-400 bg-sky-50 hover:bg-sky-100 active:scale-95 text-sky-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all">
             <i data-lucide="smartphone" class="w-3.5 h-3.5 text-sky-600"></i>
             <span id="header-install-label" class="hidden sm:inline">Cài App</span>
-          </button>
-
-          <button type="button" id="btn-header-sync-now" title="Đồng bộ 2 chiều với Google Drive" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:border-sky-300 bg-white hover:bg-sky-50/70 active:scale-95 text-slate-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all">
-            <span id="header-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-            <i data-lucide="refresh-cw" id="header-sync-icon" class="w-3.5 h-3.5 text-sky-600"></i>
-            <span id="header-sync-label" class="hidden sm:inline">Đồng bộ</span>
           </button>
 
           <button type="button" id="btn-open-scanner-top" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition-all">
@@ -1603,7 +1621,7 @@
           <div>
             <h2 class="text-xl font-extrabold text-slate-900">Khu vực Quản trị viên (Admin Google)</h2>
             <p class="text-sm text-slate-500 mt-1.5 leading-relaxed">
-              Chỉ tài khoản Google Admin <strong class="text-sky-700 font-mono">ngocduy200199@gmail.com</strong> mới được truy cập bảng doanh thu, cấp quyền tài khoản nhân viên và đồng bộ lưu trữ lên Google Drive.
+              Chỉ tài khoản Google Admin <strong class="text-sky-700 font-mono">ngocduy200199@gmail.com</strong> mới được truy cập bảng doanh thu, kho dữ liệu, cấp quyền nhân viên và cài đặt hệ thống.
             </p>
           </div>
           <div class="space-y-2.5 pt-1">
@@ -1628,19 +1646,19 @@
                   <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Super Admin Google</span>
                   <span class="text-xs text-slate-300 font-mono" id="admin-active-email">ngocduy200199@gmail.com</span>
                 </div>
-                <p class="text-sm sm:text-base font-bold mt-0.5">Quản trị Doanh thu, Phân quyền &amp; Google Drive</p>
+                <p class="text-sm sm:text-base font-bold mt-0.5">Quản trị Doanh thu, Kho Dữ Liệu &amp; Phân quyền</p>
               </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
-              <button type="button" id="btn-quick-sync-drive-banner" class="px-3.5 py-2 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 text-sky-100 border border-sky-400/30 text-xs font-bold flex items-center gap-1.5 transition-all">
-                <i data-lucide="cloud-upload" class="w-4 h-4"></i>
-                <span>Đồng bộ Drive</span>
+              <button type="button" id="btn-admin-open-data-viewer" class="px-3.5 py-2 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-100 border border-emerald-400/40 text-xs font-bold flex items-center gap-1.5 transition-all">
+                <i data-lucide="database" class="w-4 h-4"></i>
+                <span>Kho Dữ Liệu</span>
               </button>
-              <button type="button" id="btn-admin-export-csv" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-all">
+              <button type="button" id="btn-admin-export-xlsx-banner" class="px-3.5 py-2 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 text-sky-100 border border-sky-400/30 text-xs font-bold flex items-center gap-1.5 transition-all">
                 <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                <span>Xuất Excel (.CSV)</span>
+                <span>Xuất Excel (.XLSX)</span>
               </button>
-
+              <button type="button" id="btn-admin-export-csv" class="hidden"></button>
             </div>
           </div>
 
@@ -1650,13 +1668,17 @@
               <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
               <span>Doanh thu &amp; Thống kê</span>
             </button>
+            <button type="button" data-admin-subtab="database" class="admin-subtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-all">
+              <i data-lucide="database" class="w-4 h-4"></i>
+              <span>Kho Dữ Liệu &amp; Ảnh</span>
+            </button>
             <button type="button" data-admin-subtab="accounts" class="admin-subtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-all">
               <i data-lucide="users" class="w-4 h-4"></i>
               <span>Tài khoản &amp; Phân quyền</span>
             </button>
             <button type="button" data-admin-subtab="wages" class="admin-subtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-all">
               <i data-lucide="wallet" class="w-4 h-4"></i>
-              <span>Lương nhân viên</span>
+              <span>Bảng lương NV</span>
             </button>
             <button type="button" data-admin-subtab="features" class="admin-subtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-all">
               <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
@@ -1664,7 +1686,7 @@
             </button>
             <button type="button" data-admin-subtab="shop" class="admin-subtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-all">
               <i data-lucide="store" class="w-4 h-4"></i>
-              <span>Cửa tiệm &amp; Drive</span>
+              <span>Cửa tiệm &amp; Cập nhật</span>
             </button>
           </div>
 
@@ -1749,6 +1771,87 @@
             </div>
           </div>
 
+          <!-- SUB-TAB MỚI: KHO DỮ LIỆU ĐẦY ĐỦ (KÈM ẢNH CHỤP, XUẤT EXCEL & ĐỒNG BỘ NHANH .ZIP) -->
+          <div id="admin-sub-database" class="admin-sub-panel hidden space-y-4">
+            <!-- Summary KPIs -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+                <p class="text-[11px] font-bold text-slate-500 uppercase">Tổng đơn lưu trữ</p>
+                <p id="db-kpi-orders" class="text-2xl font-extrabold text-sky-700 mt-1">0</p>
+              </div>
+              <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+                <p class="text-[11px] font-bold text-slate-500 uppercase">Tổng hình đã chụp</p>
+                <p id="db-kpi-photos" class="text-2xl font-extrabold text-indigo-700 mt-1">0</p>
+              </div>
+              <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+                <p class="text-[11px] font-bold text-slate-500 uppercase">Bản ghi lương NV</p>
+                <p id="db-kpi-wages" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+              </div>
+              <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+                <p class="text-[11px] font-bold text-slate-500 uppercase">Dung lượng bộ nhớ</p>
+                <p id="db-kpi-size" class="text-2xl font-extrabold text-emerald-700 mt-1">0 KB</p>
+              </div>
+            </div>
+
+            <!-- Action Bar: Xuất Excel, Xuất gói đồng bộ có hình (.ZIP), Nạp & Gộp đồng bộ nhanh -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
+                    <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i>
+                    Kho Dữ Liệu Tiệm Giặt Ủi (Tiếng Việt)
+                  </h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Lưu đầy đủ đơn hàng, thống kê ngày, lương NV &amp; toàn bộ ảnh đã chụp — xuất Excel hoặc đồng bộ sang máy khác chỉ trong 1 chạm.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="btn-db-export-xlsx" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition-all">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                    <span>Xuất Excel (.XLSX)</span>
+                  </button>
+                  <button type="button" id="btn-db-export-zip" class="px-3.5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition-all">
+                    <i data-lucide="archive" class="w-4 h-4"></i>
+                    <span>Xuất Gói Đồng Bộ (.ZIP có ảnh)</span>
+                  </button>
+                  <label for="inp-db-import-sync" class="cursor-pointer px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition-all">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    <span>Nạp &amp; Gộp (.ZIP / .JSON)</span>
+                    <input id="inp-db-import-sync" type="file" accept=".zip,.json,application/zip,application/json" class="hidden" />
+                  </label>
+                  <button type="button" id="btn-db-export-csv" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-all">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>.CSV</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Tabs + Search + Filter -->
+              <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  <button type="button" data-db-view="orders" class="db-view-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-600 text-white whitespace-nowrap transition-all">Đơn Hàng &amp; Ảnh Chụp</button>
+                  <button type="button" data-db-view="stats" class="db-view-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition-all">Thống Kê Ngày</button>
+                  <button type="button" data-db-view="wages" class="db-view-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition-all">Lương Nhân Viên</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <select id="db-status-filter" class="h-9 px-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 outline-none focus:border-sky-500">
+                    <option value="all">Tất cả trạng thái</option>
+                    <option value="washing">Đang giặt</option>
+                    <option value="ready">Đã giặt xong</option>
+                    <option value="delivered">Đã giao khách</option>
+                    <option value="has_photo">Chỉ đơn có ảnh chụp</option>
+                  </select>
+                  <div class="relative flex-1 sm:w-64">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input id="db-search-input" type="search" placeholder="Tìm mã đơn, khách, SĐT, NV..."
+                      class="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-300 focus:border-sky-500 outline-none text-xs" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Data Table Container -->
+            <div id="db-table-container" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden"></div>
+          </div>
+
           <!-- SUB-TAB 2: TẠO TÀI KHOẢN GOOGLE & CẤP QUYỀN -->
           <div id="admin-sub-accounts" class="admin-sub-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
             <!-- Form tạo tài khoản nhân viên Google -->
@@ -1811,7 +1914,7 @@
                   <div class="min-w-0">
                     <div class="flex items-center gap-2">
                       <span class="font-extrabold text-slate-900 text-sm">Admin Chính</span>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-600 text-white">Toàn quyền + Drive</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-600 text-white">Toàn quyền</span>
                     </div>
                     <p class="text-xs font-mono text-indigo-800 truncate">ngocduy200199@gmail.com</p>
                   </div>
@@ -2150,6 +2253,56 @@
                   </div>
                 </div>
 
+                <!-- Tùy chỉnh định dạng Mã đơn hàng -->
+                <div class="pt-3 border-t border-slate-100 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs font-bold text-indigo-800 uppercase tracking-wide flex items-center gap-1.5">
+                      <i data-lucide="hash" class="w-4 h-4"></i>
+                      Định dạng Mã đơn hàng
+                    </p>
+                    <span class="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-mono font-extrabold">
+                      Mẫu: <span id="order-id-format-preview">GU-261209-001</span>
+                    </span>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                      <label for="set-oid-prefix" class="block text-xs font-semibold text-slate-700 mb-1">Tiền tố (Chữ đầu)</label>
+                      <input id="set-oid-prefix" type="text" maxlength="10" placeholder="GU hoặc NT"
+                        class="w-full h-11 px-3 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm font-mono font-bold uppercase" />
+                    </div>
+                    <div>
+                      <label for="set-oid-date" class="block text-xs font-semibold text-slate-700 mb-1">Kiểu ngày</label>
+                      <select id="set-oid-date" class="w-full h-11 px-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs font-bold bg-white">
+                        <option value="YYMMDD">YYMMDD (261209)</option>
+                        <option value="DDMMYY">DDMMYY (091226)</option>
+                        <option value="DDMM">DDMM (0912)</option>
+                        <option value="YYYYMMDD">YYYYMMDD (20261209)</option>
+                        <option value="NONE">Không kèm ngày</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="set-oid-sep" class="block text-xs font-semibold text-slate-700 mb-1">Dấu ngăn cách</label>
+                      <select id="set-oid-sep" class="w-full h-11 px-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs font-bold bg-white">
+                        <option value="-">Gạch ngang (-)</option>
+                        <option value="">Liền không dấu</option>
+                        <option value="/">Dấu gạch chéo (/)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="set-oid-digits" class="block text-xs font-semibold text-slate-700 mb-1">Số chữ số thứ tự</label>
+                      <select id="set-oid-digits" class="w-full h-11 px-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs font-bold bg-white">
+                        <option value="2">2 số (01, 02...)</option>
+                        <option value="3">3 số (001, 002...)</option>
+                        <option value="4">4 số (0001, 0002...)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                    <input id="set-oid-reset-daily" type="checkbox" checked class="w-4 h-4 accent-indigo-600" />
+                    <span>Đánh số thứ tự lại từ 001 mỗi ngày mới (bỏ chọn = tăng liên tục không đặt lại)</span>
+                  </label>
+                </div>
+
                 <!-- Tùy chỉnh khổ tem & giao diện tem (Lưu tiệm & Gửi khách) -->
                 <div class="pt-3 border-t border-slate-100 space-y-3">
                   <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2234,165 +2387,161 @@
             </div>
 
             <div class="lg:col-span-5 space-y-5">
-              <!-- CARD 1: ĐỒNG BỘ GOOGLE DRIVE & ẢNH (ĐƠN GIẢN HÓA) -->
-              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
-                      <i data-lucide="cloud" class="w-5 h-5 text-sky-600"></i>
-                      Google Drive &amp; Đồng bộ tự động
-                    </h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Tự lưu đơn, lương &amp; ảnh vào Drive <strong class="font-mono text-slate-700">ngocduy200199@gmail.com</strong></p>
+              <!-- CARD 1: TRUNG TÂM CẬP NHẬT NHANH 1 CHẠM (OTA + GITHUB AUTO-PUSH) -->
+              <div class="bg-gradient-to-br from-emerald-50 via-white to-sky-50 rounded-2xl border-2 border-emerald-200/90 shadow-xs p-5 space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
+                    <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
+                    Cập nhật nhanh 1 chạm
+                  </h3>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.0.0</span>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  Chọn file <strong>.ZIP</strong> hoặc <strong>.HTML</strong> mới <strong>1 lần duy nhất</strong>: cập nhật tức thì trên máy này, tự đẩy ngược lên GitHub để các máy khác tự nhận bản mới và giữ nguyên 100% thông tin, ảnh chụp &amp; cài đặt.
+                </p>
+
+                <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
+                  <div class="flex justify-between gap-2">
+                    <span class="text-slate-500">Phiên bản đang chạy:</span>
+                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.0.0)</strong>
                   </div>
-                  <span id="drive-status-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 shrink-0">Tự động</span>
+                  <div class="flex justify-between gap-2 items-center">
+                    <span class="text-slate-500">Tự đẩy lên GitHub:</span>
+                    <span id="gh-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">Chưa gắn Token</span>
+                  </div>
+                  <span id="ota-updated-at" class="hidden"></span>
+                  <span id="ota-cloud-ver-label" class="hidden"></span>
+                </div>
+
+                <!-- Visual 3-step live progress tracker -->
+                <div id="ota-progress-banner" class="hidden p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-950 text-xs space-y-2">
+                  <div class="flex items-center gap-2 font-extrabold text-sky-900">
+                    <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0 text-sky-600"></i>
+                    <span id="ota-progress-text">Đang xử lý bản cập nhật...</span>
+                  </div>
+                  <ul id="ota-step-list" class="space-y-1 text-[11px] text-slate-600 pl-1">
+                    <li id="ota-step-1" class="flex items-center gap-1.5"><span class="w-4 text-center">⏳</span><span>Sao lưu &amp; khóa an toàn 100% dữ liệu + cài đặt tiệm</span></li>
+                    <li id="ota-step-2" class="flex items-center gap-1.5"><span class="w-4 text-center">⏳</span><span>Giải nén .ZIP &amp; đẩy ngược lên GitHub (nếu bật)</span></li>
+                    <li id="ota-step-3" class="flex items-center gap-1.5"><span class="w-4 text-center">⏳</span><span>Khởi động phiên bản mới ngay lập tức</span></li>
+                  </ul>
+                </div>
+
+                <label for="inp-ota-file" class="cursor-pointer w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all">
+                  <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                  <span>Chọn tệp .ZIP / .HTML để cập nhật ngay</span>
+                  <input id="inp-ota-file" type="file" accept=".zip,.html,application/zip,text/html" class="hidden" />
+                </label>
+
+                <button type="button" id="btn-gh-push-current" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+                  <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+                  <span>Đẩy bản đang chạy lên GitHub ngay</span>
+                </button>
+
+                <!-- Cấu hình GitHub Auto-Push -->
+                <details class="rounded-xl border border-emerald-200/90 bg-white/90 overflow-hidden">
+                  <summary class="px-3.5 py-2.5 text-xs font-bold text-slate-800 cursor-pointer select-none flex items-center justify-between hover:bg-emerald-50/60">
+                    <span class="flex items-center gap-1.5">
+                      <i data-lucide="github" class="w-3.5 h-3.5 text-slate-700"></i>
+                      Cấu hình tự động đẩy ngược lên GitHub
+                    </span>
+                    <span class="text-[10px] text-slate-400">Thiết lập 1 lần</span>
+                  </summary>
+                  <div class="p-3.5 pt-2.5 space-y-2.5 border-t border-emerald-100 text-xs">
+                    <div class="grid grid-cols-3 gap-2">
+                      <div class="col-span-2">
+                        <label for="gh-repo-input" class="block text-[11px] font-bold text-slate-700 mb-1">Kho GitHub (owner/repo)</label>
+                        <input id="gh-repo-input" type="text" placeholder="ngocduy200199-max/giat-ui-ngoc-tri"
+                          class="w-full h-9 px-2.5 rounded-lg border border-slate-300 text-[11px] font-mono outline-none focus:border-slate-900" />
+                      </div>
+                      <div>
+                        <label for="gh-branch-input" class="block text-[11px] font-bold text-slate-700 mb-1">Nhánh</label>
+                        <input id="gh-branch-input" type="text" placeholder="main"
+                          class="w-full h-9 px-2.5 rounded-lg border border-slate-300 text-[11px] font-mono outline-none focus:border-slate-900" />
+                      </div>
+                    </div>
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-1">
+                        <label for="gh-token-input" class="text-[11px] font-bold text-slate-700">GitHub Token (chỉ lưu trên máy Admin)</label>
+                        <a href="https://github.com/settings/tokens/new?scopes=repo&amp;description=GiatUi-NgocTri-AutoUpdate" target="_blank" rel="noopener"
+                          class="text-[11px] font-bold text-indigo-600 hover:underline">Lấy Token 1 chạm ↗</a>
+                      </div>
+                      <input id="gh-token-input" type="password" autocomplete="off" placeholder="ghp_xxxxxxxxxxxx hoặc github_pat_..."
+                        class="w-full h-9 px-2.5 rounded-lg border border-slate-300 text-[11px] font-mono outline-none focus:border-slate-900" />
+                    </div>
+                    <label class="flex items-center gap-2 cursor-pointer select-none">
+                      <input id="gh-auto-push-toggle" type="checkbox" checked class="w-4 h-4 accent-slate-900" />
+                      <span class="text-[11px] font-bold text-slate-700">Tự động đẩy lên GitHub mỗi khi cập nhật .ZIP</span>
+                    </label>
+                    <div class="grid grid-cols-2 gap-2 pt-0.5">
+                      <button type="button" id="btn-gh-save-config" class="py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] transition-all">Lưu GitHub</button>
+                      <button type="button" id="btn-gh-test-conn" class="py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] transition-all">Kiểm tra kết nối</button>
+                    </div>
+                    <button type="button" id="btn-ota-reset" class="w-full py-1.5 px-3 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] flex items-center justify-center gap-1 transition-all">
+                      <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                      <span>Gỡ bản OTA về bản gốc máy chủ</span>
+                    </button>
+                  </div>
+                </details>
+              </div>
+
+              <!-- CARD 2: QUẢN LÝ BỘ NHỚ, ĐĂNG NHẬP GOOGLE & SAO LƯU -->
+              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
+                    <i data-lucide="hard-drive" class="w-5 h-5 text-sky-600"></i>
+                    Bộ nhớ máy &amp; Đăng nhập Google
+                  </h3>
+                  <span id="oauth-config-status-pill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Đã bật OAuth</span>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5 text-xs">
                   <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-                    <p class="text-[11px] text-slate-500">Tổng đơn / Dung lượng</p>
-                    <p class="font-extrabold text-slate-900 mt-0.5"><span id="storage-order-count">0</span> đơn • <span id="storage-size-kb" class="text-sky-700">0 KB</span></p>
+                    <p class="text-[11px] text-slate-500">Tổng đơn đã lưu</p>
+                    <p class="font-extrabold text-slate-900 mt-0.5"><span id="storage-order-count">0</span> đơn</p>
                   </div>
                   <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-                    <p class="text-[11px] text-slate-500">Đồng bộ gần nhất</p>
-                    <p id="drive-last-sync-text" class="font-bold text-emerald-700 mt-0.5 truncate">Chưa đồng bộ</p>
+                    <p class="text-[11px] text-slate-500">Dung lượng cục bộ</p>
+                    <p id="storage-size-kb" class="font-extrabold text-sky-700 mt-0.5">0 KB</p>
                   </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
-                  <button type="button" id="btn-drive-push" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all">
-                    <i data-lucide="cloud-upload" class="w-4 h-4"></i>
-                    <span>Đẩy lên Drive</span>
+                  <button type="button" id="btn-export-json" class="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Xuất JSON</span>
                   </button>
-                  <button type="button" id="btn-drive-pull" class="py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all">
-                    <i data-lucide="cloud-download" class="w-4 h-4"></i>
-                    <span>Tải từ Drive về</span>
-                  </button>
+                  <label for="inp-import-json" class="cursor-pointer py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    <span>Nạp JSON</span>
+                    <input id="inp-import-json" type="file" accept=".json,application/json" class="hidden" />
+                  </label>
                 </div>
 
-                <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer">
-                  <span class="text-xs font-bold text-slate-800">Tự động đồng bộ 2 chiều &amp; tải ảnh lên Drive</span>
-                  <input id="drive-auto-sync-toggle" type="checkbox" class="w-5 h-5 accent-sky-600 shrink-0" />
-                </label>
-
-                <!-- Cài đặt nâng cao (Thu gọn để giao diện thật gọn) -->
                 <details class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
                   <summary class="px-3.5 py-2.5 text-xs font-bold text-slate-700 cursor-pointer select-none flex items-center justify-between hover:bg-slate-100/80">
-                    <span>Cài đặt nâng cao (Apps Script, OAuth &amp; Sao lưu JSON)</span>
+                    <span>Cài đặt Google OAuth &amp; Xóa dữ liệu</span>
                     <span class="text-[10px] text-slate-400">Bấm mở</span>
                   </summary>
-                  <div class="p-3.5 pt-2 space-y-3 border-t border-slate-200 bg-white text-xs">
+                  <div class="p-3.5 pt-2.5 space-y-3 border-t border-slate-200 bg-white text-xs">
                     <div class="space-y-1.5">
-                      <label for="cloud-script-url-input" class="block font-bold text-slate-700">Link Google Apps Script (/exec)</label>
-                      <div class="flex gap-1.5">
-                        <input id="cloud-script-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec"
-                          class="flex-1 h-9 px-2.5 rounded-lg border border-slate-300 text-[11px] font-mono outline-none focus:border-sky-500" />
-                        <button type="button" id="btn-save-cloud-url" class="px-3 h-9 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shrink-0">Lưu</button>
-                      </div>
-                      <div class="flex flex-wrap gap-1.5">
-                        <button type="button" id="btn-test-cloud-url" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-[11px]">Kiểm tra kết nối</button>
-                        <button type="button" id="btn-copy-and-open-apps-script" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold text-[11px]">Copy Code.gs &amp; Mở Apps Script</button>
-                        <button type="button" id="btn-copy-apps-script" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px]">Chỉ copy Code.gs</button>
-                      </div>
-                      <div class="hidden">
-                        <input id="apps-script-editor-url-input" type="url" />
-                        <button type="button" id="btn-save-apps-script-editor-url"></button>
-                        <button type="button" id="btn-download-bound-html"></button>
-                        <button type="button" id="btn-drive-export-stats"></button>
-                        <span id="drive-file-id-text"></span>
-                      </div>
-                    </div>
-
-                    <div class="pt-2 border-t border-slate-100 space-y-1.5">
-                      <div class="flex items-center justify-between gap-2">
-                        <label for="drive-client-id-input" class="font-bold text-slate-700">Google OAuth Client ID</label>
-                        <span id="oauth-config-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Đã bật</span>
-                      </div>
+                      <label for="drive-client-id-input" class="block font-bold text-slate-700">Google OAuth Client ID (Đăng nhập)</label>
                       <div class="flex gap-1.5">
                         <input id="drive-client-id-input" type="text" class="flex-1 h-9 px-2.5 rounded-lg border border-slate-300 text-[11px] font-mono outline-none focus:border-indigo-500" />
                         <button type="button" id="btn-save-drive-client-id" class="px-3 h-9 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold shrink-0">Lưu</button>
                       </div>
                       <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200">
                         <code id="oauth-origin-url" class="text-[10px] font-mono text-indigo-700 truncate">https://giat-ui-ngoc-tri.pages.dev</code>
-                        <div class="flex gap-1 shrink-0">
-                          <button type="button" id="btn-copy-oauth-origin" class="px-2 py-1 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px]">Copy Origin</button>
-                          <button type="button" id="btn-connect-google-drive" class="px-2 py-1 rounded bg-slate-800 text-white font-bold text-[10px]">Thử OAuth</button>
-                        </div>
+                        <button type="button" id="btn-copy-oauth-origin" class="px-2 py-1 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px] shrink-0">Copy Origin</button>
                       </div>
                     </div>
-
-                    <div class="pt-2 border-t border-slate-100 space-y-2">
-                      <p class="font-bold text-slate-700">Sao lưu &amp; Khôi phục cục bộ</p>
-                      <div class="grid grid-cols-2 gap-1.5">
-                        <button type="button" id="btn-export-json" class="py-2 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-[11px] flex items-center justify-center gap-1">
-                          <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                          <span>Xuất JSON</span>
-                        </button>
-                        <label for="inp-import-json" class="cursor-pointer py-2 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] flex items-center justify-center gap-1">
-                          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                          <span>Nạp JSON</span>
-                          <input id="inp-import-json" type="file" accept=".json,application/json" class="hidden" />
-                        </label>
-                      </div>
+                    <div class="pt-2 border-t border-slate-100">
                       <button type="button" id="btn-clear-all-data" class="w-full py-2 px-3 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] flex items-center justify-center gap-1">
                         <i data-lucide="trash" class="w-3.5 h-3.5"></i>
-                        <span>Xóa toàn bộ đơn hàng</span>
+                        <span>Xóa toàn bộ đơn hàng trên máy này</span>
                       </button>
                     </div>
                   </div>
                 </details>
-              </div>
-
-              <!-- CARD 2: CẬP NHẬT TRỰC TIẾP QUA ADMIN (KHÔNG CẦN GITHUB) -->
-              <div class="bg-gradient-to-br from-emerald-50 via-white to-sky-50 rounded-2xl border-2 border-emerald-200/90 shadow-xs p-5 space-y-3.5">
-                <div class="flex items-center justify-between gap-2">
-                  <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
-                    <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
-                    Cập nhật phiên bản (OTA)
-                  </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v7.2.0</span>
-                </div>
-                <p class="text-xs text-slate-600 leading-relaxed">
-                  Nạp tệp <strong>.ZIP</strong> hoặc <strong>.HTML</strong> mới tại đây để toàn bộ iPhone, iPad &amp; Windows tự cập nhật — giữ nguyên 100% thông tin cửa hàng, ngân hàng và đơn hàng.
-                </p>
-
-                <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1">
-                  <div class="flex justify-between gap-2">
-                    <span class="text-slate-500">Bản đang chạy:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v7.2.0)</strong>
-                  </div>
-                  <div class="flex justify-between gap-2">
-                    <span class="text-slate-500">Bản OTA trên Drive:</span>
-                    <span id="ota-cloud-ver-label" class="text-sky-700 font-bold">Chưa kiểm tra</span>
-                  </div>
-                  <span id="ota-updated-at" class="hidden"></span>
-                </div>
-
-                <div id="ota-progress-banner" class="hidden p-2.5 rounded-xl bg-sky-100 border border-sky-300 text-sky-900 text-xs font-bold flex items-center gap-2">
-                  <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
-                  <span id="ota-progress-text">Đang xử lý bản cập nhật...</span>
-                </div>
-
-                <label for="inp-ota-file" class="cursor-pointer w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all">
-                  <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-                  <span>Chọn tệp .ZIP / .HTML để cập nhật ngay</span>
-                  <input id="inp-ota-file" type="file" accept=".zip,.html,application/zip,text/html" class="hidden" />
-                </label>
-
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" id="btn-ota-check-cloud" class="py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
-                    <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
-                    <span>Kiểm tra bản mới</span>
-                  </button>
-                  <button type="button" id="btn-ota-reset" class="py-2 px-3 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
-                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                    <span>Gỡ OTA về gốc</span>
-                  </button>
-                </div>
-
-                <div class="hidden">
-                  <button type="button" id="btn-admin-sync-now"></button>
-                  <button type="button" id="btn-admin-force-reload"></button>
-                </div>
               </div>
             </div>
           </div>
@@ -2688,15 +2837,16 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v7.2.0';
+      const APP_VERSION = 'v8.0.0';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
-      const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbzuNPmkGLp9kBQ6wwg0InqcYhRyZ62-ICZeJ5Bl7PbOcfj-_9jgHrHDd9np3yuQUTCIkQ/exec'; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
+      const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
       const DRIVE_DB_FILENAME = 'GiatUiPro_Database.json';
       const DRIVE_STATS_FILENAME = 'GiatUiPro_ThongKe_DoanhThu.csv';
 
       const STORAGE_KEY_ORDERS = 'giatui_pro_orders_v1';
       const STORAGE_KEY_SETTINGS = 'giatui_pro_settings_v1';
+      const STORAGE_KEY_SETTINGS_BACKUP = 'giatui_pro_settings_backup_v1';
       const STORAGE_KEY_ACCOUNTS = 'giatui_pro_accounts_v3';
       const STORAGE_KEY_WAGES = 'giatui_pro_wages_v5';
       const STORAGE_KEY_SESSION = 'giatui_pro_session_v3';
@@ -2722,7 +2872,16 @@
         googleClientId: DEFAULT_GOOGLE_CLIENT_ID,
         cloudScriptUrl: DEFAULT_CLOUD_API_URL,
         appsScriptEditorUrl: '',
+        sheetUrl: '',
         driveAutoSync: true,
+        _updatedAt: '',
+        orderIdFormat: {
+          prefix: 'GU',
+          datePart: 'YYMMDD',
+          separator: '-',
+          seqDigits: 3,
+          resetDaily: true
+        },
         prices: { 'Quần áo': 20000, 'Mền': 45000, 'Ga gối': 35000, 'Mùng': 25000 },
         wageRates: { receiveOrder: 3000, receiveWithPhoto: 2000, foldClothes: 5000 },
         labelTemplates: {
@@ -2784,13 +2943,33 @@
       // ============================================================
       // 3. STATE INITIALIZATION
       // ============================================================
-      const storedSettings = safeGetStorage(STORAGE_KEY_SETTINGS) || {};
+      function isCustomizedShopSettings(st) {
+        if (!st || typeof st !== 'object') return false;
+        return Boolean(
+          (st.shopPhone && st.shopPhone !== DEFAULT_SETTINGS.shopPhone) ||
+          (st.bankAcc && st.bankAcc !== DEFAULT_SETTINGS.bankAcc) ||
+          (st.bankOwner && st.bankOwner !== DEFAULT_SETTINGS.bankOwner && st.bankOwner !== 'TIEM GIAT UI SACH THOM') ||
+          (st.shopName && st.shopName !== DEFAULT_SETTINGS.shopName && st.shopName !== 'Tiệm Giặt Ủi Sạch Thơm') ||
+          (st.shopAddress && st.shopAddress !== DEFAULT_SETTINGS.shopAddress && st.shopAddress !== '123 Lê Lợi, Quận 1, TP. Hồ Chí Minh') ||
+          (st.bankId && st.bankId !== DEFAULT_SETTINGS.bankId) ||
+          (st.smsTemplate && st.smsTemplate !== DEFAULT_SETTINGS.smsTemplate) ||
+          Boolean(st._updatedAt)
+        );
+      }
+
+      const primaryStored = safeGetStorage(STORAGE_KEY_SETTINGS);
+      const backupStored = safeGetStorage(STORAGE_KEY_SETTINGS_BACKUP);
+      const storedSettings = (primaryStored && (isCustomizedShopSettings(primaryStored) || !backupStored))
+        ? primaryStored
+        : (backupStored || primaryStored || {});
+
       let settings = {
         ...DEFAULT_SETTINGS,
         ...storedSettings,
         adminEmail: SUPER_ADMIN_EMAIL,
         cloudScriptUrl: ((storedSettings.cloudScriptUrl || '').trim().replace('ICZeJ5B17PbOcfj', 'ICZeJ5Bl7PbOcfj')) || DEFAULT_CLOUD_API_URL,
         googleClientId: (storedSettings.googleClientId || '').trim() || DEFAULT_GOOGLE_CLIENT_ID,
+        orderIdFormat: { ...DEFAULT_SETTINGS.orderIdFormat, ...(storedSettings.orderIdFormat || {}) },
         prices: { ...DEFAULT_SETTINGS.prices, ...(storedSettings.prices || {}) },
         wageRates: { ...DEFAULT_SETTINGS.wageRates, ...(storedSettings.wageRates || {}) },
         labelTemplates: { ...DEFAULT_SETTINGS.labelTemplates, ...(storedSettings.labelTemplates || {}) },
@@ -2799,6 +2978,17 @@
       if (settings.shopName === 'Tiệm Giặt Ủi Sạch Thơm') settings.shopName = DEFAULT_SETTINGS.shopName;
       if (settings.shopAddress === '123 Lê Lợi, Quận 1, TP. Hồ Chí Minh') settings.shopAddress = DEFAULT_SETTINGS.shopAddress;
       if (settings.bankOwner === 'TIEM GIAT UI SACH THOM') settings.bankOwner = DEFAULT_SETTINGS.bankOwner;
+
+      function saveSettingsSafe(markUpdated = true) {
+        if (markUpdated) settings._updatedAt = new Date().toISOString();
+        safeSetStorage(STORAGE_KEY_SETTINGS, settings);
+        safeSetStorage(STORAGE_KEY_SETTINGS_BACKUP, settings);
+      }
+      // Keep dual backup synchronized on startup
+      if (isCustomizedShopSettings(settings)) {
+        safeSetStorage(STORAGE_KEY_SETTINGS, settings);
+        safeSetStorage(STORAGE_KEY_SETTINGS_BACKUP, settings);
+      }
 
       let staffAccounts = safeGetStorage(STORAGE_KEY_ACCOUNTS);
       if (!Array.isArray(staffAccounts)) {
@@ -2823,7 +3013,7 @@
         safeSetStorage(STORAGE_KEY_SESSION, currentSession);
       }
       let driveMeta = safeGetStorage(STORAGE_KEY_DRIVE_META) || { dbFileId: '', statsFileId: '', lastSyncAt: null };
-      let driveAccessToken = null; // in-memory Google OAuth2 access token
+      // Pure local + GitHub architecture (zero Google Drive / Google Sheets)
 
       let orders = safeGetStorage(STORAGE_KEY_ORDERS);
       let wageLogs = safeGetStorage(STORAGE_KEY_WAGES);
@@ -2991,99 +3181,85 @@
           .trim();
       }
 
-      function generateOrderId() {
-        const d = new Date();
-        const prefix = `GU-${String(d.getFullYear()).slice(-2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-`;
-        const todayCount = orders.filter(o => o.id.startsWith(prefix)).length;
-        return prefix + String(todayCount + 1).padStart(3, '0');
+      function getOrderIdFormatConfig() {
+        const cfg = (settings && settings.orderIdFormat) || {};
+        return {
+          prefix: typeof cfg.prefix === 'string' ? cfg.prefix.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) : 'GU',
+          datePart: cfg.datePart || 'YYMMDD',
+          separator: typeof cfg.separator === 'string' ? cfg.separator : '-',
+          seqDigits: Math.min(5, Math.max(2, parseInt(cfg.seqDigits, 10) || 3)),
+          resetDaily: cfg.resetDaily !== false
+        };
       }
 
-      if (!Array.isArray(orders)) {
-        const now = Date.now();
-        const dayMs = 86400 * 1000;
-        orders = [
-          {
-            id: 'GU-261208-001',
-            customerName: 'Nguyễn Thị Minh Anh',
-            customerPhone: '0908112233',
-            items: { 'Quần áo': 2, 'Mền': 1, 'Ga gối': 0, 'Mùng': 0 },
-            totalQty: 3,
-            receivedAt: new Date(now - 3600 * 1000 * 5).toISOString(),
-            dueDate: getTodayISO(0),
-            note: 'Giặt xả thơm dịu, gấp gọn',
-            photos: [],
-            status: 'ready',
-            amount: 85000,
-            paid: false,
-            notifiedAt: null,
-            createdBy: 'nv.nhando@gmail.com'
-          },
-          {
-            id: 'GU-261208-002',
-            customerName: 'Trần Quốc Bảo',
-            customerPhone: '0919445566',
-            items: { 'Quần áo': 1, 'Mền': 0, 'Ga gối': 2, 'Mùng': 1 },
-            totalQty: 4,
-            receivedAt: new Date(now - 3600 * 1000 * 2).toISOString(),
-            dueDate: getTodayISO(1),
-            note: 'Kiểm tra kỹ vết cà phê trên ga trắng',
-            photos: [],
-            status: 'washing',
-            amount: 115000,
-            paid: false,
-            notifiedAt: null,
-            createdBy: 'nv.nhangiao@gmail.com'
-          },
-          {
-            id: 'GU-261208-003',
-            customerName: 'Lê Hoàng Yến',
-            customerPhone: '0933778899',
-            items: { 'Quần áo': 0, 'Mền': 2, 'Ga gối': 0, 'Mùng': 0 },
-            totalQty: 2,
-            receivedAt: new Date(now - dayMs).toISOString(),
-            dueDate: getTodayISO(0),
-            note: 'Mền lông vũ, sấy nhẹ',
-            photos: [],
-            status: 'delivered',
-            amount: 90000,
-            paid: true,
-            notifiedAt: new Date(now - 3600 * 1000 * 4).toISOString(),
-            createdBy: SUPER_ADMIN_EMAIL
-          },
-          {
-            id: 'GU-261207-001',
-            customerName: 'Phạm Đức Mạnh',
-            customerPhone: '0987654321',
-            items: { 'Quần áo': 3, 'Mền': 1, 'Ga gối': 1, 'Mùng': 0 },
-            totalQty: 5,
-            receivedAt: new Date(now - dayMs * 2).toISOString(),
-            dueDate: getTodayISO(-1),
-            note: 'Ủi thẳng áo sơ mi',
-            photos: [],
-            status: 'delivered',
-            amount: 140000,
-            paid: true,
-            notifiedAt: new Date(now - dayMs).toISOString(),
-            createdBy: 'nv.nhando@gmail.com'
-          },
-          {
-            id: 'GU-261206-001',
-            customerName: 'Võ Thị Thu Hà',
-            customerPhone: '0903224466',
-            items: { 'Quần áo': 2, 'Mền': 0, 'Ga gối': 2, 'Mùng': 1 },
-            totalQty: 5,
-            receivedAt: new Date(now - dayMs * 3).toISOString(),
-            dueDate: getTodayISO(-2),
-            note: 'Không dùng nước xả mùi đậm',
-            photos: [],
-            status: 'delivered',
-            amount: 135000,
-            paid: true,
-            notifiedAt: new Date(now - dayMs * 2).toISOString(),
-            createdBy: 'nv.nhangiao@gmail.com'
+      function buildOrderIdPrefix(cfg, dateObj = new Date()) {
+        const d = dateObj;
+        const yyyy = String(d.getFullYear());
+        const yy = yyyy.slice(-2);
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        let dateStr = '';
+        if (cfg.datePart === 'YYMMDD') dateStr = yy + mm + dd;
+        else if (cfg.datePart === 'DDMMYY') dateStr = dd + mm + yy;
+        else if (cfg.datePart === 'DDMM') dateStr = dd + mm;
+        else if (cfg.datePart === 'YYYYMMDD') dateStr = yyyy + mm + dd;
+        const parts = [];
+        if (cfg.prefix) parts.push(cfg.prefix);
+        if (dateStr) parts.push(dateStr);
+        const base = parts.join(cfg.separator);
+        return base ? (base + cfg.separator) : '';
+      }
+
+      function generateOrderId(customCfg = null) {
+        const cfg = customCfg || getOrderIdFormatConfig();
+        const prefix = buildOrderIdPrefix(cfg, new Date());
+        let maxSeq = 0;
+        const list = Array.isArray(orders) ? orders : [];
+        if (cfg.resetDaily) {
+          for (const o of list) {
+            const oid = String(o.id || '');
+            if (oid.startsWith(prefix)) {
+              const tail = oid.slice(prefix.length);
+              const n = parseInt(tail, 10);
+              if (!isNaN(n) && n > maxSeq) maxSeq = n;
+            }
           }
-        ];
-        safeSetStorage(STORAGE_KEY_ORDERS, orders);
+        } else {
+          for (const o of list) {
+            const oid = String(o.id || '');
+            const m = oid.match(/(\d+)$/);
+            if (m) {
+              const n = parseInt(m[1], 10);
+              if (!isNaN(n) && n > maxSeq) maxSeq = n;
+            }
+          }
+        }
+        return prefix + String(maxSeq + 1).padStart(cfg.seqDigits, '0');
+      }
+
+      const STORAGE_KEY_EMERGENCY_BACKUP = 'giatui_pro_emergency_backup_v1';
+      if (!Array.isArray(orders)) {
+        const emergency = safeGetStorage(STORAGE_KEY_EMERGENCY_BACKUP);
+        if (emergency && Array.isArray(emergency.orders) && emergency.orders.length) {
+          orders = emergency.orders;
+          safeSetStorage(STORAGE_KEY_ORDERS, orders);
+        } else {
+          // Không tự tạo đơn mẫu giả khi đã có đồng bộ Cloud để tránh ghi đè dữ liệu thật trên Google Sheet
+          orders = [];
+        }
+      }
+      function saveEmergencyBackupSnapshot() {
+        try {
+          if (Array.isArray(orders) && orders.length > 0) {
+            safeSetStorage(STORAGE_KEY_EMERGENCY_BACKUP, {
+              savedAt: new Date().toISOString(),
+              orders: stripPhotosForSync(orders),
+              settings,
+              staffAccounts,
+              wageLogs
+            });
+          }
+        } catch (e) {}
       }
 
       let currentTab = 'receive';
@@ -3269,9 +3445,57 @@
         return false;
       }
 
+      let lastGoogleOAuthDriveScope = true;
+
+      function switchGatePage(page) {
+        const pSel = document.getElementById('gate-page-select');
+        const pUsr = document.getElementById('gate-page-user');
+        const pAdm = document.getElementById('gate-page-admin');
+        if (pSel) pSel.classList.toggle('hidden', page !== 'select');
+        if (pUsr) pUsr.classList.toggle('hidden', page !== 'user');
+        if (pAdm) pAdm.classList.toggle('hidden', page !== 'admin');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function showGateAuthAlert(title, message, requestDriveScope = true) {
+        lastGoogleOAuthDriveScope = Boolean(requestDriveScope);
+        const box = document.getElementById('gate-auth-alert');
+        const tEl = document.getElementById('gate-auth-alert-title');
+        const mEl = document.getElementById('gate-auth-alert-msg');
+        if (tEl) tEl.textContent = title || 'Email chưa được cấp quyền';
+        if (mEl) mEl.textContent = message || 'Vui lòng đăng nhập bằng email khác đã được cấp quyền.';
+        if (box) box.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function hideGateAuthAlert() {
+        const box = document.getElementById('gate-auth-alert');
+        if (box) box.classList.add('hidden');
+      }
+
+      function returnToLoginForUnauthorized(title, message, targetPage = 'select', requestDriveScope = true) {
+        currentSession = null;
+                safeRemoveStorage(STORAGE_KEY_SESSION);
+        try { sessionStorage.removeItem(STORAGE_KEY_SESSION); } catch (e) {}
+        hideGateAuthAlert();
+        closeLoginModal();
+        updateAuthGate();
+        applyRolePermissionsUI();
+        applyFeatureFlags();
+        switchGatePage(targetPage || 'select');
+        showGateAuthAlert(title, message, requestDriveScope);
+        showToast(message, 'error');
+      }
+
       function updateAuthGate() {
         if (activeTrackOrderId) return;
+        const hadSessionEmail = currentSession && currentSession.email ? currentSession.email : '';
         const authed = isAuthenticated();
+        if (!authed && hadSessionEmail) {
+          currentSession = null;
+                    safeRemoveStorage(STORAGE_KEY_SESSION);
+          try { sessionStorage.removeItem(STORAGE_KEY_SESSION); } catch (e) {}
+        }
         const gate = document.getElementById('auth-gate-screen');
         const shell = document.getElementById('app-shell');
         if (gate) gate.classList.toggle('hidden', authed);
@@ -3284,6 +3508,14 @@
         if (gateShop) gateShop.textContent = settings.shopName || 'Tiệm giặt ủi Ngọc Trí';
         const gateAddr = document.getElementById('gate-shop-address');
         if (gateAddr) gateAddr.textContent = settings.shopAddress || '503 Lê Đại Hành, P Thống Nhất, Gia Lai';
+        if (!authed && hadSessionEmail) {
+          switchGatePage('select');
+          showGateAuthAlert(
+            'Tài khoản chưa được cấp quyền',
+            `Email ${hadSessionEmail} chưa được cấp quyền hoặc đã bị thu hồi quyền. Vui lòng đăng nhập bằng email khác.`,
+            true
+          );
+        }
       }
 
       function getCurrentRole() {
@@ -3484,42 +3716,44 @@
         });
       }
 
-      async function triggerRealGoogleOAuth(requestDriveScope = true) {
+      async function triggerRealGoogleOAuth(isAdminLogin = true) {
         let clientId = (settings.googleClientId || DEFAULT_GOOGLE_CLIENT_ID || '').trim();
-        if (!clientId && getCloudApiUrl()) {
-          showToast('Đang tự động tải cấu hình Google OAuth từ máy chủ...', 'info');
-          await pullDatabaseFromDrive(true);
-          clientId = (settings.googleClientId || '').trim();
-        }
         if (!clientId) {
-          if (!requestDriveScope && !isAuthenticated()) {
-            showToast('Admin chưa cấu hình Google OAuth Client ID. Hãy nhờ Admin dán Client ID trong mục Google Drive Lưu trữ, hoặc đăng nhập bằng Email + Mã PIN bên dưới.', 'info');
-            return;
-          }
           const setupBox = document.getElementById('gate-oauth-setup-box');
           if (setupBox) {
             setupBox.classList.remove('hidden');
             const inp = document.getElementById('gate-oauth-client-id');
             if (inp) inp.focus();
           }
-          if (!isAuthenticated()) {
-            showToast('Hãy dán Google OAuth Client ID bên dưới (hoặc mở trang cấu hình lần đầu) để đăng nhập bằng Google.', 'info');
-          } else {
-            showToast('Hãy nhập Google OAuth Client ID ở mục "Google Drive Lưu trữ" trước khi kết nối.', 'info');
-          }
+          showToast('Hãy dán Google OAuth Client ID để bật đăng nhập bằng Google.', 'info');
           return;
         }
+        lastGoogleOAuthDriveScope = Boolean(isAdminLogin);
+        hideGateAuthAlert();
         try {
           await loadGISScript();
-          const scope = requestDriveScope
-            ? 'openid email profile https://www.googleapis.com/auth/drive.file'
-            : 'openid email profile';
           const tokenClient = window.google.accounts.oauth2.initTokenClient({
             client_id: clientId,
-            scope,
+            scope: 'openid email profile',
+            error_callback: err => {
+              const errType = (err && err.type) || 'oauth_error';
+              returnToLoginForUnauthorized(
+                errType === 'popup_closed' ? 'Chưa hoàn tất đăng nhập Google' : 'Lỗi ủy quyền Google',
+                errType === 'popup_closed'
+                  ? 'Cửa sổ Google đã đóng hoặc tài khoản bị chặn quyền truy cập. Bấm "Chọn email Google khác" để thử lại.'
+                  : 'Không thể đăng nhập bằng Google (' + errType + '). Vui lòng chọn email khác.',
+                'select',
+                isAdminLogin
+              );
+            },
             callback: async tokenResp => {
               if (tokenResp.error) {
-                showToast('Không thể đăng nhập Google: ' + tokenResp.error, 'error');
+                returnToLoginForUnauthorized(
+                  'Email chưa được cấp quyền truy cập',
+                  'Đăng nhập Google bị từ chối (' + tokenResp.error + '). Vui lòng đăng nhập bằng email khác.',
+                  'select',
+                  isAdminLogin
+                );
                 return;
               }
               const accessToken = tokenResp.access_token;
@@ -3531,403 +3765,75 @@
                 const email = (profile.email || '').toLowerCase();
 
                 if (email === SUPER_ADMIN_EMAIL) {
-                  driveAccessToken = accessToken;
+                  hideGateAuthAlert();
                   completeAccountLogin(email, profile.name || 'Admin Chính', 'admin', 'google_oauth');
-                  updateDriveStatusUI();
-                  showToast('Đã kết nối Google Drive tài khoản ngocduy200199@gmail.com!', 'success');
+                  showToast('Đăng nhập Admin Google thành công!', 'success');
                 } else {
-                  const staff = staffAccounts.find(a => a.email.toLowerCase() === email && a.active);
-                  if (staff) {
+                  const staff = staffAccounts.find(a => a.email.toLowerCase() === email);
+                  if (staff && staff.active) {
+                    hideGateAuthAlert();
                     completeAccountLogin(email, staff.name || profile.name, 'receive_only', 'google_oauth');
                   } else {
-                    showToast(`Tài khoản ${email} chưa được Admin cấp quyền truy cập.`, 'error');
+                    try {
+                      if (window.google && window.google.accounts && window.google.accounts.oauth2 && window.google.accounts.oauth2.revoke) {
+                        window.google.accounts.oauth2.revoke(accessToken, () => {});
+                      }
+                    } catch (e) {}
+                    returnToLoginForUnauthorized(
+                      (staff && !staff.active) ? 'Tài khoản đang bị khóa' : 'Email chưa được cấp quyền',
+                      (staff && !staff.active)
+                        ? `Email ${email} hiện đang bị Admin khóa. Vui lòng chọn email khác để đăng nhập.`
+                        : `Email ${email} chưa được Admin cấp quyền truy cập. Vui lòng chọn email khác để đăng nhập.`,
+                      'select',
+                      isAdminLogin
+                    );
                   }
                 }
               } catch (err) {
-                showToast('Lỗi lấy thông tin tài khoản Google.', 'error');
+                returnToLoginForUnauthorized(
+                  'Lỗi xác thực tài khoản Google',
+                  'Không thể lấy thông tin email Google. Vui lòng thử lại hoặc chọn email khác.',
+                  'select',
+                  isAdminLogin
+                );
               }
             }
           });
           tokenClient.requestAccessToken({ prompt: 'select_account' });
         } catch (err) {
-          showToast('Không tải được thư viện Google Sign-In. Kiểm tra kết nối mạng.', 'error');
+          returnToLoginForUnauthorized(
+            'Không thể kết nối Google Sign-In',
+            'Không tải được dịch vụ đăng nhập Google. Vui lòng kiểm tra mạng và thử lại.',
+            'select',
+            isAdminLogin
+          );
         }
       }
 
-      async function findDriveFileByName(name) {
-        const q = encodeURIComponent(`name='${name}' and trashed=false`);
-        const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, {
-          headers: { Authorization: 'Bearer ' + driveAccessToken }
-        });
-        if (!res.ok) throw new Error('Lỗi truy vấn Google Drive (' + res.status + ')');
-        const data = await res.json();
-        return data.files && data.files.length ? data.files[0] : null;
-      }
-
-      async function uploadMultipartToDrive(filename, mimeType, contentText, existingFileId) {
-        const boundary = 'giatui_boundary_' + Date.now();
-        const metadata = { name: filename, mimeType };
-        const body = [
-          `--${boundary}`,
-          'Content-Type: application/json; charset=UTF-8',
-          '',
-          JSON.stringify(metadata),
-          `--${boundary}`,
-          `Content-Type: ${mimeType}; charset=UTF-8`,
-          '',
-          contentText,
-          `--${boundary}--`
-        ].join('\r\n');
-
-        const url = existingFileId
-          ? `https://www.googleapis.com/upload/drive/v3/files/${existingFileId}?uploadType=multipart`
-          : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
-        const method = existingFileId ? 'PATCH' : 'POST';
-
-        const res = await fetch(url, {
-          method,
-          headers: {
-            Authorization: 'Bearer ' + driveAccessToken,
-            'Content-Type': `multipart/related; boundary=${boundary}`
-          },
-          body
-        });
-        if (!res.ok) throw new Error('Lỗi lưu file lên Google Drive (' + res.status + ')');
-        return await res.json();
-      }
-
-      function getCloudApiUrl() {
-        return (settings.cloudScriptUrl || DEFAULT_CLOUD_API_URL || '').trim();
-      }
-
-      const APPS_SCRIPT_CODE = `// ============================================================
-// GIAT UI PRO v4.0 — GOOGLE SHEETS BACKEND (ngocduy200199@gmail.com)
-// Tu dong luu don hang, thong ke doanh thu theo ngay & tra cuu QR cong khai
-// ============================================================
-function getOrCreateSheet(ss, name, headers) {
-  var sh = ss.getSheetByName(name);
-  if (!sh) {
-    sh = ss.insertSheet(name);
-    if (headers && headers.length) {
-      sh.getRange(1, 1, 1, headers.length).setValues([headers]);
-      sh.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#e0f2fe');
-      sh.setFrozenRows(1);
-    }
-  }
-  return sh;
-}
-
-function jsonOut(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doGet(e) {
-  try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'ping';
-
-    if (action === 'ping') {
-      return jsonOut({ ok: true, owner: 'ngocduy200199@gmail.com', sheet: ss.getName(), time: new Date().toISOString() });
-    }
-
-    var store = {};
-    try {
-      var dbFiles = DriveApp.getFilesByName('GiatUiPro_CloudDB.json');
-      if (dbFiles.hasNext()) {
-        store = JSON.parse(dbFiles.next().getBlob().getDataAsString('UTF-8')) || {};
-      }
-    } catch (driveErr) {}
-    if (!store.orders) {
-      var cfgSh = getOrCreateSheet(ss, 'CauHinh_TaiKhoan', ['Key', 'ValueJSON', 'UpdatedAt']);
-      var dbRow = cfgSh.getDataRange().getValues();
-      for (var i = 1; i < dbRow.length; i++) {
-        if (dbRow[i][0]) {
-          try { store[dbRow[i][0]] = JSON.parse(dbRow[i][1]); } catch (err) {}
-        }
-      }
-    }
-
-    if (action === 'track') {
-      var id = String((e.parameter && e.parameter.id) || '').trim().toUpperCase();
-      var orders = Array.isArray(store.orders) ? store.orders : [];
-      var found = null;
-      for (var k = 0; k < orders.length; k++) {
-        if (String(orders[k].id || '').toUpperCase() === id) { found = orders[k]; break; }
-      }
-      var st = store.settings || {};
-      return jsonOut({
-        ok: true,
-        order: found ? {
-          id: found.id,
-          customerName: found.customerName,
-          customerPhone: found.customerPhone,
-          items: found.items,
-          totalQty: found.totalQty,
-          receivedAt: found.receivedAt,
-          dueDate: found.dueDate,
-          note: found.note,
-          status: found.status,
-          amount: found.amount,
-          paid: found.paid
-        } : null,
-        shop: {
-          shopName: st.shopName || 'Tiem Giat Ui',
-          shopPhone: st.shopPhone || '',
-          shopAddress: st.shopAddress || '',
-          bankId: st.bankId || '',
-          bankAcc: st.bankAcc || '',
-          bankOwner: st.bankOwner || ''
-        }
-      });
-    }
-
-    if (action === 'pull') {
-      return jsonOut({
-        ok: true,
-        orders: Array.isArray(store.orders) ? store.orders : [],
-        settings: store.settings || null,
-        staffAccounts: Array.isArray(store.staffAccounts) ? store.staffAccounts : [],
-        wageLogs: Array.isArray(store.wageLogs) ? store.wageLogs : [],
-        syncedAt: new Date().toISOString()
-      });
-    }
-
-    if (action === 'get_update') {
-      var files = DriveApp.getFilesByName('GiatUiPro_OTA_Bundle.html');
-      if (!files.hasNext()) return jsonOut({ ok: true, hasUpdate: false });
-      var f = files.next();
-      return jsonOut({
-        ok: true,
-        hasUpdate: true,
-        version: f.getDescription() || 'ota',
-        updatedAt: f.getLastUpdated().toISOString(),
-        html: f.getBlob().getDataAsString('UTF-8')
-      });
-    }
-
-    return jsonOut({ ok: false, error: 'Unknown action' });
-  } catch (err) {
-    return jsonOut({ ok: false, error: String(err) });
-  }
-}
-
-function doPost(e) {
-  try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var body = JSON.parse(e.postData.contents);
-
-    if (body.action === 'upload_photo' && body.dataUrl) {
-      var folderName = 'GiatUiPro_Photos';
-      var folders = DriveApp.getFoldersByName(folderName);
-      var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
-      var parts = String(body.dataUrl).split(',');
-      var meta = parts[0] || '';
-      var b64 = parts.length > 1 ? parts[1] : parts[0];
-      var mimeMatch = meta.match(/data:([^;]+);base64/i);
-      var mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
-      var ext = mimeType.indexOf('png') >= 0 ? 'png' : 'jpg';
-      var safeId = String(body.orderId || 'ORDER').replace(/[^a-zA-Z0-9_-]/g, '');
-      var idx = Number(body.index || 1);
-      var fileName = safeId + '_' + idx + '_' + Date.now() + '.' + ext;
-      var bytes = Utilities.base64Decode(b64);
-      var blob = Utilities.newBlob(bytes, mimeType, fileName);
-      var imgFile = folder.createFile(blob);
-      try {
-        imgFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-      } catch (shareErr) {}
-      var fileId = imgFile.getId();
-      var thumbUrl = 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1000';
-      return jsonOut({ ok: true, fileId: fileId, url: thumbUrl, viewUrl: imgFile.getUrl() });
-    }
-
-    if (body.action === 'publish_update' && body.html) {
-      var fname = 'GiatUiPro_OTA_Bundle.html';
-      var files = DriveApp.getFilesByName(fname);
-      var file = files.hasNext() ? files.next() : DriveApp.createFile(fname, body.html, MimeType.HTML);
-      file.setContent(body.html);
-      file.setDescription(String(body.version || 'ota-' + Date.now()));
-      return jsonOut({ ok: true, version: file.getDescription(), updatedAt: new Date().toISOString() });
-    }
-    var orders = Array.isArray(body.orders) ? body.orders : [];
-    var settings = body.settings || {};
-    var staffAccounts = Array.isArray(body.staffAccounts) ? body.staffAccounts : [];
-    var wageLogs = Array.isArray(body.wageLogs) ? body.wageLogs : [];
-    var now = new Date().toISOString();
-
-    // 1. Luu JSON dong bo (giu nguyen link anh Google Drive, chi bo chuoi base64 chua tai len)
-    var lightOrders = orders.map(function(o) {
-      var copy = {};
-      for (var k in o) { if (k !== 'photos') copy[k] = o[k]; }
-      var rawPhotos = Array.isArray(o.photos) ? o.photos : [];
-      copy.photos = rawPhotos.filter(function(p) { return typeof p === 'string' && p.indexOf('https://') === 0; });
-      return copy;
-    });
-    try {
-      var dbJson = JSON.stringify({ orders: lightOrders, settings: settings, staffAccounts: staffAccounts, wageLogs: wageLogs, syncedAt: now });
-      var dbFiles = DriveApp.getFilesByName('GiatUiPro_CloudDB.json');
-      var dbFile = dbFiles.hasNext() ? dbFiles.next() : DriveApp.createFile('GiatUiPro_CloudDB.json', dbJson, MimeType.PLAIN_TEXT);
-      dbFile.setContent(dbJson);
-    } catch (driveWriteErr) {}
-    var cfgSh = getOrCreateSheet(ss, 'CauHinh_TaiKhoan', ['Key', 'ValueJSON', 'UpdatedAt']);
-    cfgSh.clearContents();
-    cfgSh.getRange(1, 1, 1, 3).setValues([['Key', 'ValueJSON', 'UpdatedAt']]).setFontWeight('bold').setBackground('#e0f2fe');
-    var ordersStr = JSON.stringify(lightOrders);
-    var wagesStr = JSON.stringify(wageLogs);
-    cfgSh.getRange(2, 1, 4, 3).setValues([
-      ['orders', ordersStr.length < 48000 ? ordersStr : JSON.stringify(lightOrders.slice(0, 60)), now],
-      ['settings', JSON.stringify(settings), now],
-      ['staffAccounts', JSON.stringify(staffAccounts), now],
-      ['wageLogs', wagesStr.length < 48000 ? wagesStr : JSON.stringify(wageLogs.slice(0, 100)), now]
-    ]);
-
-    // 2. Cap nhat bang chi tiet DonHang (co cot LinkAnhDrive)
-    var orderHeaders = ['MaDon', 'KhachHang', 'SDT', 'QuanAo', 'Men', 'GaGoi', 'Mung', 'TongSL', 'NgayGiat', 'NgayLay', 'NVNhan', 'TrangThai', 'SoTien', 'ThanhToan', 'GhiChu', 'LinkAnhDrive'];
-    var ordSh = getOrCreateSheet(ss, 'DonHang', orderHeaders);
-    ordSh.clearContents();
-    ordSh.getRange(1, 1, 1, orderHeaders.length).setValues([orderHeaders]).setFontWeight('bold').setBackground('#e0f2fe');
-    if (lightOrders.length) {
-      var rows = lightOrders.map(function(o) {
-        var it = o.items || {};
-        return [
-          o.id, o.customerName, "'" + String(o.customerPhone || ''),
-          it['Quần áo'] || 0, it['Mền'] || 0, it['Ga gối'] || 0, it['Mùng'] || 0,
-          o.totalQty || 0, o.receivedAt || '', o.dueDate || '',
-          o.createdBy || '', o.status || '', o.amount || 0,
-          o.paid ? 'Da thanh toan' : 'Chua thanh toan', o.note || '',
-          (Array.isArray(o.photos) ? o.photos.join(' | ') : '')
-        ];
-      });
-      ordSh.getRange(2, 1, rows.length, orderHeaders.length).setValues(rows);
-    }
-
-    // 3. Tu dong tong hop ThongKe_Ngay
-    var statHeaders = ['Ngay', 'SoDon', 'TongMon', 'TongDoanhThu', 'DaThu', 'ChuaThu'];
-    var statSh = getOrCreateSheet(ss, 'ThongKe_Ngay', statHeaders);
-    statSh.clearContents();
-    statSh.getRange(1, 1, 1, statHeaders.length).setValues([statHeaders]).setFontWeight('bold').setBackground('#dcfce7');
-    var byDay = {};
-    lightOrders.forEach(function(o) {
-      var d = String(o.receivedAt || '').slice(0, 10) || 'Khac';
-      if (!byDay[d]) byDay[d] = { count: 0, qty: 0, total: 0, paid: 0, unpaid: 0 };
-      byDay[d].count += 1;
-      byDay[d].qty += Number(o.totalQty) || 0;
-      var amt = Number(o.amount) || 0;
-      byDay[d].total += amt;
-      if (o.paid) byDay[d].paid += amt; else byDay[d].unpaid += amt;
-    });
-    var days = Object.keys(byDay).sort().reverse();
-    if (days.length) {
-      var sRows = days.map(function(d) {
-        return [d, byDay[d].count, byDay[d].qty, byDay[d].total, byDay[d].paid, byDay[d].unpaid];
-      });
-      statSh.getRange(2, 1, sRows.length, statHeaders.length).setValues(sRows);
-    }
-
-    // 4. Luu chi tiet Luong_NhanVien de tra soat
-    var wageHeaders = ['MaBanGhi', 'Ngay', 'Gio', 'EmailNV', 'TenNV', 'LoaiCongViec', 'MaDon', 'KhachHang', 'CoChupHinh', 'SoLuong', 'DonGia', 'ThuongAnh', 'ThanhTien', 'GhiChu'];
-    var wageSh = getOrCreateSheet(ss, 'Luong_NhanVien', wageHeaders);
-    wageSh.clearContents();
-    wageSh.getRange(1, 1, 1, wageHeaders.length).setValues([wageHeaders]).setFontWeight('bold').setBackground('#fef3c7');
-    if (wageLogs.length) {
-      var wRows = wageLogs.map(function(w) {
-        var taskLabel = w.taskType === 'fold_clothes' ? 'Xep do' : (w.hasPhoto ? 'Nhan khach (Co chup hinh)' : 'Nhan khach (Khong anh)');
-        var tTime = String(w.createdAt || '').slice(11, 16);
-        return [
-          w.id || '', w.date || '', tTime, w.staffEmail || '', w.staffName || '',
-          taskLabel, w.orderId || '', w.customerName || '', w.hasPhoto ? 'Co' : 'Khong',
-          Number(w.qty) || 1, Number(w.unitWage) || 0, Number(w.photoBonus) || 0,
-          Number(w.totalWage) || 0, w.note || ''
-        ];
-      });
-      wageSh.getRange(2, 1, wRows.length, wageHeaders.length).setValues(wRows);
-    }
-
-    // 5. Tu dong tong hop ThongKe_Luong_Ngay (Ngay x NhanVien)
-    var wStatHeaders = ['Ngay', 'EmailNV', 'TenNV', 'DonKhongAnh', 'DonCoChupHinh', 'LuotXepDo', 'TongCongViec', 'TongLuong'];
-    var wStatSh = getOrCreateSheet(ss, 'ThongKe_Luong_Ngay', wStatHeaders);
-    wStatSh.clearContents();
-    wStatSh.getRange(1, 1, 1, wStatHeaders.length).setValues([wStatHeaders]).setFontWeight('bold').setBackground('#e0e7ff');
-    var wByKey = {};
-    wageLogs.forEach(function(w) {
-      var k = (w.date || 'Khac') + '|' + (w.staffEmail || '');
-      if (!wByKey[k]) wByKey[k] = { date: w.date || 'Khac', email: w.staffEmail || '', name: w.staffName || '', noPhoto: 0, photo: 0, fold: 0, totalTasks: 0, totalWage: 0 };
-      if (w.taskType === 'fold_clothes') wByKey[k].fold += (Number(w.qty) || 1);
-      else if (w.hasPhoto) wByKey[k].photo += 1;
-      else wByKey[k].noPhoto += 1;
-      wByKey[k].totalTasks += (Number(w.qty) || 1);
-      wByKey[k].totalWage += (Number(w.totalWage) || 0);
-    });
-    var wKeys = Object.keys(wByKey).sort().reverse();
-    if (wKeys.length) {
-      var wsRows = wKeys.map(function(k) {
-        var r = wByKey[k];
-        return [r.date, r.email, r.name, r.noPhoto, r.photo, r.fold, r.totalTasks, r.totalWage];
-      });
-      wStatSh.getRange(2, 1, wsRows.length, wStatHeaders.length).setValues(wsRows);
-    }
-
-    return jsonOut({ ok: true, count: lightOrders.length, wageCount: wageLogs.length, syncedAt: now });
-  } catch (err) {
-    return jsonOut({ ok: false, error: String(err) });
-  }
-}`;
-
-      function setHeaderSyncState(state, detail = '') {
-        const dot = document.getElementById('header-sync-dot');
-        const icon = document.getElementById('header-sync-icon');
-        const label = document.getElementById('header-sync-label');
-        const btn = document.getElementById('btn-header-sync-now');
-        if (!dot || !icon) return;
-        icon.classList.toggle('animate-spin', state === 'syncing');
-        if (state === 'syncing') {
-          dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
-          if (label) label.textContent = 'Đang đồng bộ...';
-          if (btn) btn.title = 'Đang đồng bộ với Google Drive...';
-        } else if (state === 'error') {
-          dot.className = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
-          if (label) label.textContent = 'Lỗi đồng bộ';
-          if (btn) btn.title = detail ? ('Lỗi đồng bộ: ' + detail) : 'Lỗi đồng bộ — bấm để thử lại';
-        } else {
-          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
-          if (label) label.textContent = 'Đồng bộ';
-          if (btn) btn.title = detail || 'Đã đồng bộ với Google Drive — bấm để đồng bộ ngay';
-        }
-      }
-
+      // ============================================================
+      // 6B. ĐỒNG BỘ CỤC BỘ SIÊU NHANH, CẬP NHẬT 1 CHẠM & ĐẨY GITHUB
+      // ============================================================
       const STORAGE_KEY_DELETED_IDS = 'giatui_pro_deleted_ids_v7';
-      const STORAGE_KEY_PENDING_PUSH = 'giatui_pro_pending_push_v7';
       let deletedOrderIds = safeGetStorage(STORAGE_KEY_DELETED_IDS) || {};
-      let pendingCloudPush = Boolean(safeGetStorage(STORAGE_KEY_PENDING_PUSH));
-      let debouncedSyncTimer = null;
       let syncBroadcastChannel = null;
-      try { syncBroadcastChannel = new BroadcastChannel('giatui_ngoctri_sync'); } catch (e) {}
+      try {
+        if (typeof BroadcastChannel !== 'undefined') syncBroadcastChannel = new BroadcastChannel('giatui_ngoc_tri_sync');
+      } catch (e) {}
 
-      function pruneOldDeletedIds(mapObj) {
-        const now = Date.now();
-        const maxAgeMs = 30 * 86400 * 1000;
+      function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+        const opts = ctrl ? { ...options, signal: ctrl.signal } : options;
+        return fetch(url, opts).finally(() => { if (timer) clearTimeout(timer); });
+      }
+
+      function pruneOldDeletedIds(map) {
         const out = {};
-        Object.keys(mapObj || {}).forEach(id => {
-          const ts = Number(mapObj[id]) || now;
-          if (now - ts < maxAgeMs) out[id] = ts;
-        });
+        const cutoff = Date.now() - 30 * 86400 * 1000;
+        for (const [k, v] of Object.entries(map || {})) {
+          if (Number(v) > cutoff) out[k] = Number(v);
+        }
         return out;
-      }
-
-      function markOrderDeletedLocally(orderId) {
-        if (!orderId) return;
-        deletedOrderIds = pruneOldDeletedIds(deletedOrderIds);
-        deletedOrderIds[orderId] = Date.now();
-        safeSetStorage(STORAGE_KEY_DELETED_IDS, deletedOrderIds);
-        settings._deletedOrderIds = deletedOrderIds;
-        safeSetStorage(STORAGE_KEY_SETTINGS, settings);
-      }
-
-      function mergeWageLogsList(localList, cloudList) {
-        const map = new Map();
-        (localList || []).forEach(w => { if (w && w.id) map.set(w.id, w); });
-        (cloudList || []).forEach(w => { if (w && w.id && !map.has(w.id)) map.set(w.id, w); });
-        return Array.from(map.values()).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
       }
 
       function broadcastLocalChange() {
@@ -3936,330 +3842,89 @@ function doPost(e) {
         } catch (e) {}
       }
 
-      function scheduleDebouncedSync() {
-        clearTimeout(debouncedSyncTimer);
-        debouncedSyncTimer = setTimeout(() => {
-          maybeAutoSyncDrive();
-        }, 1200);
+      function stripPhotosForSync(list) {
+        return (list || []).map(o => {
+          const copy = { ...o };
+          copy.photos = Array.isArray(o.photos) ? o.photos : [];
+          return copy;
+        });
       }
 
-      function mergeOrdersList(localList, cloudList, remoteDeletedMap) {
+      function mergeWageLogsList(localList, incomingList) {
+        const map = new Map();
+        (localList || []).forEach(w => { if (w && w.id) map.set(w.id, w); });
+        (incomingList || []).forEach(w => { if (w && w.id && !map.has(w.id)) map.set(w.id, w); });
+        return Array.from(map.values()).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      }
+
+      function mergeOrdersList(localList, incomingList, remoteDeletedMap) {
         const mergedDeleted = pruneOldDeletedIds({ ...(deletedOrderIds || {}), ...(remoteDeletedMap || {}) });
         deletedOrderIds = mergedDeleted;
         safeSetStorage(STORAGE_KEY_DELETED_IDS, deletedOrderIds);
         const map = new Map();
         const getTs = o => new Date(o.updatedAt || o.deliveredAt || o.receivedAt || 0).getTime() || 0;
         (localList || []).forEach(o => { if (o && o.id) map.set(o.id, o); });
-        (cloudList || []).forEach(co => {
+        (incomingList || []).forEach(co => {
           if (!co || !co.id) return;
           const lo = map.get(co.id);
           if (!lo) {
             map.set(co.id, co);
           } else {
-            const remoteDrivePhotos = Array.isArray(co.photos) ? co.photos.filter(p => typeof p === 'string' && p.startsWith('https://')) : [];
-            const localDrivePhotos = Array.isArray(lo.photos) ? lo.photos.filter(p => typeof p === 'string' && p.startsWith('https://')) : [];
-            const localPendingData = Array.isArray(lo.photos) ? lo.photos.filter(p => typeof p === 'string' && p.startsWith('data:')) : [];
-            const mergedDrive = Array.from(new Set([...localDrivePhotos, ...remoteDrivePhotos]));
-            const localPhotos = mergedDrive.length ? [...mergedDrive, ...localPendingData] : (lo.photos && lo.photos.length ? lo.photos : (co.photos || []));
-            if (getTs(co) >= getTs(lo)) {
-              map.set(co.id, { ...co, photos: localPhotos });
-            } else {
-              map.set(co.id, { ...lo, photos: localPhotos });
-            }
+            const mergedPhotos = Array.from(new Set([...(Array.isArray(lo.photos) ? lo.photos : []), ...(Array.isArray(co.photos) ? co.photos : [])]));
+            if (getTs(co) >= getTs(lo)) map.set(co.id, { ...co, photos: mergedPhotos });
+            else map.set(co.id, { ...lo, photos: mergedPhotos });
           }
         });
         return Array.from(map.values())
           .filter(o => {
             const delTs = mergedDeleted[o.id];
-            if (!delTs) return true;
-            return getTs(o) > delTs;
+            return !delTs || getTs(o) > delTs;
           })
           .sort((a, b) => new Date(b.receivedAt || 0) - new Date(a.receivedAt || 0));
       }
 
-      function stripPhotosForSync(list) {
-        return (list || []).map(o => {
-          const copy = { ...o };
-          copy.photos = Array.isArray(o.photos) ? o.photos.filter(p => typeof p === 'string' && p.startsWith('https://')) : [];
-          return copy;
-        });
+      function maybeAutoSyncDrive() {
+        saveEmergencyBackupSnapshot();
+        broadcastLocalChange();
       }
+      function scheduleDebouncedSync() { maybeAutoSyncDrive(); }
+      function getCloudApiUrl() { return ''; }
+      async function pushDatabaseToDrive() { maybeAutoSyncDrive(); return true; }
+      async function pullDatabaseFromDrive() { return true; }
 
-      let photoUploadInProgress = false;
-      async function uploadOrderPhotosToDrive(order, silent = true) {
-        const cloudUrl = getCloudApiUrl();
-        if (!cloudUrl || !navigator.onLine || !order || !Array.isArray(order.photos)) return false;
-        const hasPending = order.photos.some(p => typeof p === 'string' && p.startsWith('data:'));
-        if (!hasPending) return false;
-
-        let uploadedAny = false;
-        for (let i = 0; i < order.photos.length; i++) {
-          const src = order.photos[i];
-          if (typeof src !== 'string' || !src.startsWith('data:')) continue;
-          try {
-            const res = await fetch(cloudUrl, {
-              method: 'POST',
-              redirect: 'follow',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({
-                action: 'upload_photo',
-                orderId: order.id,
-                index: i + 1,
-                dataUrl: src
-              })
-            });
-            const text = await res.text();
-            let d = null;
-            try { d = JSON.parse(text); } catch (e) {}
-            if (d && d.ok && d.url) {
-              order.photos[i] = d.url;
-              order.updatedAt = new Date().toISOString();
-              uploadedAny = true;
-            }
-          } catch (err) {}
-        }
-        if (uploadedAny) {
-          safeSetStorage(STORAGE_KEY_ORDERS, orders);
-          if (selectedOrderId === order.id && currentTab === 'deliver') renderDeliverDetail();
-          if (!silent) showToast(`Đã tải ảnh đơn ${order.id} lên Google Drive!`, 'success');
-        }
-        return uploadedAny;
-      }
-
-      async function uploadPendingPhotosToDrive(silent = true) {
-        if (photoUploadInProgress || !navigator.onLine || !getCloudApiUrl()) return false;
-        photoUploadInProgress = true;
-        let totalUploaded = 0;
-        try {
-          for (const ord of orders) {
-            if (Array.isArray(ord.photos) && ord.photos.some(p => typeof p === 'string' && p.startsWith('data:'))) {
-              const ok = await uploadOrderPhotosToDrive(ord, true);
-              if (ok) totalUploaded++;
-            }
-          }
-          if (totalUploaded > 0) {
-            await pushDatabaseToDrive(true);
-            if (!silent) showToast(`Đã đồng bộ ảnh của ${totalUploaded} đơn lên thư mục GiatUiPro_Photos trên Drive!`, 'success');
-          }
-        } finally {
-          photoUploadInProgress = false;
-        }
-        return totalUploaded > 0;
-      }
-
-      async function pushDatabaseToDrive(silent = false) {
-        const cloudUrl = getCloudApiUrl();
-        if (cloudUrl) {
-          setHeaderSyncState('syncing');
-          try {
-            if (!navigator.onLine) {
-              pendingCloudPush = true;
-              safeSetStorage(STORAGE_KEY_PENDING_PUSH, true);
-              setHeaderSyncState('error', 'Đang ngoại tuyến — sẽ tự đồng bộ khi có mạng');
-              return false;
-            }
-            settings._deletedOrderIds = pruneOldDeletedIds(deletedOrderIds);
-            const lightOrders = stripPhotosForSync(orders);
-            const res = await fetch(cloudUrl, {
-              method: 'POST',
-              redirect: 'follow',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ action: 'sync_all', orders: lightOrders, settings, staffAccounts, wageLogs })
-            });
-            const text = await res.text();
-            let data;
-            try { data = JSON.parse(text); } catch { throw new Error('Apps Script trả về dữ liệu không hợp lệ (hãy kiểm tra quyền triển khai Anyone).'); }
-            if (!data.ok) throw new Error(data.error || 'Lỗi ghi Google Sheet');
-            pendingCloudPush = false;
-            safeSetStorage(STORAGE_KEY_PENDING_PUSH, false);
-            broadcastLocalChange();
-            driveMeta.lastSyncAt = data.syncedAt || new Date().toISOString();
-            safeSetStorage(STORAGE_KEY_DRIVE_META, driveMeta);
-            updateDriveStatusUI();
-            setHeaderSyncState('ok', 'Đồng bộ lúc ' + formatDateTimeVN(driveMeta.lastSyncAt));
-            if (!silent) showToast(`Đã đồng bộ ${orders.length} đơn & dữ liệu lên Google Drive!`, 'success');
-            return true;
-          } catch (err) {
-            pendingCloudPush = true;
-            safeSetStorage(STORAGE_KEY_PENDING_PUSH, true);
-            setHeaderSyncState('error', err.message);
-            if (!silent) showToast('Lỗi đồng bộ Cloud: ' + err.message, 'error');
-            return false;
-          }
-        }
-        if (!driveAccessToken) {
-          if (!silent) showToast('Hãy dán link Google Apps Script (ở mục Google Drive) để bật đồng bộ tự động.', 'info');
-          return;
-        }
-        try {
-          if (!driveMeta.dbFileId) {
-            const existing = await findDriveFileByName(DRIVE_DB_FILENAME);
-            if (existing) driveMeta.dbFileId = existing.id;
-          }
-          const payload = JSON.stringify({ app: 'GiatUiPro', version: APP_VERSION, admin: SUPER_ADMIN_EMAIL, syncedAt: new Date().toISOString(), settings, staffAccounts, orders, wageLogs }, null, 2);
-          const saved = await uploadMultipartToDrive(DRIVE_DB_FILENAME, 'application/json', payload, driveMeta.dbFileId);
-          driveMeta.dbFileId = saved.id;
-          driveMeta.lastSyncAt = new Date().toISOString();
-          safeSetStorage(STORAGE_KEY_DRIVE_META, driveMeta);
-          updateDriveStatusUI();
-          if (!silent) showToast('Đã lưu dữ liệu lên Google Drive thành công!', 'success');
-        } catch (err) {
-          if (!silent) showToast(err.message || 'Lỗi đồng bộ lên Drive.', 'error');
-        }
-      }
-
-      async function pullDatabaseFromDrive(silent = false) {
-        const cloudUrl = getCloudApiUrl();
-        if (cloudUrl) {
-          setHeaderSyncState('syncing');
-          try {
-            const res = await fetch(`${cloudUrl}?action=pull&_t=${Date.now()}`, { cache: 'no-store', redirect: 'follow' });
-            const text = await res.text();
-            let data;
-            try { data = JSON.parse(text); } catch { throw new Error('Apps Script trả về phản hồi không hợp lệ.'); }
-            if (!data.ok) throw new Error(data.error || 'Lỗi tải từ Google Sheet');
-            const remoteDeleted = (data.settings && data.settings._deletedOrderIds) || {};
-            if (Array.isArray(data.orders)) {
-              orders = mergeOrdersList(orders, data.orders, remoteDeleted);
-              safeSetStorage(STORAGE_KEY_ORDERS, orders);
-            }
-            if (Array.isArray(data.staffAccounts) && data.staffAccounts.length) {
-              staffAccounts = data.staffAccounts.map(a => ({ ...a, role: 'receive_only' }));
-              safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
-            }
-            if (Array.isArray(data.wageLogs)) {
-              wageLogs = mergeWageLogsList(wageLogs, data.wageLogs);
-              safeSetStorage(STORAGE_KEY_WAGES, wageLogs);
-            }
-            if (data.settings) {
-              settings = {
-                ...DEFAULT_SETTINGS,
-                ...data.settings,
-                adminEmail: SUPER_ADMIN_EMAIL,
-                cloudScriptUrl: cloudUrl,
-                googleClientId: (data.settings.googleClientId || '').trim() || DEFAULT_GOOGLE_CLIENT_ID,
-                prices: { ...DEFAULT_SETTINGS.prices, ...(data.settings.prices || {}) },
-                wageRates: { ...DEFAULT_SETTINGS.wageRates, ...(data.settings.wageRates || {}) },
-                features: { ...DEFAULT_SETTINGS.features, ...(data.settings.features || {}) }
-              };
-              safeSetStorage(STORAGE_KEY_SETTINGS, settings);
-            }
-            driveMeta.lastSyncAt = data.syncedAt || new Date().toISOString();
-            safeSetStorage(STORAGE_KEY_DRIVE_META, driveMeta);
-            applyShopBranding();
-            applyFeatureFlags();
-            updateActiveBadges();
-            populateCustomerDatalist();
-            if (currentTab === 'deliver') renderDeliverTab();
-            else if (currentTab === 'settings') renderSettingsTab();
-            else renderRecentReceived();
-            updateDriveStatusUI();
-            setHeaderSyncState('ok', 'Đồng bộ lúc ' + formatDateTimeVN(driveMeta.lastSyncAt));
-            if (!silent) showToast(`Đã đồng bộ ${orders.length} đơn hàng mới nhất từ Google Drive!`, 'success');
-            return true;
-          } catch (err) {
-            setHeaderSyncState('error', err.message);
-            if (!silent) showToast('Lỗi tải từ Google Sheet: ' + err.message, 'error');
-            return false;
-          }
-        }
-        if (!silent) showToast('Chưa gắn link Google Apps Script.', 'info');
-        return false;
-      }
-
-      async function syncTwoWayNow(silent = false) {
-        await uploadPendingPhotosToDrive(true);
-        const okPull = await pullDatabaseFromDrive(true);
-        const okPush = await pushDatabaseToDrive(true);
-        if (!silent && okPull && okPush) {
-          showToast(`Đồng bộ 2 chiều thành công (${orders.length} đơn hàng)!`, 'success');
-        }
-      }
-
-      async function testCloudScriptConnection() {
-        const url = document.getElementById('cloud-script-url-input').value.trim();
-        if (!url) { showToast('Vui lòng dán link Google Apps Script trước.', 'error'); return; }
-        try {
-          const res = await fetch(`${url}?action=ping`);
-          const data = await res.json();
-          if (data && data.ok) {
-            showToast(`Kết nối thành công tới Google Sheet "${data.sheet || 'Drive'}"!`, 'success');
-          } else {
-            showToast('Link phản hồi lỗi. Hãy kiểm tra quyền triển khai "Bất kỳ ai (Anyone)".', 'error');
-          }
-        } catch (err) {
-          showToast('Không kết nối được link này. Kiểm tra lại đường dẫn /exec.', 'error');
-        }
-      }
-
-      function downloadBoundIndexHtml() {
-        const url = getCloudApiUrl();
-        if (!url) {
-          showToast('Hãy dán và bấm "Kích hoạt" link Google Apps Script trước khi tải file.', 'error');
-          return;
-        }
-        try {
-          let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-          html = html.replace(
-            /const DEFAULT_CLOUD_API_URL = '[^']*';/,
-            `const DEFAULT_CLOUD_API_URL = '${url.replace(/'/g, '')}';`
-          );
-          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-          const dlUrl = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = dlUrl;
-          a.download = 'index.html';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(dlUrl);
-          showToast('Đã tải file index.html gắn sẵn Google Drive Cloud! Chỉ việc đưa lên Cloudflare Pages hoặc GitHub Pages.', 'success');
-        } catch (err) {
-          showToast('Không thể tạo file tải xuống: ' + err.message, 'error');
-        }
-      }
-
-      function exportStatsCSVToDrive() {
-        exportOrdersCSV();
-      }
-
-      // ============================================================
-      // OTA ZIP / HTML SELF-UPDATER (IndexedDB + Google Drive Cloud)
-      // ============================================================
+      // IndexedDB OTA Bundle storage
       function openOtaDb() {
         return new Promise((resolve, reject) => {
-          try {
-            const req = indexedDB.open('GiatUiPro_OTA_DB', 1);
-            req.onupgradeneeded = ev => {
-              const db = ev.target.result;
-              if (!db.objectStoreNames.contains('bundles')) db.createObjectStore('bundles', { keyPath: 'id' });
-            };
-            req.onsuccess = ev => resolve(ev.target.result);
-            req.onerror = () => reject(new Error('Không mở được IndexedDB'));
-          } catch (e) { reject(e); }
+          const req = indexedDB.open('GiatUiPro_OTA_DB', 1);
+          req.onupgradeneeded = ev => {
+            const db = ev.target.result;
+            if (!db.objectStoreNames.contains('bundles')) db.createObjectStore('bundles', { keyPath: 'id' });
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(new Error('Không mở được bộ nhớ cập nhật cục bộ'));
         });
       }
 
-      async function saveOtaBundleLocal(version, html, filename) {
+      async function saveOtaBundleLocal(version, htmlText, filename) {
         const db = await openOtaDb();
         return new Promise((resolve, reject) => {
           const tx = db.transaction('bundles', 'readwrite');
           tx.objectStore('bundles').put({
             id: 'active_update',
             version,
-            html,
-            filename,
+            html: htmlText,
+            filename: filename || 'index.html',
             updatedAt: new Date().toISOString()
           });
           tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(new Error('Lỗi lưu gói nâng cấp vào bộ nhớ'));
+          tx.onerror = () => reject(new Error('Lỗi lưu bản cập nhật'));
         });
       }
 
       async function getOtaBundleLocal() {
         try {
           const db = await openOtaDb();
-          return await new Promise(resolve => {
+          return new Promise(resolve => {
             const tx = db.transaction('bundles', 'readonly');
             const req = tx.objectStore('bundles').get('active_update');
             req.onsuccess = () => resolve(req.result || null);
@@ -4278,6 +3943,172 @@ function doPost(e) {
         });
       }
 
+      // GitHub Auto-Push (Admin 1-click push to ngocduy200199-max/giat-ui-ngoc-tri)
+      const STORAGE_KEY_GH_CONFIG = 'giatui_pro_gh_config_v7';
+      const DEFAULT_GH_CONFIG = {
+        repo: 'ngocduy200199-max/giat-ui-ngoc-tri',
+        branch: 'main',
+        token: '',
+        autoPush: true
+      };
+
+      function loadGitHubConfig() {
+        const saved = safeGetStorage(STORAGE_KEY_GH_CONFIG) || {};
+        return {
+          repo: (saved.repo || DEFAULT_GH_CONFIG.repo).trim(),
+          branch: (saved.branch || DEFAULT_GH_CONFIG.branch).trim() || 'main',
+          token: (saved.token || '').trim(),
+          autoPush: saved.autoPush !== false
+        };
+      }
+
+      function saveGitHubConfig(cfg) {
+        safeSetStorage(STORAGE_KEY_GH_CONFIG, {
+          repo: (cfg.repo || DEFAULT_GH_CONFIG.repo).trim(),
+          branch: (cfg.branch || DEFAULT_GH_CONFIG.branch).trim() || 'main',
+          token: (cfg.token || '').trim(),
+          autoPush: cfg.autoPush !== false
+        });
+        refreshGitHubStatusUI();
+      }
+
+      function refreshGitHubStatusUI() {
+        const cfg = loadGitHubConfig();
+        const repoEl = document.getElementById('gh-repo-input');
+        const brEl = document.getElementById('gh-branch-input');
+        const tokEl = document.getElementById('gh-token-input');
+        const autoEl = document.getElementById('gh-auto-push-toggle');
+        const pill = document.getElementById('gh-status-pill');
+        if (repoEl && !repoEl.matches(':focus')) repoEl.value = cfg.repo;
+        if (brEl && !brEl.matches(':focus')) brEl.value = cfg.branch;
+        if (tokEl && !tokEl.matches(':focus')) tokEl.value = cfg.token;
+        if (autoEl) autoEl.checked = cfg.autoPush;
+        if (pill) {
+          if (cfg.token) {
+            pill.textContent = cfg.autoPush ? 'Tự động đẩy (Sẵn sàng)' : 'Đã gắn Token (Thủ công)';
+            pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700';
+          } else {
+            pill.textContent = 'Chưa gắn Token';
+            pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600';
+          }
+        }
+      }
+
+      function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = '';
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(binary);
+      }
+
+      async function pushSingleFileToGitHub(cfg, filePath, contentText, commitMessage) {
+        const apiUrl = `https://api.github.com/repos/${cfg.repo}/contents/${filePath}`;
+        const headers = {
+          'Authorization': `Bearer ${cfg.token}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        };
+        let sha = null;
+        try {
+          const getRes = await fetchWithTimeout(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`, { headers }, 12000);
+          if (getRes.ok) {
+            const getData = await getRes.json();
+            if (getData && getData.sha) sha = getData.sha;
+          }
+        } catch (e) {}
+
+        const payload = {
+          message: commitMessage,
+          content: utf8ToBase64(contentText),
+          branch: cfg.branch
+        };
+        if (sha) payload.sha = sha;
+
+        const putRes = await fetchWithTimeout(apiUrl, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify(payload)
+        }, 25000);
+        const putData = await putRes.json().catch(() => ({}));
+        if (!putRes.ok) throw new Error((putData && putData.message) || `GitHub HTTP ${putRes.status}`);
+        return putData;
+      }
+
+      async function pushBundleToGitHub(filesMap, versionLabel) {
+        const cfg = loadGitHubConfig();
+        if (!cfg.token || !cfg.repo) return { skipped: true };
+        const pushed = [];
+        for (const [filePath, textContent] of Object.entries(filesMap)) {
+          if (!textContent) continue;
+          await pushSingleFileToGitHub(cfg, filePath, textContent, `Auto-update ${versionLabel} (${filePath}) from Admin`);
+          pushed.push(filePath);
+        }
+        return { ok: true, pushed };
+      }
+
+      async function testGitHubConnection() {
+        const cfg = loadGitHubConfig();
+        if (!cfg.token) { showToast('Vui lòng dán GitHub Token rồi bấm Lưu trước.', 'error'); return; }
+        try {
+          const res = await fetchWithTimeout(`https://api.github.com/repos/${cfg.repo}`, {
+            headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' }
+          }, 10000);
+          const d = await res.json();
+          if (res.ok && d && d.full_name) {
+            if (d.permissions && d.permissions.push) {
+              showToast(`Kết nối GitHub thành công (${d.full_name}) — Sẵn sàng tự động đẩy!`, 'success');
+            } else {
+              showToast(`Kết nối được ${d.full_name} nhưng Token thiếu quyền ghi (repo).`, 'error');
+            }
+          } else {
+            showToast('Lỗi kết nối GitHub: ' + ((d && d.message) || res.status), 'error');
+          }
+        } catch (err) {
+          showToast('Không kết nối được GitHub: ' + err.message, 'error');
+        }
+      }
+
+      async function pushCurrentRunningAppToGitHub() {
+        const cfg = loadGitHubConfig();
+        if (!cfg.token) {
+          showToast('Hãy mở mục "Cấu hình tự động đẩy ngược lên GitHub" và dán Token 1 lần trước nhé!', 'info');
+          return;
+        }
+        setOtaProgress(true, `Đang đẩy bản ${APP_VERSION} lên GitHub (${cfg.repo})...`);
+        try {
+          let htmlContent = '';
+          const rec = await getOtaBundleLocal();
+          if (rec && rec.html) htmlContent = rec.html;
+          else if (/^https?:$/i.test(window.location.protocol)) {
+            const resp = await fetchWithTimeout(`${window.location.href.split('#')[0]}?_t=${Date.now()}`, { cache: 'no-store' }, 12000);
+            htmlContent = await resp.text();
+          }
+          if (!htmlContent || htmlContent.length < 5000 || !/<\/html>/i.test(htmlContent)) {
+            throw new Error('Không đọc được mã nguồn index.html hoàn chỉnh.');
+          }
+          await pushBundleToGitHub({ 'index.html': htmlContent }, APP_VERSION);
+          showToast(`Đã đẩy ${APP_VERSION} lên GitHub! Cloudflare Pages sẽ tự cập nhật sau ~30 giây.`, 'success');
+        } catch (err) {
+          showToast('Lỗi đẩy lên GitHub: ' + err.message, 'error');
+        } finally {
+          setOtaProgress(false);
+        }
+      }
+
+      function setOtaStepState(stepNum, state) {
+        const el = document.getElementById(`ota-step-${stepNum}`);
+        if (!el) return;
+        const iconSpan = el.querySelector('span:first-child');
+        if (!iconSpan) return;
+        if (state === 'active') { iconSpan.textContent = '🔄'; el.className = 'flex items-center gap-1.5 font-bold text-sky-800'; }
+        else if (state === 'done') { iconSpan.textContent = '✅'; el.className = 'flex items-center gap-1.5 font-semibold text-emerald-700'; }
+        else if (state === 'warn') { iconSpan.textContent = '⚠️'; el.className = 'flex items-center gap-1.5 font-semibold text-amber-700'; }
+        else { iconSpan.textContent = '⏳'; el.className = 'flex items-center gap-1.5 text-slate-500'; }
+      }
+
       function setOtaProgress(show, text = '') {
         const box = document.getElementById('ota-progress-banner');
         const txt = document.getElementById('ota-progress-text');
@@ -4289,116 +4120,68 @@ function doPost(e) {
       async function refreshOtaStatusUI() {
         const rec = await getOtaBundleLocal();
         const statusEl = document.getElementById('ota-status-label');
-        const dateEl = document.getElementById('ota-updated-at');
-        const cloudEl = document.getElementById('ota-cloud-ver-label');
-        if (statusEl && dateEl) {
-          if (rec) {
-            statusEl.textContent = `Bản nâng cấp OTA (${rec.version})`;
-            dateEl.textContent = formatDateTimeVN(rec.updatedAt);
-          } else {
-            statusEl.textContent = `Bản chuẩn (${APP_VERSION})`;
-            dateEl.textContent = 'Đang chạy Web/App PWA trực tiếp';
-          }
-        }
-        if (cloudEl && getCloudApiUrl()) {
-          cloudEl.textContent = 'Đang kiểm tra...';
-          try {
-            const res = await fetch(`${getCloudApiUrl()}?action=get_update&_t=${Date.now()}`, { cache: 'no-store', redirect: 'follow' });
-            const d = await res.json();
-            if (d && d.ok && d.hasUpdate) {
-              cloudEl.textContent = `${d.version} (${formatDateTimeVN(d.updatedAt)})`;
-            } else {
-              cloudEl.textContent = 'Chưa phát bản nào lên Drive';
-            }
-          } catch {
-            cloudEl.textContent = 'Không kiểm tra được';
-          }
-        }
-      }
-
-      async function pushCurrentVersionToCloud() {
-        const cloudUrl = getCloudApiUrl();
-        if (!cloudUrl) {
-          showToast('Chưa gắn link Google Apps Script ở mục Google Drive.', 'error');
-          return;
-        }
-        setOtaProgress(true, `Đang lấy mã nguồn chuẩn ${APP_VERSION} và phát lên Google Drive...`);
-        try {
-          let htmlContent = '';
-          const rec = await getOtaBundleLocal();
-          if (rec && rec.html && rec.version === APP_VERSION) {
-            htmlContent = rec.html;
-          } else if (/^https?:$/i.test(window.location.protocol)) {
-            const resp = await fetch(`${window.location.href.split('#')[0]}?_t=${Date.now()}`, { cache: 'no-store' });
-            htmlContent = await resp.text();
-          } else {
-            htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-          }
-          if (!htmlContent || htmlContent.length < 5000 || !htmlContent.includes('</html>')) {
-            throw new Error('Không đọc được file HTML hoàn chỉnh để phát.');
-          }
-          const res = await fetch(cloudUrl, {
-            method: 'POST',
-            redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'publish_update', version: APP_VERSION, html: htmlContent })
-          });
-          const d = await res.json();
-          if (!d || !d.ok) throw new Error((d && d.error) || 'Apps Script chưa cấp quyền DriveApp');
-          showToast(`Đã phát ${APP_VERSION} lên Google Drive! Toàn bộ iPhone/máy khác sẽ tự cập nhật khi mở app.`, 'success');
-          await refreshOtaStatusUI();
-        } catch (err) {
-          showToast('Lỗi phát bản cập nhật lên Drive: ' + err.message, 'error');
-        } finally {
-          setOtaProgress(false);
+        refreshGitHubStatusUI();
+        if (statusEl) {
+          statusEl.textContent = rec ? `Bản nâng cấp OTA (${rec.version})` : `Bản chuẩn (${APP_VERSION})`;
         }
       }
 
       async function handleOtaFileUpload(file) {
         if (!file) return;
-        setOtaProgress(true, 'Đang đọc & giải nén file cập nhật...');
+        for (let i = 1; i <= 3; i++) setOtaStepState(i, 'pending');
+        setOtaStepState(1, 'active');
+        setOtaProgress(true, 'Bước 1/3: Đang sao lưu & bảo toàn 100% dữ liệu + cài đặt tiệm...');
         try {
+          saveSettingsSafe(true);
+          safeSetStorage(STORAGE_KEY_ORDERS, orders);
+          safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
+          safeSetStorage(STORAGE_KEY_WAGES, wageLogs);
+          saveEmergencyBackupSnapshot();
+          setOtaStepState(1, 'done');
+
+          setOtaStepState(2, 'active');
+          setOtaProgress(true, 'Bước 2/3: Đang giải nén & đẩy ngược lên GitHub...');
           let htmlContent = '';
+          const extraGitHubFiles = {};
           const lower = file.name.toLowerCase();
           if (lower.endsWith('.zip')) {
             if (typeof JSZip === 'undefined') {
-              showToast('Chưa tải được thư viện giải nén ZIP. Hãy kiểm tra kết nối mạng.', 'error');
+              showToast('Chưa tải được thư viện giải nén ZIP.', 'error');
+              setOtaProgress(false);
               return;
             }
             const zip = await JSZip.loadAsync(file);
-            let targetEntry = null;
+            let targetEntry = null, swEntry = null, manifestEntry = null;
             zip.forEach((relPath, entry) => {
-              if (!entry.dir && relPath.toLowerCase().endsWith('.html')) {
-                if (!targetEntry || relPath.toLowerCase().endsWith('index.html')) {
-                  targetEntry = entry;
-                }
-              }
+              if (entry.dir) return;
+              const lp = relPath.toLowerCase();
+              if (lp.endsWith('.html')) {
+                if (!targetEntry || lp.endsWith('index.html')) targetEntry = entry;
+              } else if (lp === 'sw.js' || lp.endsWith('/sw.js')) swEntry = entry;
+              else if (lp === 'manifest.json' || lp.endsWith('/manifest.json')) manifestEntry = entry;
             });
             if (!targetEntry) {
-              showToast('Không tìm thấy file .html (index.html) bên trong file .ZIP này!', 'error');
+              showToast('Không tìm thấy file index.html bên trong file .ZIP!', 'error');
+              setOtaProgress(false);
               return;
             }
             htmlContent = await targetEntry.async('string');
+            if (swEntry) extraGitHubFiles['sw.js'] = await swEntry.async('string');
+            if (manifestEntry) extraGitHubFiles['manifest.json'] = await manifestEntry.async('string');
           } else if (lower.endsWith('.html')) {
             htmlContent = await file.text();
           } else {
             showToast('Vui lòng chọn file .zip hoặc .html hợp lệ.', 'error');
+            setOtaProgress(false);
             return;
           }
 
           if (!/<html/i.test(htmlContent) || !/<\/html>/i.test(htmlContent)) {
             showToast('File HTML bên trong không hợp lệ!', 'error');
+            setOtaProgress(false);
             return;
           }
 
-          // Preserve currently active Cloud API URL inside the new version automatically!
-          const currentCloud = getCloudApiUrl();
-          if (currentCloud) {
-            htmlContent = htmlContent.replace(
-              /const DEFAULT_CLOUD_API_URL = '[^']*';/,
-              `const DEFAULT_CLOUD_API_URL = '${currentCloud.replace(/'/g, '')}';`
-            );
-          }
           const currentClientId = (settings.googleClientId || DEFAULT_GOOGLE_CLIENT_ID || '').trim();
           if (currentClientId) {
             htmlContent = htmlContent.replace(
@@ -4409,30 +4192,25 @@ function doPost(e) {
 
           const verMatch = htmlContent.match(/const APP_VERSION\s*=\s*'([^']+)'/);
           const detectedVer = verMatch ? verMatch[1] : ('ota-' + getTodayISO(0));
-
           await saveOtaBundleLocal(detectedVer, htmlContent, file.name);
 
-          // If Google Cloud Apps Script is connected, also push update to Admin's Google Drive so all staff iPhones auto-update!
-          if (currentCloud) {
+          const ghCfg = loadGitHubConfig();
+          if (ghCfg.token && ghCfg.autoPush && navigator.onLine) {
             try {
-              const res = await fetch(currentCloud, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({ action: 'publish_update', version: detectedVer, html: htmlContent })
-              });
-              const d = await res.json();
-              if (d && d.ok) {
-                showToast(`Đã đẩy bản nâng cấp ${detectedVer} lên Google Drive cho toàn bộ máy nhân viên!`, 'success');
-              } else {
-                showToast(`Cảnh báo: Chưa đẩy được ${detectedVer} lên Drive (${(d && d.error) || 'lỗi Apps Script'}). Máy khác sẽ chưa tự tải về.`, 'error');
-              }
-            } catch (e) {
-              showToast('Cảnh báo: Không kết nối được Google Apps Script để phát bản mới cho các máy khác.', 'error');
+              await pushBundleToGitHub({ 'index.html': htmlContent, ...extraGitHubFiles }, detectedVer);
+              showToast(`Đã cập nhật ${detectedVer} & đẩy ngược lên GitHub thành công!`, 'success');
+            } catch (ghErr) {
+              showToast(`Đã cập nhật máy này lên ${detectedVer} (GitHub lỗi: ${ghErr.message})`, 'info');
             }
+          } else {
+            showToast(`Nâng cấp thành công lên ${detectedVer}!`, 'success');
           }
+          setOtaStepState(2, 'done');
 
+          setOtaStepState(3, 'active');
+          setOtaProgress(true, `Bước 3/3: Đang khởi động phiên bản ${detectedVer}...`);
           await refreshOtaStatusUI();
-          showToast(`Nâng cấp thành công lên ${detectedVer}! Đang khởi động phiên bản mới...`, 'success');
+          setOtaStepState(3, 'done');
           setTimeout(() => {
             window.__GIATUI_OTA_BOOTED__ = true;
             window.__GIATUI_OTA_JUST_UPDATED__ = true;
@@ -4440,121 +4218,10 @@ function doPost(e) {
             document.open();
             document.write(injected);
             document.close();
-          }, 900);
+          }, 500);
         } catch (err) {
           setOtaProgress(false);
-          showToast('Lỗi giải nén/nâng cấp file: ' + err.message, 'error');
-        }
-      }
-
-      async function checkCloudOtaUpdate(silent = false) {
-        const cloudUrl = getCloudApiUrl();
-        if (!cloudUrl) {
-          if (!silent) showToast('Chưa gắn link Google Apps Script ở mục Google Drive.', 'info');
-          return;
-        }
-        try {
-          const res = await fetch(`${cloudUrl}?action=get_update&_t=${Date.now()}`, { cache: 'no-store', redirect: 'follow' });
-          const data = await res.json();
-          if (!data || !data.ok || !data.hasUpdate || !data.html) {
-            if (!silent) showToast('Hiện chưa có bản cập nhật mới nào trên Google Drive.', 'info');
-            return;
-          }
-          const localRec = await getOtaBundleLocal();
-          const cmp = window.__giatUiCompareVer ? window.__giatUiCompareVer(data.version, APP_VERSION) : (data.version === APP_VERSION ? 0 : 1);
-          if (cmp < 0) {
-            if (!silent) showToast(`Bản hiện tại (${APP_VERSION}) đã mới hơn bản trên Drive (${data.version}).`, 'success');
-            return;
-          }
-          if (cmp === 0 && (!localRec || localRec.updatedAt >= data.updatedAt)) {
-            if (!silent) showToast(`Bạn đang dùng phiên bản mới nhất (${APP_VERSION}).`, 'success');
-            return;
-          }
-          await saveOtaBundleLocal(data.version, data.html, 'Drive_OTA.html');
-          showToast(`Đã tải bản mới ${data.version} từ Google Drive! Đang áp dụng...`, 'success');
-          setTimeout(() => {
-            window.__GIATUI_OTA_BOOTED__ = true;
-            window.__GIATUI_OTA_JUST_UPDATED__ = true;
-            const injected = data.html.replace('<head>', '<head><script>window.__GIATUI_OTA_BOOTED__=true;window.__GIATUI_OTA_JUST_UPDATED__=true;<\/script>');
-            document.open();
-            document.write(injected);
-            document.close();
-          }, 900);
-        } catch (err) {
-          if (!silent) showToast('Không kiểm tra được bản cập nhật từ Drive.', 'error');
-        }
-      }
-
-      async function exportCurrentAppAsZip() {
-        if (typeof JSZip === 'undefined') {
-          showToast('Chưa tải được thư viện JSZip.', 'error');
-          return;
-        }
-        try {
-          let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-          const url = getCloudApiUrl();
-          if (url) {
-            html = html.replace(/const DEFAULT_CLOUD_API_URL = '[^']*';/, `const DEFAULT_CLOUD_API_URL = '${url.replace(/'/g, '')}';`);
-          }
-          const zip = new JSZip();
-          zip.file('index.html', html);
-          const blob = await zip.generateAsync({ type: 'blob' });
-          const dlUrl = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = dlUrl;
-          a.download = `GiatUiPro-${APP_VERSION}.zip`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(dlUrl);
-          showToast(`Đã đóng gói file GiatUiPro-${APP_VERSION}.zip!`, 'success');
-        } catch (err) {
-          showToast('Lỗi đóng gói file ZIP: ' + err.message, 'error');
-        }
-      }
-
-      function updateDriveStatusUI() {
-        const cloudUrl = getCloudApiUrl();
-        const badge = document.getElementById('drive-status-badge');
-        const lastSync = document.getElementById('drive-last-sync-text');
-        const fileIdEl = document.getElementById('drive-file-id-text');
-        const headerDot = document.getElementById('header-drive-dot');
-        const headerText = document.getElementById('header-drive-text');
-        if (badge) {
-          if (cloudUrl) {
-            badge.textContent = 'Tự động Cloud (Live)';
-            badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 shrink-0';
-          } else {
-            badge.textContent = 'Chưa gắn link';
-            badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 shrink-0';
-          }
-        }
-        if (lastSync) lastSync.textContent = driveMeta.lastSyncAt ? formatDateTimeVN(driveMeta.lastSyncAt) : 'Chưa đồng bộ';
-        if (fileIdEl) fileIdEl.textContent = cloudUrl ? 'Khách quét QR thấy trực tiếp!' : 'Cần gắn link Apps Script';
-        const oauthPill = document.getElementById('oauth-config-status-pill');
-        if (oauthPill) {
-          if ((settings.googleClientId || '').trim()) {
-            oauthPill.textContent = 'Đã bật Google OAuth';
-            oauthPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 shrink-0';
-          } else {
-            oauthPill.textContent = 'Chưa gắn Client ID';
-            oauthPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 shrink-0';
-          }
-        }
-        if (headerDot && headerText) {
-          if (cloudUrl) {
-            headerDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
-            headerText.textContent = 'Drive Cloud: Tự động';
-          } else {
-            headerDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
-            headerText.textContent = 'Drive: Cục bộ';
-          }
-        }
-      }
-
-      function maybeAutoSyncDrive() {
-        if ((getCloudApiUrl() || driveAccessToken) && settings.driveAutoSync) {
-          pushDatabaseToDrive(true);
+          showToast('Lỗi cập nhật file: ' + err.message, 'error');
         }
       }
 
@@ -4612,10 +4279,11 @@ function doPost(e) {
 
       function logoutCurrentAccount() {
         currentSession = null;
-        driveAccessToken = null;
-        safeRemoveStorage(STORAGE_KEY_SESSION);
+                safeRemoveStorage(STORAGE_KEY_SESSION);
         try { sessionStorage.removeItem(STORAGE_KEY_SESSION); } catch (e) {}
+        hideGateAuthAlert();
         updateAuthGate();
+        switchGatePage('select');
         applyRolePermissionsUI();
         applyFeatureFlags();
         showToast('Đã đăng xuất tài khoản.', 'info');
@@ -5568,9 +5236,10 @@ function doPost(e) {
         });
 
         if (subTab === 'revenue') renderAdminRevenue();
+        else if (subTab === 'database') renderAdminDatabaseTab();
         else if (subTab === 'accounts') renderStaffAccountsList();
         else if (subTab === 'wages') renderAdminWagesTab();
-        else if (subTab === 'shop') { updateDriveStatusUI(); refreshOtaStatusUI(); }
+        else if (subTab === 'shop') { refreshOtaStatusUI(); }
       }
 
       function renderAdminRevenue() {
@@ -5738,16 +5407,399 @@ function doPost(e) {
         lucide.createIcons();
       }
 
+      function getOrderStatusLabelVN(st) {
+        if (st === 'ready') return 'Đã giặt xong';
+        if (st === 'delivered') return 'Đã giao khách';
+        return 'Đang giặt';
+      }
+
+      function getWageTypeLabelVN(w) {
+        if (w.taskType === 'fold_clothes') return 'Xếp đồ';
+        if (w.taskType === 'manual_bonus') return 'Thưởng / Cộng lương';
+        if (w.taskType === 'manual_shift') return 'Công ca / Phụ cấp';
+        if (w.taskType === 'manual_deduct') return 'Khấu trừ / Tạm ứng';
+        return w.hasPhoto ? 'Nhận khách (Có chụp hình)' : 'Nhận khách (Không ảnh)';
+      }
+
       function buildOrdersCSVString() {
-        const header = ['MaDon', 'KhachHang', 'SDT', 'QuanAo', 'Men', 'GaGoi', 'Mung', 'TongSL', 'NgayGiat', 'NgayLay', 'NVNhan', 'TrangThai', 'SoTien', 'DaThanhToan', 'GhiChu'];
+        const header = ['Mã Đơn', 'Khách Hàng', 'Số Điện Thoại', 'Quần Áo', 'Mền', 'Ga Gối', 'Mùng', 'Tổng SL', 'Ngày Nhận', 'Ngày Hẹn Trả', 'NV Tiếp Nhận', 'Trạng Thái', 'Số Tiền (VNĐ)', 'Thanh Toán', 'Ghi Chú'];
         const rows = orders.map(o => [
           o.id, o.customerName, o.customerPhone,
           o.items['Quần áo'] || 0, o.items['Mền'] || 0, o.items['Ga gối'] || 0, o.items['Mùng'] || 0,
           o.totalQty, formatDateTimeVN(o.receivedAt), formatDateVN(o.dueDate),
           o.createdBy || SUPER_ADMIN_EMAIL,
-          o.status, o.amount || 0, o.paid ? 'DaTT' : 'ChuaTT', (o.note || '').replace(/,/g, ';')
+          getOrderStatusLabelVN(o.status), o.amount || 0, o.paid ? 'Đã thanh toán' : 'Chưa thanh toán', (o.note || '').replace(/,/g, ';')
         ]);
         return '\uFEFF' + [header.join(','), ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
+      }
+
+      let currentDbView = 'orders';
+
+      function renderAdminDatabaseTab() {
+        const container = document.getElementById('db-table-container');
+        if (!container) return;
+
+        // Update KPIs
+        const totalPhotos = orders.reduce((s, o) => s + (Array.isArray(o.photos) ? o.photos.length : 0), 0);
+        const staffWages = wageLogs.filter(w => (w.staffEmail || '').toLowerCase() !== SUPER_ADMIN_EMAIL);
+        const kOrd = document.getElementById('db-kpi-orders');
+        const kPho = document.getElementById('db-kpi-photos');
+        const kWag = document.getElementById('db-kpi-wages');
+        const kSiz = document.getElementById('db-kpi-size');
+        if (kOrd) kOrd.textContent = orders.length;
+        if (kPho) kPho.textContent = totalPhotos;
+        if (kWag) kWag.textContent = staffWages.length;
+        if (kSiz) {
+          try {
+            const bytes = (localStorage.getItem(STORAGE_KEY_ORDERS) || '').length +
+                          (localStorage.getItem(STORAGE_KEY_SETTINGS) || '').length +
+                          (localStorage.getItem(STORAGE_KEY_ACCOUNTS) || '').length +
+                          (localStorage.getItem(STORAGE_KEY_WAGES) || '').length;
+            kSiz.textContent = bytes > 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(2) + ' MB' : (bytes / 1024).toFixed(1) + ' KB';
+          } catch (e) { kSiz.textContent = 'N/A'; }
+        }
+
+        // Update active sub-view pills
+        document.querySelectorAll('.db-view-btn').forEach(btn => {
+          const active = btn.dataset.dbView === currentDbView;
+          btn.className = active
+            ? 'db-view-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-600 text-white whitespace-nowrap transition-all'
+            : 'db-view-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition-all';
+        });
+
+        const filterEl = document.getElementById('db-status-filter');
+        if (filterEl) filterEl.classList.toggle('hidden', currentDbView !== 'orders');
+
+        const q = (document.getElementById('db-search-input')?.value || '').trim().toLowerCase();
+        const stFilter = filterEl ? filterEl.value : 'all';
+
+        if (currentDbView === 'orders') {
+          const list = orders.filter(o => {
+            if (stFilter === 'has_photo' && (!Array.isArray(o.photos) || o.photos.length === 0)) return false;
+            else if (stFilter !== 'all' && stFilter !== 'has_photo' && o.status !== stFilter) return false;
+            if (!q) return true;
+            return (o.id || '').toLowerCase().includes(q) ||
+              (o.customerName || '').toLowerCase().includes(q) ||
+              (o.customerPhone || '').toLowerCase().includes(q) ||
+              (o.createdBy || '').toLowerCase().includes(q) ||
+              (o.note || '').toLowerCase().includes(q);
+          });
+          container.innerHTML = `
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-sky-50 text-sky-900 font-bold border-b border-sky-200">
+                  <tr>
+                    <th class="py-3 px-3 whitespace-nowrap">Mã Đơn</th>
+                    <th class="py-3 px-3 whitespace-nowrap">Khách Hàng</th>
+                    <th class="py-3 px-3 whitespace-nowrap">SĐT</th>
+                    <th class="py-3 px-3 whitespace-nowrap">Ảnh Đã Chụp</th>
+                    <th class="py-3 px-3 text-center whitespace-nowrap">Quần Áo</th>
+                    <th class="py-3 px-3 text-center whitespace-nowrap">Mền</th>
+                    <th class="py-3 px-3 text-center whitespace-nowrap">Ga Gối</th>
+                    <th class="py-3 px-3 text-center whitespace-nowrap">Mùng</th>
+                    <th class="py-3 px-3 text-center whitespace-nowrap">Tổng</th>
+                    <th class="py-3 px-3 whitespace-nowrap">Ngày Nhận</th>
+                    <th class="py-3 px-3 whitespace-nowrap">Trạng Thái</th>
+                    <th class="py-3 px-3 text-right whitespace-nowrap">Số Tiền</th>
+                    <th class="py-3 px-3 whitespace-nowrap">Thanh Toán</th>
+                    <th class="py-3 px-3 whitespace-nowrap">NV Nhận</th>
+                    <th class="py-3 px-3 whitespace-nowrap">Ghi Chú</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${list.length ? list.map(o => {
+                    const photos = Array.isArray(o.photos) ? o.photos : [];
+                    const photoHtml = photos.length
+                      ? `<div class="flex items-center gap-1">${photos.slice(0, 3).map(src => `<img src="${escapeHtml(src)}" data-db-zoom-photo="${escapeHtml(src)}" alt="Ảnh đơn" class="w-10 h-10 object-cover rounded-lg border border-slate-200 cursor-pointer hover:scale-105 transition-transform" />`).join('')}${photos.length > 3 ? `<span class="text-[10px] font-bold text-sky-700">+${photos.length - 3}</span>` : ''}</div>`
+                      : '<span class="text-slate-400 text-[11px]">Không ảnh</span>';
+                    return `
+                    <tr class="hover:bg-slate-50/80">
+                      <td class="py-2.5 px-3 font-mono font-bold text-sky-700 whitespace-nowrap">${escapeHtml(o.id)}</td>
+                      <td class="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(o.customerName)}</td>
+                      <td class="py-2.5 px-3 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(o.customerPhone)}</td>
+                      <td class="py-2.5 px-3 whitespace-nowrap">${photoHtml}</td>
+                      <td class="py-2.5 px-3 text-center">${(o.items && o.items['Quần áo']) || 0}</td>
+                      <td class="py-2.5 px-3 text-center">${(o.items && o.items['Mền']) || 0}</td>
+                      <td class="py-2.5 px-3 text-center">${(o.items && o.items['Ga gối']) || 0}</td>
+                      <td class="py-2.5 px-3 text-center">${(o.items && o.items['Mùng']) || 0}</td>
+                      <td class="py-2.5 px-3 text-center font-bold">${o.totalQty || 0}</td>
+                      <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${escapeHtml(formatDateTimeVN(o.receivedAt))}</td>
+                      <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${o.status === 'delivered' ? 'bg-slate-100 text-slate-700' : o.status === 'ready' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${getOrderStatusLabelVN(o.status)}</span></td>
+                      <td class="py-2.5 px-3 text-right font-bold whitespace-nowrap">${formatMoneyVN(o.amount || 0)}</td>
+                      <td class="py-2.5 px-3 whitespace-nowrap">${o.paid ? '<span class="text-emerald-700 font-bold">Đã thanh toán</span>' : '<span class="text-rose-600 font-semibold">Chưa thanh toán</span>'}</td>
+                      <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${escapeHtml((o.createdBy || SUPER_ADMIN_EMAIL).split('@')[0])}</td>
+                      <td class="py-2.5 px-3 text-slate-600 max-w-xs truncate">${escapeHtml(o.note || '')}</td>
+                    </tr>`;
+                  }).join('') : '<tr><td colspan="15" class="py-10 text-center text-slate-400">Chưa có đơn hàng phù hợp.</td></tr>'}
+                </tbody>
+              </table>
+            </div>`;
+        } else if (currentDbView === 'stats') {
+          const byDay = {};
+          orders.forEach(o => {
+            const d = String(o.receivedAt || '').slice(0, 10) || 'Khác';
+            if (!byDay[d]) byDay[d] = { count: 0, qty: 0, total: 0, paid: 0, unpaid: 0 };
+            byDay[d].count += 1;
+            byDay[d].qty += Number(o.totalQty) || 0;
+            const amt = Number(o.amount) || 0;
+            byDay[d].total += amt;
+            if (o.paid) byDay[d].paid += amt; else byDay[d].unpaid += amt;
+          });
+          const days = Object.keys(byDay).sort().reverse().filter(d => !q || d.includes(q));
+          container.innerHTML = `
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-emerald-50 text-emerald-900 font-bold border-b border-emerald-200">
+                  <tr>
+                    <th class="py-3 px-4 whitespace-nowrap">Ngày</th>
+                    <th class="py-3 px-4 text-center whitespace-nowrap">Số Đơn</th>
+                    <th class="py-3 px-4 text-center whitespace-nowrap">Tổng Số Món</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">Tổng Doanh Thu</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">Đã Thu</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">Chưa Thu</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${days.length ? days.map(d => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-2.5 px-4 font-mono font-bold text-slate-900">${escapeHtml(d)}</td>
+                      <td class="py-2.5 px-4 text-center font-bold">${byDay[d].count}</td>
+                      <td class="py-2.5 px-4 text-center">${byDay[d].qty}</td>
+                      <td class="py-2.5 px-4 text-right font-bold text-slate-900">${formatMoneyVN(byDay[d].total)}</td>
+                      <td class="py-2.5 px-4 text-right font-bold text-emerald-700">${formatMoneyVN(byDay[d].paid)}</td>
+                      <td class="py-2.5 px-4 text-right font-bold text-rose-600">${formatMoneyVN(byDay[d].unpaid)}</td>
+                    </tr>
+                  `).join('') : '<tr><td colspan="6" class="py-10 text-center text-slate-400">Chưa có dữ liệu thống kê ngày.</td></tr>'}
+                </tbody>
+              </table>
+            </div>`;
+        } else {
+          const list = staffWages.filter(w => {
+            if (!q) return true;
+            return (w.staffName || '').toLowerCase().includes(q) ||
+              (w.staffEmail || '').toLowerCase().includes(q) ||
+              (w.orderId || '').toLowerCase().includes(q) ||
+              (w.note || '').toLowerCase().includes(q) ||
+              (w.date || '').includes(q);
+          });
+          container.innerHTML = `
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-amber-50 text-amber-900 font-bold border-b border-amber-200">
+                  <tr>
+                    <th class="py-3 px-3 whitespace-nowrap">Ngày</th>
+                    <th class="py-3 px-3 whitespace-nowrap">Tên Nhân Viên</th>
+                    <th class="py-3 px-3 whitespace-nowrap">Email</th>
+                    <th class="py-3 px-3 whitespace-nowrap">Loại Công Việc</th>
+                    <th class="py-3 px-3 whitespace-nowrap">Mã Đơn</th>
+                    <th class="py-3 px-3 text-center whitespace-nowrap">Có Ảnh</th>
+                    <th class="py-3 px-3 text-right whitespace-nowrap">Thành Tiền</th>
+                    <th class="py-3 px-3 whitespace-nowrap">Ghi Chú</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${list.length ? list.map(w => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-2.5 px-3 font-mono whitespace-nowrap">${escapeHtml(w.date || '')}</td>
+                      <td class="py-2.5 px-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(w.staffName || '')}</td>
+                      <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(w.staffEmail || '')}</td>
+                      <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(getWageTypeLabelVN(w))}</td>
+                      <td class="py-2.5 px-3 font-mono text-sky-700 whitespace-nowrap">${escapeHtml(w.orderId || '—')}</td>
+                      <td class="py-2.5 px-3 text-center">${w.hasPhoto ? 'Có' : 'Không'}</td>
+                      <td class="py-2.5 px-3 text-right font-bold ${Number(w.totalWage) < 0 ? 'text-rose-600' : 'text-emerald-700'} whitespace-nowrap">${formatMoneyVN(w.totalWage || 0)}</td>
+                      <td class="py-2.5 px-3 text-slate-600">${escapeHtml(w.note || '')}</td>
+                    </tr>
+                  `).join('') : '<tr><td colspan="8" class="py-10 text-center text-slate-400">Chưa có dữ liệu lương nhân viên.</td></tr>'}
+                </tbody>
+              </table>
+            </div>`;
+        }
+      }
+
+      function exportFullExcelWorkbook() {
+        if (typeof XLSX === 'undefined') {
+          exportOrdersCSV();
+          return;
+        }
+        const wb = XLSX.utils.book_new();
+
+        // Sheet 1: Đơn Hàng
+        const orderRows = orders.map(o => ({
+          'Mã Đơn': o.id || '',
+          'Khách Hàng': o.customerName || '',
+          'Số Điện Thoại': String(o.customerPhone || ''),
+          'Quần Áo': (o.items && o.items['Quần áo']) || 0,
+          'Mền': (o.items && o.items['Mền']) || 0,
+          'Ga Gối': (o.items && o.items['Ga gối']) || 0,
+          'Mùng': (o.items && o.items['Mùng']) || 0,
+          'Tổng SL': o.totalQty || 0,
+          'Số Ảnh Chụp': Array.isArray(o.photos) ? o.photos.length : 0,
+          'Ngày Nhận': formatDateTimeVN(o.receivedAt),
+          'Ngày Hẹn Trả': formatDateVN(o.dueDate),
+          'NV Tiếp Nhận': o.createdBy || SUPER_ADMIN_EMAIL,
+          'Trạng Thái': getOrderStatusLabelVN(o.status),
+          'Số Tiền (VNĐ)': Number(o.amount) || 0,
+          'Thanh Toán': o.paid ? 'Đã thanh toán' : 'Chưa thanh toán',
+          'Ghi Chú': o.note || ''
+        }));
+        const wsOrders = XLSX.utils.json_to_sheet(orderRows.length ? orderRows : [{ 'Thông báo': 'Chưa có đơn hàng' }]);
+        XLSX.utils.book_append_sheet(wb, wsOrders, 'Đơn Hàng');
+
+        // Sheet 2: Thống Kê Ngày
+        const byDay = {};
+        orders.forEach(o => {
+          const d = String(o.receivedAt || '').slice(0, 10) || 'Khác';
+          if (!byDay[d]) byDay[d] = { count: 0, qty: 0, total: 0, paid: 0, unpaid: 0 };
+          byDay[d].count += 1;
+          byDay[d].qty += Number(o.totalQty) || 0;
+          const amt = Number(o.amount) || 0;
+          byDay[d].total += amt;
+          if (o.paid) byDay[d].paid += amt; else byDay[d].unpaid += amt;
+        });
+        const statRows = Object.keys(byDay).sort().reverse().map(d => ({
+          'Ngày': d,
+          'Số Đơn': byDay[d].count,
+          'Tổng Số Món': byDay[d].qty,
+          'Tổng Doanh Thu (VNĐ)': byDay[d].total,
+          'Đã Thu (VNĐ)': byDay[d].paid,
+          'Chưa Thu (VNĐ)': byDay[d].unpaid
+        }));
+        const wsStats = XLSX.utils.json_to_sheet(statRows.length ? statRows : [{ 'Thông báo': 'Chưa có thống kê' }]);
+        XLSX.utils.book_append_sheet(wb, wsStats, 'Thống Kê Ngày');
+
+        // Sheet 3: Lương Nhân Viên
+        const wageRows = wageLogs.filter(w => (w.staffEmail || '').toLowerCase() !== SUPER_ADMIN_EMAIL).map(w => ({
+          'Ngày': w.date || '',
+          'Tên Nhân Viên': w.staffName || '',
+          'Email Nhân Viên': w.staffEmail || '',
+          'Loại Công Việc': getWageTypeLabelVN(w),
+          'Mã Đơn': w.orderId || '',
+          'Khách Hàng': w.customerName || '',
+          'Có Chụp Hình': w.hasPhoto ? 'Có' : 'Không',
+          'Thành Tiền (VNĐ)': Number(w.totalWage) || 0,
+          'Ghi Chú': w.note || ''
+        }));
+        const wsWages = XLSX.utils.json_to_sheet(wageRows.length ? wageRows : [{ 'Thông báo': 'Chưa có bản ghi lương' }]);
+        XLSX.utils.book_append_sheet(wb, wsWages, 'Lương Nhân Viên');
+
+        XLSX.writeFile(wb, `DuLieu-GiatUi-NgocTri-${getTodayISO(0)}.xlsx`);
+        showToast(`Đã xuất file Excel (.XLSX) gồm 3 bảng dữ liệu tiếng Việt!`, 'success');
+      }
+
+      async function exportFullSyncZipWithPhotos() {
+        if (typeof JSZip === 'undefined') {
+          showToast('Chưa tải được thư viện nén ZIP.', 'error');
+          return;
+        }
+        try {
+          const zip = new JSZip();
+          const payload = {
+            app: 'GiatUiPro',
+            version: APP_VERSION,
+            admin: SUPER_ADMIN_EMAIL,
+            exportedAt: new Date().toISOString(),
+            settings,
+            staffAccounts,
+            orders,
+            wageLogs,
+            deletedOrderIds
+          };
+          zip.file('database.json', JSON.stringify(payload, null, 2));
+
+          // Đóng gói thêm thư mục hinh_anh/ chứa toàn bộ ảnh đã chụp để xem trực tiếp trên máy tính/điện thoại
+          const imgFolder = zip.folder('hinh_anh');
+          let photoCount = 0;
+          orders.forEach(o => {
+            if (!Array.isArray(o.photos)) return;
+            o.photos.forEach((src, idx) => {
+              if (typeof src === 'string' && src.startsWith('data:image/')) {
+                const m = src.match(/^data:image\/([a-zA-Z0-9]+);base64,(.+)$/);
+                if (m) {
+                  const ext = m[1] === 'png' ? 'png' : 'jpg';
+                  const safeId = String(o.id || 'DON').replace(/[^a-zA-Z0-9_-]/g, '');
+                  imgFolder.file(`${safeId}_anh_${idx + 1}.${ext}`, m[2], { base64: true });
+                  photoCount++;
+                }
+              }
+            });
+          });
+
+          const blob = await zip.generateAsync({ type: 'blob' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `DongBo-GiatUi-NgocTri-${getTodayISO(0)}.zip`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast(`Đã xuất gói đồng bộ .ZIP (${orders.length} đơn & ${photoCount} ảnh chụp)!`, 'success');
+        } catch (err) {
+          showToast('Lỗi tạo gói đồng bộ ZIP: ' + err.message, 'error');
+        }
+      }
+
+      async function importAndMergeSyncPackage(file) {
+        if (!file) return;
+        try {
+          let jsonText = '';
+          if (file.name.toLowerCase().endsWith('.zip')) {
+            if (typeof JSZip === 'undefined') { showToast('Chưa tải được thư viện giải nén ZIP.', 'error'); return; }
+            const zip = await JSZip.loadAsync(file);
+            const dbEntry = zip.file('database.json') || Object.values(zip.files).find(f => !f.dir && f.name.toLowerCase().endsWith('.json'));
+            if (!dbEntry) { showToast('Không tìm thấy file database.json trong gói ZIP!', 'error'); return; }
+            jsonText = await dbEntry.async('string');
+          } else {
+            jsonText = await file.text();
+          }
+          const data = JSON.parse(jsonText);
+          if (!data || (!Array.isArray(data.orders) && !data.settings)) {
+            showToast('File đồng bộ không đúng định dạng!', 'error');
+            return;
+          }
+          if (Array.isArray(data.orders)) {
+            orders = mergeOrdersList(orders, data.orders, data.deletedOrderIds || {});
+            safeSetStorage(STORAGE_KEY_ORDERS, orders);
+          }
+          if (Array.isArray(data.wageLogs)) {
+            wageLogs = mergeWageLogsList(wageLogs, data.wageLogs);
+            safeSetStorage(STORAGE_KEY_WAGES, wageLogs);
+          }
+          if (Array.isArray(data.staffAccounts) && data.staffAccounts.length) {
+            const accMap = new Map(staffAccounts.map(a => [a.email.toLowerCase(), a]));
+            data.staffAccounts.forEach(a => { if (a && a.email) accMap.set(a.email.toLowerCase(), { ...a, role: 'receive_only' }); });
+            staffAccounts = Array.from(accMap.values());
+            safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
+          }
+          if (data.settings) {
+            const localTs = Date.parse(settings._updatedAt || 0) || 0;
+            const inTs = Date.parse(data.settings._updatedAt || 0) || 0;
+            if (inTs >= localTs || !isCustomizedShopSettings(settings)) {
+              settings = {
+                ...DEFAULT_SETTINGS,
+                ...settings,
+                ...data.settings,
+                adminEmail: SUPER_ADMIN_EMAIL,
+                orderIdFormat: { ...DEFAULT_SETTINGS.orderIdFormat, ...(settings.orderIdFormat || {}), ...(data.settings.orderIdFormat || {}) },
+                labelTemplates: { ...DEFAULT_SETTINGS.labelTemplates, ...(settings.labelTemplates || {}), ...(data.settings.labelTemplates || {}) },
+                prices: { ...DEFAULT_SETTINGS.prices, ...(settings.prices || {}), ...(data.settings.prices || {}) },
+                wageRates: { ...DEFAULT_SETTINGS.wageRates, ...(settings.wageRates || {}), ...(data.settings.wageRates || {}) },
+                features: { ...DEFAULT_SETTINGS.features, ...(settings.features || {}), ...(data.settings.features || {}), autoPrice: false }
+              };
+              saveSettingsSafe(false);
+            }
+          }
+          saveEmergencyBackupSnapshot();
+          applyShopBranding();
+          applyFeatureFlags();
+          updateActiveBadges();
+          populateCustomerDatalist();
+          renderSettingsTab();
+          renderAdminDatabaseTab();
+          showToast(`Đã nạp & gộp thành công (${orders.length} đơn hàng kèm ảnh chụp)!`, 'success');
+        } catch (err) {
+          showToast('Lỗi đọc gói đồng bộ: ' + err.message, 'error');
+        }
       }
 
       function exportOrdersCSV() {
@@ -5797,6 +5849,20 @@ function doPost(e) {
         document.getElementById('set-bank-acc').value = settings.bankAcc || '';
         document.getElementById('set-bank-owner').value = settings.bankOwner || '';
         document.getElementById('set-admin-email').value = SUPER_ADMIN_EMAIL;
+        const oidCfg = getOrderIdFormatConfig();
+        const oidPrefEl = document.getElementById('set-oid-prefix');
+        const oidDateEl = document.getElementById('set-oid-date');
+        const oidSepEl = document.getElementById('set-oid-sep');
+        const oidDigEl = document.getElementById('set-oid-digits');
+        const oidResetEl = document.getElementById('set-oid-reset-daily');
+        if (oidPrefEl) oidPrefEl.value = oidCfg.prefix;
+        if (oidDateEl) oidDateEl.value = oidCfg.datePart;
+        if (oidSepEl) oidSepEl.value = oidCfg.separator;
+        if (oidDigEl) oidDigEl.value = String(oidCfg.seqDigits);
+        if (oidResetEl) oidResetEl.checked = oidCfg.resetDaily;
+        const oidPrevEl = document.getElementById('order-id-format-preview');
+        if (oidPrevEl) oidPrevEl.textContent = generateOrderId(oidCfg);
+
         const tplLoad = getLabelTemplateConfig();
         document.getElementById('set-tpl-width').value = tplLoad.widthMm;
         document.getElementById('set-tpl-height').value = tplLoad.heightMm;
@@ -5814,11 +5880,16 @@ function doPost(e) {
         if (originEl && window.location && /^https?:$/i.test(window.location.protocol)) {
           originEl.textContent = window.location.origin;
         }
-        document.getElementById('drive-client-id-input').value = settings.googleClientId || '';
-        document.getElementById('cloud-script-url-input').value = settings.cloudScriptUrl || DEFAULT_CLOUD_API_URL || '';
-        const edInp = document.getElementById('apps-script-editor-url-input');
-        if (edInp) edInp.value = settings.appsScriptEditorUrl || '';
-        document.getElementById('drive-auto-sync-toggle').checked = Boolean(settings.driveAutoSync);
+        const cidInp = document.getElementById('drive-client-id-input');
+        if (cidInp) cidInp.value = settings.googleClientId || '';
+        const oauthPill = document.getElementById('oauth-config-status-pill');
+        if (oauthPill) {
+          const hasCid = Boolean((settings.googleClientId || '').trim());
+          oauthPill.textContent = hasCid ? 'Đã bật OAuth' : 'Chưa gắn Client ID';
+          oauthPill.className = hasCid
+            ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700'
+            : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        }
 
         document.getElementById('storage-order-count').textContent = orders.length;
         try {
@@ -6276,16 +6347,6 @@ function doPost(e) {
         });
 
         // Sync & Bottom Account Bar triggers
-        const btnHeaderSync = document.getElementById('btn-header-sync-now');
-        if (btnHeaderSync) btnHeaderSync.addEventListener('click', () => syncTwoWayNow(false));
-        const btnBottomSwitch = document.getElementById('btn-bottom-switch-account');
-        if (btnBottomSwitch) btnBottomSwitch.addEventListener('click', openLoginModal);
-        const btnBottomLogout = document.getElementById('btn-bottom-logout');
-        if (btnBottomLogout) {
-          btnBottomLogout.addEventListener('click', () => {
-            openConfirm('Đăng xuất tài khoản?', 'Bạn sẽ quay về màn hình đăng nhập. Dữ liệu đơn hàng vẫn được lưu an toàn.', () => logoutCurrentAccount());
-          });
-        }
         const btnBannerSwitch = document.getElementById('btn-banner-switch-account');
         if (btnBannerSwitch) btnBannerSwitch.addEventListener('click', openLoginModal);
         document.getElementById('btn-lock-open-login').addEventListener('click', () => triggerRealGoogleOAuth(true));
@@ -6302,9 +6363,8 @@ function doPost(e) {
           const cid = document.getElementById('gate-oauth-client-id').value.trim();
           if (!cid) { showToast('Vui lòng dán Google OAuth Client ID trước.', 'error'); return; }
           settings.googleClientId = cid;
-          safeSetStorage(STORAGE_KEY_SETTINGS, settings);
-          updateDriveStatusUI();
-          pushDatabaseToDrive(true);
+          saveSettingsSafe(true);
+                    pushDatabaseToDrive(true);
           document.getElementById('gate-oauth-setup-box').classList.add('hidden');
           triggerRealGoogleOAuth(true);
         });
@@ -6324,25 +6384,50 @@ function doPost(e) {
           const email = emailRaw.trim().toLowerCase();
           const pin = pinRaw.trim();
           if (email === SUPER_ADMIN_EMAIL) {
+            switchGatePage('admin');
             showToast('Tài khoản Admin chỉ đăng nhập bằng Google (không dùng mật khẩu/PIN)!', 'error');
             return;
           }
           const staff = staffAccounts.find(a => a.email.toLowerCase() === email);
-          if (!staff) { showToast('Email này chưa được Admin cấp quyền nhân viên.', 'error'); return; }
-          if (!staff.active) { showToast('Tài khoản này đang bị Admin khóa.', 'error'); return; }
+          if (!staff) {
+            const pinEl = document.getElementById('gate-user-pin');
+            const emEl = document.getElementById('gate-user-email');
+            if (pinEl) pinEl.value = '';
+            returnToLoginForUnauthorized(
+              'Email chưa được cấp quyền',
+              `Email ${email} chưa được Admin cấp quyền nhân viên. Vui lòng nhập email khác hoặc chọn Google khác.`,
+              'user',
+              false
+            );
+            if (emEl) { emEl.focus(); emEl.select(); }
+            return;
+          }
+          if (!staff.active) {
+            const pinEl = document.getElementById('gate-user-pin');
+            const emEl = document.getElementById('gate-user-email');
+            if (pinEl) pinEl.value = '';
+            returnToLoginForUnauthorized(
+              'Tài khoản đang bị khóa',
+              `Email ${email} hiện đang bị Admin khóa. Vui lòng đăng nhập bằng email khác.`,
+              'user',
+              false
+            );
+            if (emEl) { emEl.focus(); emEl.select(); }
+            return;
+          }
           if (pin !== String(staff.pin)) { showToast('Sai mã PIN nhân viên!', 'error'); return; }
           completeAccountLogin(staff.email, staff.name, 'receive_only', 'email_pin');
         }
 
-        function switchGatePage(page) {
-          const pSel = document.getElementById('gate-page-select');
-          const pUsr = document.getElementById('gate-page-user');
-          const pAdm = document.getElementById('gate-page-admin');
-          if (pSel) pSel.classList.toggle('hidden', page !== 'select');
-          if (pUsr) pUsr.classList.toggle('hidden', page !== 'user');
-          if (pAdm) pAdm.classList.toggle('hidden', page !== 'admin');
-          lucide.createIcons();
-        }
+        const btnCloseGateAlert = document.getElementById('btn-close-gate-alert');
+        const btnRetryOtherGoogle = document.getElementById('btn-gate-retry-other-google');
+        const btnRetryOtherPortal = document.getElementById('btn-gate-retry-other-portal');
+        if (btnCloseGateAlert) btnCloseGateAlert.addEventListener('click', hideGateAuthAlert);
+        if (btnRetryOtherGoogle) btnRetryOtherGoogle.addEventListener('click', () => triggerRealGoogleOAuth(lastGoogleOAuthDriveScope));
+        if (btnRetryOtherPortal) btnRetryOtherPortal.addEventListener('click', () => {
+          hideGateAuthAlert();
+          switchGatePage('select');
+        });
         const btnOpenStaffPage = document.getElementById('btn-open-staff-login-page');
         const btnOpenAdminPage = document.getElementById('btn-open-admin-login-page');
         const btnBackUser = document.getElementById('btn-back-from-user');
@@ -6512,7 +6597,8 @@ function doPost(e) {
         document.getElementById('admin-wage-range-filter').addEventListener('change', renderAdminWagesTab);
         document.getElementById('admin-wage-date-pick').addEventListener('change', renderAdminWagesTab);
         document.getElementById('btn-export-wages-csv').addEventListener('click', exportWagesCSV);
-        document.getElementById('btn-sync-wages-sheet').addEventListener('click', () => pushDatabaseToDrive(false));
+        const btnSyncWageXlsx = document.getElementById('btn-sync-wages-sheet');
+        if (btnSyncWageXlsx) btnSyncWageXlsx.addEventListener('click', exportFullExcelWorkbook);
         document.getElementById('admin-wage-logs-tbody').addEventListener('click', e => {
           const btn = e.target.closest('[data-del-wage]');
           if (!btn) return;
@@ -6525,10 +6611,8 @@ function doPost(e) {
             showToast('Đã xóa bản ghi lương.', 'info');
           });
         });
-        document.getElementById('btn-quick-sync-drive-banner').addEventListener('click', () => {
-          if (driveAccessToken) pushDatabaseToDrive(false);
-          else switchAdminSubTab('drive');
-        });
+        const btnBannerXlsx = document.getElementById('btn-admin-export-xlsx-banner');
+        if (btnBannerXlsx) btnBannerXlsx.addEventListener('click', exportFullExcelWorkbook);
 
         // Admin subtabs
         document.querySelectorAll('.admin-subtab-btn').forEach(btn => {
@@ -6616,51 +6700,11 @@ function doPost(e) {
           }
         });
 
-        // Cloud Apps Script buttons
-        document.getElementById('btn-save-cloud-url').addEventListener('click', () => {
-          const url = document.getElementById('cloud-script-url-input').value.trim();
-          settings.cloudScriptUrl = url;
-          safeSetStorage(STORAGE_KEY_SETTINGS, settings);
-          updateDriveStatusUI();
-          if (url) {
-            showToast('Đã kích hoạt đồng bộ tự động Google Drive! Đang đẩy dữ liệu...', 'success');
-            pushDatabaseToDrive(false);
-          } else {
-            showToast('Đã tắt link Cloud Apps Script.', 'info');
-          }
-        });
-        document.getElementById('btn-test-cloud-url').addEventListener('click', testCloudScriptConnection);
-        document.getElementById('btn-download-bound-html').addEventListener('click', downloadBoundIndexHtml);
-        document.getElementById('btn-copy-apps-script').addEventListener('click', () => {
-          copyToClipboard(APPS_SCRIPT_CODE);
-          showToast('Đã copy toàn bộ mã Google Apps Script (Code.gs)! Dán vào Apps Script trên Google Sheet của bạn.', 'success');
-        });
-        document.getElementById('btn-save-apps-script-editor-url').addEventListener('click', () => {
-          const edUrl = document.getElementById('apps-script-editor-url-input').value.trim();
-          settings.appsScriptEditorUrl = edUrl;
-          safeSetStorage(STORAGE_KEY_SETTINGS, settings);
-          maybeAutoSyncDrive();
-          showToast(edUrl ? 'Đã lưu link trang sửa Apps Script!' : 'Đã xóa link trang sửa Apps Script.', 'success');
-        });
-        document.getElementById('btn-copy-and-open-apps-script').addEventListener('click', () => {
-          const inp = document.getElementById('apps-script-editor-url-input');
-          const typedUrl = inp ? inp.value.trim() : '';
-          if (typedUrl && typedUrl !== settings.appsScriptEditorUrl) {
-            settings.appsScriptEditorUrl = typedUrl;
-            safeSetStorage(STORAGE_KEY_SETTINGS, settings);
-            maybeAutoSyncDrive();
-          }
-          copyToClipboard(APPS_SCRIPT_CODE);
-          const targetUrl = settings.appsScriptEditorUrl || 'https://script.google.com/home';
-          window.open(targetUrl, '_blank', 'noopener');
-          showToast('Đã copy Code.gs & mở Apps Script! Nhấn Ctrl+A → Ctrl+V → Ctrl+S rồi Triển khai phiên bản mới.', 'success');
-        });
-
-        // Drive buttons
+        // Google OAuth Client ID & Origin copy
         const btnCopyOAuthOrigin = document.getElementById('btn-copy-oauth-origin');
         if (btnCopyOAuthOrigin) {
           btnCopyOAuthOrigin.addEventListener('click', async () => {
-            const origin = (window.location && /^https?:$/i.test(window.location.protocol)) ? window.location.origin : 'https://ngocduy200199-max.github.io';
+            const origin = (window.location && /^https?:$/i.test(window.location.protocol)) ? window.location.origin : 'https://giat-ui-ngoc-tri.pages.dev';
             try {
               await navigator.clipboard.writeText(origin);
               showToast('Đã sao chép Origin: ' + origin, 'success');
@@ -6669,23 +6713,49 @@ function doPost(e) {
             }
           });
         }
-        document.getElementById('btn-save-drive-client-id').addEventListener('click', () => {
-          const cid = document.getElementById('drive-client-id-input').value.trim();
-          settings.googleClientId = cid;
-          safeSetStorage(STORAGE_KEY_SETTINGS, settings);
-          updateDriveStatusUI();
-          pushDatabaseToDrive(true);
-          showToast(cid ? 'Đã lưu & đồng bộ Google OAuth Client ID cho toàn bộ thiết bị!' : 'Đã xóa Google OAuth Client ID.', 'success');
+        const btnSaveCid = document.getElementById('btn-save-drive-client-id');
+        if (btnSaveCid) {
+          btnSaveCid.addEventListener('click', () => {
+            const cid = (document.getElementById('drive-client-id-input')?.value || '').trim();
+            settings.googleClientId = cid;
+            saveSettingsSafe(true);
+            renderSettingsTab();
+            showToast(cid ? 'Đã lưu Google OAuth Client ID!' : 'Đã xóa Google OAuth Client ID.', 'success');
+          });
+        }
+
+        // Kho Dữ Liệu (Full-page Database tab) bindings
+        const btnDbXlsx = document.getElementById('btn-db-export-xlsx');
+        const btnDbZip = document.getElementById('btn-db-export-zip');
+        const btnDbCsv = document.getElementById('btn-db-export-csv');
+        const inpDbImport = document.getElementById('inp-db-import-sync');
+        const dbSearchInp = document.getElementById('db-search-input');
+        const dbStatusSel = document.getElementById('db-status-filter');
+        const dbTableWrap = document.getElementById('db-table-container');
+        if (btnDbXlsx) btnDbXlsx.addEventListener('click', exportFullExcelWorkbook);
+        if (btnDbZip) btnDbZip.addEventListener('click', exportFullSyncZipWithPhotos);
+        if (btnDbCsv) btnDbCsv.addEventListener('click', exportOrdersCSV);
+        if (inpDbImport) {
+          inpDbImport.addEventListener('change', e => {
+            const f = e.target.files && e.target.files[0];
+            if (f) importAndMergeSyncPackage(f);
+            e.target.value = '';
+          });
+        }
+        if (dbSearchInp) dbSearchInp.addEventListener('input', renderAdminDatabaseTab);
+        if (dbStatusSel) dbStatusSel.addEventListener('change', renderAdminDatabaseTab);
+        document.querySelectorAll('.db-view-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentDbView = btn.dataset.dbView || 'orders';
+            renderAdminDatabaseTab();
+          });
         });
-        document.getElementById('btn-connect-google-drive').addEventListener('click', () => triggerRealGoogleOAuth(true));
-        document.getElementById('btn-drive-push').addEventListener('click', () => pushDatabaseToDrive(false));
-        document.getElementById('btn-drive-pull').addEventListener('click', pullDatabaseFromDrive);
-        document.getElementById('btn-drive-export-stats').addEventListener('click', exportStatsCSVToDrive);
-        document.getElementById('drive-auto-sync-toggle').addEventListener('change', e => {
-          settings.driveAutoSync = e.target.checked;
-          safeSetStorage(STORAGE_KEY_SETTINGS, settings);
-          showToast(settings.driveAutoSync ? 'Đã bật tự động đồng bộ Drive' : 'Đã tắt tự động đồng bộ Drive', 'info');
-        });
+        if (dbTableWrap) {
+          dbTableWrap.addEventListener('click', e => {
+            const img = e.target.closest('[data-db-zoom-photo]');
+            if (img) openLightbox(img.dataset.dbZoomPhoto);
+          });
+        }
 
         // Admin table search & click
         document.getElementById('admin-table-search').addEventListener('input', e => { adminTableQuery = e.target.value; renderAdminOrdersTable(); });
@@ -6721,7 +6791,7 @@ function doPost(e) {
             'Ga gối': Math.max(0, parseInt(document.getElementById('price-gagoi').value, 10) || 0),
             'Mùng': Math.max(0, parseInt(document.getElementById('price-mung').value, 10) || 0)
           };
-          safeSetStorage(STORAGE_KEY_SETTINGS, settings);
+          saveSettingsSafe(true);
           applyFeatureFlags();
           maybeAutoSyncDrive();
           showToast('Đã lưu bảng giá mặc định!', 'success');
@@ -7063,7 +7133,32 @@ function doPost(e) {
           closeConfirm();
         });
 
-        // Shop settings form
+        // Live preview for Order ID format editor
+        function updateOrderIdFormatPreview() {
+          const prevEl = document.getElementById('order-id-format-preview');
+          if (!prevEl) return;
+          const draftCfg = {
+            prefix: (document.getElementById('set-oid-prefix')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10),
+            datePart: document.getElementById('set-oid-date')?.value || 'YYMMDD',
+            separator: document.getElementById('set-oid-sep')?.value ?? '-',
+            seqDigits: Math.min(5, Math.max(2, parseInt(document.getElementById('set-oid-digits')?.value, 10) || 3)),
+            resetDaily: Boolean(document.getElementById('set-oid-reset-daily')?.checked)
+          };
+          prevEl.textContent = generateOrderId(draftCfg);
+        }
+        ['set-oid-prefix', 'set-oid-date', 'set-oid-sep', 'set-oid-digits', 'set-oid-reset-daily'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.addEventListener('input', updateOrderIdFormatPreview);
+            el.addEventListener('change', updateOrderIdFormatPreview);
+          }
+        });
+
+        // Jump straight to Kho Dữ Liệu tab from Admin banner
+        const btnOpenDvBanner = document.getElementById('btn-admin-open-data-viewer');
+        if (btnOpenDvBanner) btnOpenDvBanner.addEventListener('click', () => switchAdminSubTab('database'));
+
+        // Shop settings form (always stamps _updatedAt, dual-saves backup & pushes immediately to Drive)
         document.getElementById('settings-form').addEventListener('submit', e => {
           e.preventDefault();
           settings = {
@@ -7075,6 +7170,13 @@ function doPost(e) {
             bankAcc: document.getElementById('set-bank-acc').value.trim(),
             bankOwner: document.getElementById('set-bank-owner').value.trim().toUpperCase(),
             adminEmail: SUPER_ADMIN_EMAIL,
+            orderIdFormat: {
+              prefix: (document.getElementById('set-oid-prefix')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10),
+              datePart: document.getElementById('set-oid-date')?.value || 'YYMMDD',
+              separator: document.getElementById('set-oid-sep')?.value ?? '-',
+              seqDigits: Math.min(5, Math.max(2, parseInt(document.getElementById('set-oid-digits')?.value, 10) || 3)),
+              resetDaily: Boolean(document.getElementById('set-oid-reset-daily')?.checked)
+            },
             labelTemplates: {
               widthMm: Math.min(120, Math.max(35, parseInt(document.getElementById('set-tpl-width').value, 10) || 60)),
               heightMm: Math.min(100, Math.max(25, parseInt(document.getElementById('set-tpl-height').value, 10) || 40)),
@@ -7089,10 +7191,10 @@ function doPost(e) {
             },
             smsTemplate: document.getElementById('set-sms-template').value.trim() || DEFAULT_SETTINGS.smsTemplate
           };
-          safeSetStorage(STORAGE_KEY_SETTINGS, settings);
+          saveSettingsSafe(true);
           applyShopBranding();
-          maybeAutoSyncDrive();
-          showToast('Đã lưu cài đặt cửa tiệm & VietQR!', 'success');
+          pushDatabaseToDrive(true);
+          showToast('Đã lưu cài đặt cửa tiệm, VietQR & định dạng mã đơn!', 'success');
         });
 
         // Direct Admin OTA Update buttons (ZIP/HTML -> Google Drive -> All devices)
@@ -7104,8 +7206,22 @@ function doPost(e) {
             e.target.value = '';
           });
         }
-        const btnOtaCheck = document.getElementById('btn-ota-check-cloud');
-        if (btnOtaCheck) btnOtaCheck.addEventListener('click', () => checkCloudOtaUpdate(false));
+        const btnGhSave = document.getElementById('btn-gh-save-config');
+        if (btnGhSave) {
+          btnGhSave.addEventListener('click', () => {
+            saveGitHubConfig({
+              repo: document.getElementById('gh-repo-input')?.value || DEFAULT_GH_CONFIG.repo,
+              branch: document.getElementById('gh-branch-input')?.value || 'main',
+              token: document.getElementById('gh-token-input')?.value || '',
+              autoPush: Boolean(document.getElementById('gh-auto-push-toggle')?.checked)
+            });
+            showToast('Đã lưu cấu hình tự động đẩy GitHub trên máy Admin!', 'success');
+          });
+        }
+        const btnGhTest = document.getElementById('btn-gh-test-conn');
+        if (btnGhTest) btnGhTest.addEventListener('click', testGitHubConnection);
+        const btnGhPushCurrent = document.getElementById('btn-gh-push-current');
+        if (btnGhPushCurrent) btnGhPushCurrent.addEventListener('click', pushCurrentRunningAppToGitHub);
         const btnOtaReset = document.getElementById('btn-ota-reset');
         if (btnOtaReset) {
           btnOtaReset.addEventListener('click', () => {
@@ -7264,45 +7380,6 @@ function doPost(e) {
             await deferredInstallPrompt.userChoice;
             deferredInstallPrompt = null;
             btnNativeInstall.classList.add('hidden');
-          });
-        }
-
-        // Multi-device real-time 2-way sync (initial pull + 25s polling + online reconnect + cross-tab)
-        if (getCloudApiUrl()) {
-          (async () => {
-            await uploadPendingPhotosToDrive(true);
-            if (pendingCloudPush && navigator.onLine) await pushDatabaseToDrive(true);
-            await pullDatabaseFromDrive(true);
-            if (!window.__GIATUI_OTA_JUST_UPDATED__) {
-              setTimeout(() => checkCloudOtaUpdate(true), 3000);
-            }
-          })();
-
-          let lastDataPullAt = Date.now();
-          const runBackgroundSync = async () => {
-            if (!navigator.onLine || document.visibilityState !== 'visible') return;
-            const activeTag = (document.activeElement && document.activeElement.tagName) || '';
-            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
-            lastDataPullAt = Date.now();
-            if (pendingCloudPush) await pushDatabaseToDrive(true);
-            await pullDatabaseFromDrive(true);
-          };
-
-          setInterval(runBackgroundSync, 25000);
-
-          document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && Date.now() - lastDataPullAt > 10000) {
-              runBackgroundSync();
-            }
-          });
-
-          window.addEventListener('online', () => {
-            showToast('Đã có mạng trở lại — đang đồng bộ dữ liệu...', 'info');
-            syncTwoWayNow(true);
-          });
-
-          window.addEventListener('offline', () => {
-            setHeaderSyncState('error', 'Đang ngoại tuyến — dữ liệu lưu tạm trên máy');
           });
         }
 
