@@ -48,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v8.0.1';
+      var BASE_VER = 'v8.2.1';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -480,6 +480,95 @@
         margin: 2.5mm 0;
       }
     }
+
+    /* === WAREHOUSE SHELF RACK VISUALS (v8.1.0) === */
+    .wh-rack-unit {
+      position: relative;
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+      border: 2px solid #cbd5e1;
+      border-radius: 1rem;
+      overflow: hidden;
+      box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.08);
+    }
+    .wh-rack-body {
+      position: relative;
+      padding: 10px 14px 12px;
+      background-image:
+        linear-gradient(90deg, rgba(100,116,139,0.22) 0, rgba(100,116,139,0.22) 6px, transparent 6px),
+        linear-gradient(270deg, rgba(100,116,139,0.22) 0, rgba(100,116,139,0.22) 6px, transparent 6px);
+    }
+    .wh-tier-slot {
+      position: relative;
+      min-height: 68px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px dashed #cbd5e1;
+      border-bottom: 6px solid #64748b;
+      border-radius: 0.65rem 0.65rem 0.25rem 0.25rem;
+      padding: 6px 8px 8px;
+      transition: all 0.16s ease;
+    }
+    .wh-tier-slot::after {
+      content: '';
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      bottom: -6px;
+      height: 2px;
+      background: rgba(255,255,255,0.35);
+      pointer-events: none;
+    }
+    .wh-tier-slot.wh-drop-over {
+      border-color: #0284c7;
+      border-style: solid;
+      background: #e0f2fe;
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.25);
+      transform: scale(1.01);
+    }
+    .wh-tier-slot.wh-pick-target {
+      border-color: #10b981;
+      background: #ecfdf5;
+      cursor: pointer;
+    }
+    .wh-tier-slot.wh-tier-found {
+      border-color: #f59e0b;
+      border-style: solid;
+      background: #fef3c7;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35);
+    }
+    .wh-rack-legs {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 18px;
+      height: 10px;
+      background: transparent;
+    }
+    .wh-rack-leg {
+      width: 14px;
+      height: 10px;
+      background: #475569;
+      border-radius: 0 0 4px 4px;
+    }
+    .wh-order-chip {
+      cursor: grab;
+      user-select: none;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .wh-order-chip:active { cursor: grabbing; }
+    .wh-order-chip.wh-dragging { opacity: 0.45; transform: scale(0.96); }
+    .wh-order-chip.wh-selected-chip {
+      ring: 2px;
+      outline: 2.5px solid #0284c7;
+      box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.25);
+    }
+    @keyframes whPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+    }
+    .wh-chip-found {
+      border-color: #d97706 !important;
+      background: #fffbeb !important;
+      animation: whPulse 1.2s ease-in-out 3;
+    }
   </style>
   <style id="dynamic-page-style"></style>
 </head>
@@ -827,6 +916,10 @@
             <i data-lucide="truck" class="w-4 h-4"></i>
             <span>2. Giao đồ</span>
             <span id="desktop-active-badge" class="text-xs px-1.5 py-0.5 rounded-full bg-sky-600 text-white font-bold">0</span>
+          </button>
+          <button type="button" data-tab="warehouse" id="nav-desktop-warehouse" class="nav-tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition-all">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+            <span>3. Kho &amp; Dữ liệu</span>
           </button>
           <button type="button" data-tab="settings" id="nav-desktop-admin" class="nav-tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition-all">
             <i data-lucide="shield-check" class="w-4 h-4"></i>
@@ -1322,6 +1415,23 @@
                     </div>
                   </div>
 
+                  <!-- Vị trí kệ trong kho (Chỉ Admin & Nhân viên thấy — Khách quét QR KHÔNG thấy) -->
+                  <div id="dt-shelf-box" class="rounded-2xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                        <i data-lucide="map-pin" class="w-4 h-4"></i>
+                      </div>
+                      <div class="min-w-0">
+                        <p class="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">Vị trí kệ trong kho (Chỉ nội bộ)</p>
+                        <p id="dt-shelf-location-text" class="text-sm font-extrabold text-slate-900 truncate">Chưa xếp lên kệ</p>
+                      </div>
+                    </div>
+                    <button type="button" id="btn-dt-open-warehouse" class="hidden px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all">
+                      <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                      <span>Mở sơ đồ kho</span>
+                    </button>
+                  </div>
+
                   <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70">
                     <div class="flex-1 min-w-0 space-y-2">
                       <div>
@@ -1361,6 +1471,30 @@
                   <div id="dt-photos-wrap" class="hidden">
                     <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Hình ảnh khi nhận</p>
                     <div id="dt-photos-list" class="flex flex-wrap gap-2"></div>
+                  </div>
+
+                  <!-- Ảnh sau khi giặt xong (để dễ tìm đồ & tự động cập nhật vào Kho Dữ Liệu) -->
+                  <div id="dt-after-photos-wrap" class="rounded-2xl border border-sky-200 bg-sky-50/50 p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <div>
+                        <p class="text-xs font-extrabold text-sky-900 flex items-center gap-1.5">
+                          <i data-lucide="camera" class="w-4 h-4 text-sky-600"></i>
+                          <span>Ảnh sau khi giặt xong (Dễ tìm đồ)</span>
+                        </p>
+                        <p class="text-[11px] text-slate-500">Chụp túi đồ sau khi giặt/xếp xong — tự động lưu vào Kho Dữ Liệu &amp; hiện trên kệ.</p>
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <button type="button" id="btn-dt-snap-after-photo" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1 shadow-2xs transition-all">
+                          <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                          <span>Chụp ảnh</span>
+                        </button>
+                        <button type="button" id="btn-dt-pick-after-photo" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold inline-flex items-center gap-1 transition-all">
+                          <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                          <span>Chọn ảnh</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div id="dt-after-photos-list" class="flex flex-wrap gap-2"></div>
                   </div>
 
                   <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-2.5">
@@ -1483,6 +1617,245 @@
       </section>
 
       <!-- ==================== TAB: LƯƠNG CỦA TÔI (NHÂN VIÊN & ADMIN) ==================== -->
+      <!-- ==================== TAB 3: KHO KỆ & KHO DỮ LIỆU (NGANG HÀNG NHẬN & GIAO) ==================== -->
+      <section id="tab-warehouse" class="tab-section hidden space-y-4">
+        <!-- Unified Warehouse & Data Hub Switcher -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-3 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" data-wh-hub-tab="shelves" id="btn-wh-hub-shelves" class="wh-hub-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 bg-indigo-600 text-white shadow-xs transition-all">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+              <span>Sơ đồ Kho Kệ (Kéo thả &amp; QR)</span>
+            </button>
+            <button type="button" data-wh-hub-tab="database" id="btn-wh-hub-database" class="wh-hub-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all">
+              <i data-lucide="database" class="w-4 h-4"></i>
+              <span>Kho Dữ Liệu &amp; Ảnh (Excel / .ZIP)</span>
+            </button>
+          </div>
+          <div class="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span>Vị trí kệ chỉ nội bộ thấy • Khách quét QR không thấy</span>
+          </div>
+        </div>
+
+        <!-- Shared hidden file inputs for After-Wash Photos (Camera & Gallery) -->
+        <input id="inp-after-photos-camera" type="file" accept="image/*" capture="environment" multiple class="hidden" />
+        <input id="inp-after-photos-gallery" type="file" accept="image/*" multiple class="hidden" />
+
+          <!-- SUB-TAB: QUẢN LÝ KHO KỆ (KÉO THẢ + TÌM QR NỘI BỘ) -->
+          <div id="admin-sub-warehouse" class="wh-hub-panel space-y-4">
+            <!-- Header + Search + QR + Add Shelf -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-3">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                      <i data-lucide="layers" class="w-5 h-5 text-indigo-600"></i>
+                      <span>Sơ đồ Quản lý Kho &amp; Vị trí Kệ</span>
+                    </h3>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Chỉ Admin &amp; NV thấy</span>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-0.5">Kéo thả đơn đã giặt xong vào từng tầng kệ (hoặc chạm chọn đơn rồi chạm tầng kệ trên iPhone/iPad). Khách quét QR sẽ không thấy vị trí kệ.</p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span id="wh-kpi-shelves" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">4 kệ</span>
+                  <span id="wh-kpi-waiting" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">0 chờ xếp</span>
+                  <span id="wh-kpi-placed" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">0 trên kệ</span>
+                </div>
+              </div>
+
+              <!-- Search + QR + Add Shelf toolbar -->
+              <div class="flex flex-col sm:flex-row gap-2">
+                <div class="relative flex-1">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input id="wh-search-input" type="text" placeholder="Nhập mã đơn, tên khách, SĐT hoặc tên kệ để tìm nhanh..." class="w-full h-10 pl-9 pr-9 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm bg-slate-50 focus:bg-white transition-all" />
+                  <button type="button" id="btn-wh-clear-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                <button type="button" id="btn-wh-scan-qr" class="h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-xs transition-all whitespace-nowrap">
+                  <i data-lucide="qr-code" class="w-4 h-4 text-sky-400"></i>
+                  <span>Quét QR tìm kệ</span>
+                </button>
+                <button type="button" id="btn-wh-toggle-add-shelf" class="h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-xs transition-all whitespace-nowrap">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Thêm kệ mới</span>
+                </button>
+              </div>
+
+              <!-- QR / Search Lookup Result Banner -->
+              <div id="wh-lookup-banner" class="hidden rounded-xl border-2 border-amber-300 bg-amber-50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="map-pin" class="w-5 h-5"></i>
+                  </div>
+                  <div id="wh-lookup-banner-text" class="text-xs sm:text-sm text-amber-950 font-semibold min-w-0"></div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" id="btn-wh-lookup-open-order" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Mở đơn trả đồ</button>
+                  <button type="button" id="btn-wh-lookup-close" class="p-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Add / Edit Shelf Form (Hidden by default) -->
+              <form id="wh-shelf-form" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <p id="wh-shelf-form-title" class="text-xs font-extrabold text-indigo-900 uppercase tracking-wider">Thêm kệ kho mới</p>
+                  <button type="button" id="btn-wh-cancel-shelf-form" class="text-xs font-bold text-slate-500 hover:text-slate-800">Đóng</button>
+                </div>
+                <input type="hidden" id="wh-edit-shelf-id" value="" />
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Tên kệ *</label>
+                    <input id="wh-inp-shelf-name" type="text" required placeholder="VD: Kệ E" class="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold focus:border-indigo-500 outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Số tầng (1–8)</label>
+                    <input id="wh-inp-shelf-levels" type="number" min="1" max="8" value="4" required class="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm font-bold focus:border-indigo-500 outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Màu nhận diện</label>
+                    <select id="wh-inp-shelf-color" class="w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold focus:border-indigo-500 outline-none">
+                      <option value="sky">Xanh dương</option>
+                      <option value="emerald">Xanh lá</option>
+                      <option value="amber">Vàng cam</option>
+                      <option value="violet">Tím</option>
+                      <option value="rose">Đỏ hồng</option>
+                      <option value="slate">Xám thép</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Ghi chú loại đồ</label>
+                    <input id="wh-inp-shelf-note" type="text" placeholder="VD: Chăn mền, áo vest..." class="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm focus:border-indigo-500 outline-none" />
+                  </div>
+                </div>
+                <div class="flex justify-end gap-2">
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span id="wh-shelf-submit-label">Lưu kệ mới</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Tap-to-place helper bar (shows when an order is tapped on mobile/iPad or desktop) -->
+            <div id="wh-selected-bar" class="hidden rounded-2xl bg-sky-600 text-white px-4 py-2.5 shadow-md flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2 text-xs sm:text-sm font-bold">
+                <i data-lucide="hand" class="w-4 h-4 shrink-0"></i>
+                <span id="wh-selected-bar-text">Đang chọn đơn — chạm vào Tầng bất kỳ trên kệ để xếp vào</span>
+              </div>
+              <button type="button" id="btn-wh-cancel-pick" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-xs font-bold">Hủy chọn</button>
+            </div>
+
+            <!-- Staging Tray: Đơn đã giặt xong chờ xếp kệ -->
+            <div id="wh-unassigned-zone" class="bg-white rounded-2xl border-2 border-dashed border-sky-300 p-4 shadow-2xs transition-all">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
+                    <i data-lucide="package-open" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h4 class="text-sm font-extrabold text-slate-900">Đơn đã giặt xong — Chờ xếp lên kệ</h4>
+                    <p class="text-[11px] text-slate-500">Kéo đơn xuống tầng kệ bên dưới, hoặc kéo đơn từ kệ trả lại khu này để gỡ khỏi kệ.</p>
+                  </div>
+                </div>
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer select-none">
+                  <input id="wh-chk-include-washing" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                  <span>Hiện thêm đơn đang giặt</span>
+                </label>
+              </div>
+              <div id="wh-unassigned-tray" class="flex flex-wrap gap-2.5 min-h-[54px]"></div>
+            </div>
+
+            <!-- Visual Shelves Grid (4 default shelves + custom shelves) -->
+            <div id="wh-shelves-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+          </div>
+
+          <div id="admin-sub-database" class="wh-hub-panel hidden space-y-4">
+            <!-- Summary KPIs -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+                <p class="text-[11px] font-bold text-slate-500 uppercase">Tổng đơn lưu trữ</p>
+                <p id="db-kpi-orders" class="text-2xl font-extrabold text-sky-700 mt-1">0</p>
+              </div>
+              <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+                <p class="text-[11px] font-bold text-slate-500 uppercase">Tổng hình đã chụp</p>
+                <p id="db-kpi-photos" class="text-2xl font-extrabold text-indigo-700 mt-1">0</p>
+              </div>
+              <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+                <p class="text-[11px] font-bold text-slate-500 uppercase">Bản ghi lương NV</p>
+                <p id="db-kpi-wages" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+              </div>
+              <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+                <p class="text-[11px] font-bold text-slate-500 uppercase">Dung lượng bộ nhớ</p>
+                <p id="db-kpi-size" class="text-2xl font-extrabold text-emerald-700 mt-1">0 KB</p>
+              </div>
+            </div>
+
+            <!-- Action Bar: Xuất Excel, Xuất gói đồng bộ có hình (.ZIP), Nạp & Gộp đồng bộ nhanh -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
+                    <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i>
+                    Kho Dữ Liệu Tiệm Giặt Ủi (Tiếng Việt)
+                  </h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Lưu đầy đủ đơn hàng, thống kê ngày, lương NV &amp; toàn bộ ảnh đã chụp — xuất Excel hoặc đồng bộ sang máy khác chỉ trong 1 chạm.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="btn-db-export-xlsx" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition-all">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                    <span>Xuất Excel (.XLSX)</span>
+                  </button>
+                  <button type="button" id="btn-db-export-zip" class="px-3.5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition-all">
+                    <i data-lucide="archive" class="w-4 h-4"></i>
+                    <span>Xuất Gói Đồng Bộ (.ZIP có ảnh)</span>
+                  </button>
+                  <label for="inp-db-import-sync" class="cursor-pointer px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition-all">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    <span>Nạp &amp; Gộp (.ZIP / .JSON)</span>
+                    <input id="inp-db-import-sync" type="file" accept=".zip,.json,application/zip,application/json" class="hidden" />
+                  </label>
+                  <button type="button" id="btn-db-export-csv" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-all">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>.CSV</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Tabs + Search + Filter -->
+              <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  <button type="button" data-db-view="orders" class="db-view-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-600 text-white whitespace-nowrap transition-all">Đơn Hàng &amp; Ảnh Chụp</button>
+                  <button type="button" data-db-view="stats" class="db-view-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition-all">Thống Kê Ngày</button>
+                  <button type="button" data-db-view="wages" class="db-view-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition-all">Lương Nhân Viên</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <select id="db-status-filter" class="h-9 px-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 outline-none focus:border-sky-500">
+                    <option value="all">Tất cả trạng thái</option>
+                    <option value="washing">Đang giặt</option>
+                    <option value="ready">Đã giặt xong</option>
+                    <option value="delivered">Đã giao khách</option>
+                    <option value="has_photo">Chỉ đơn có ảnh chụp</option>
+                  </select>
+                  <div class="relative flex-1 sm:w-64">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input id="db-search-input" type="search" placeholder="Tìm mã đơn, khách, SĐT, NV..."
+                      class="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-300 focus:border-sky-500 outline-none text-xs" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Data Table Container -->
+            <div id="db-table-container" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden"></div>
+          </div>
+
+          <!-- SUB-TAB 2: TẠO TÀI KHOẢN GOOGLE & CẤP QUYỀN -->
+
+      </section>
+
       <section id="tab-my-wages" class="tab-section hidden space-y-5">
         <div class="bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 text-white rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
           <div>
@@ -1493,7 +1866,7 @@
           <div class="flex items-center gap-2">
             <span class="px-3 py-1.5 rounded-xl bg-white/15 border border-white/25 text-xs font-bold flex items-center gap-1.5">
               <i data-lucide="cloud-check" class="w-4 h-4"></i>
-              <span>Tự động lưu Google Sheet</span>
+              <span>Tự động lưu Kho Dữ Liệu</span>
             </span>
           </div>
         </div>
@@ -1650,6 +2023,10 @@
               </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" id="btn-admin-open-warehouse-banner" class="px-3.5 py-2 rounded-xl bg-indigo-500/30 hover:bg-indigo-500/45 text-indigo-100 border border-indigo-300/40 text-xs font-bold flex items-center gap-1.5 transition-all">
+                <i data-lucide="layers" class="w-4 h-4"></i>
+                <span>Quản lý kho kệ</span>
+              </button>
               <button type="button" id="btn-admin-open-data-viewer" class="px-3.5 py-2 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-100 border border-emerald-400/40 text-xs font-bold flex items-center gap-1.5 transition-all">
                 <i data-lucide="database" class="w-4 h-4"></i>
                 <span>Kho Dữ Liệu</span>
@@ -1667,10 +2044,6 @@
             <button type="button" data-admin-subtab="revenue" class="admin-subtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-all">
               <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
               <span>Doanh thu &amp; Thống kê</span>
-            </button>
-            <button type="button" data-admin-subtab="database" class="admin-subtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-all">
-              <i data-lucide="database" class="w-4 h-4"></i>
-              <span>Kho Dữ Liệu &amp; Ảnh</span>
             </button>
             <button type="button" data-admin-subtab="accounts" class="admin-subtab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-all">
               <i data-lucide="users" class="w-4 h-4"></i>
@@ -1772,87 +2145,6 @@
           </div>
 
           <!-- SUB-TAB MỚI: KHO DỮ LIỆU ĐẦY ĐỦ (KÈM ẢNH CHỤP, XUẤT EXCEL & ĐỒNG BỘ NHANH .ZIP) -->
-          <div id="admin-sub-database" class="admin-sub-panel hidden space-y-4">
-            <!-- Summary KPIs -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
-                <p class="text-[11px] font-bold text-slate-500 uppercase">Tổng đơn lưu trữ</p>
-                <p id="db-kpi-orders" class="text-2xl font-extrabold text-sky-700 mt-1">0</p>
-              </div>
-              <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
-                <p class="text-[11px] font-bold text-slate-500 uppercase">Tổng hình đã chụp</p>
-                <p id="db-kpi-photos" class="text-2xl font-extrabold text-indigo-700 mt-1">0</p>
-              </div>
-              <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
-                <p class="text-[11px] font-bold text-slate-500 uppercase">Bản ghi lương NV</p>
-                <p id="db-kpi-wages" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
-              </div>
-              <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
-                <p class="text-[11px] font-bold text-slate-500 uppercase">Dung lượng bộ nhớ</p>
-                <p id="db-kpi-size" class="text-2xl font-extrabold text-emerald-700 mt-1">0 KB</p>
-              </div>
-            </div>
-
-            <!-- Action Bar: Xuất Excel, Xuất gói đồng bộ có hình (.ZIP), Nạp & Gộp đồng bộ nhanh -->
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
-                    <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i>
-                    Kho Dữ Liệu Tiệm Giặt Ủi (Tiếng Việt)
-                  </h3>
-                  <p class="text-xs text-slate-500 mt-0.5">Lưu đầy đủ đơn hàng, thống kê ngày, lương NV &amp; toàn bộ ảnh đã chụp — xuất Excel hoặc đồng bộ sang máy khác chỉ trong 1 chạm.</p>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" id="btn-db-export-xlsx" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition-all">
-                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                    <span>Xuất Excel (.XLSX)</span>
-                  </button>
-                  <button type="button" id="btn-db-export-zip" class="px-3.5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition-all">
-                    <i data-lucide="archive" class="w-4 h-4"></i>
-                    <span>Xuất Gói Đồng Bộ (.ZIP có ảnh)</span>
-                  </button>
-                  <label for="inp-db-import-sync" class="cursor-pointer px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition-all">
-                    <i data-lucide="upload" class="w-4 h-4"></i>
-                    <span>Nạp &amp; Gộp (.ZIP / .JSON)</span>
-                    <input id="inp-db-import-sync" type="file" accept=".zip,.json,application/zip,application/json" class="hidden" />
-                  </label>
-                  <button type="button" id="btn-db-export-csv" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-all">
-                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                    <span>.CSV</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Tabs + Search + Filter -->
-              <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
-                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                  <button type="button" data-db-view="orders" class="db-view-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-600 text-white whitespace-nowrap transition-all">Đơn Hàng &amp; Ảnh Chụp</button>
-                  <button type="button" data-db-view="stats" class="db-view-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition-all">Thống Kê Ngày</button>
-                  <button type="button" data-db-view="wages" class="db-view-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition-all">Lương Nhân Viên</button>
-                </div>
-                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                  <select id="db-status-filter" class="h-9 px-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 outline-none focus:border-sky-500">
-                    <option value="all">Tất cả trạng thái</option>
-                    <option value="washing">Đang giặt</option>
-                    <option value="ready">Đã giặt xong</option>
-                    <option value="delivered">Đã giao khách</option>
-                    <option value="has_photo">Chỉ đơn có ảnh chụp</option>
-                  </select>
-                  <div class="relative flex-1 sm:w-64">
-                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                    <input id="db-search-input" type="search" placeholder="Tìm mã đơn, khách, SĐT, NV..."
-                      class="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-300 focus:border-sky-500 outline-none text-xs" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Data Table Container -->
-            <div id="db-table-container" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden"></div>
-          </div>
-
-          <!-- SUB-TAB 2: TẠO TÀI KHOẢN GOOGLE & CẤP QUYỀN -->
           <div id="admin-sub-accounts" class="admin-sub-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
             <!-- Form tạo tài khoản nhân viên Google -->
             <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
@@ -2069,7 +2361,7 @@
                     <i data-lucide="sliders" class="w-5 h-5 text-emerald-600"></i>
                     Cài đặt mức lương từng công việc
                   </h3>
-                  <p class="text-xs text-slate-500 mt-0.5">Admin điều chỉnh đơn giá — áp dụng ngay cho các công việc phát sinh mới và đồng bộ lên Google Sheet.</p>
+                  <p class="text-xs text-slate-500 mt-0.5">Admin điều chỉnh đơn giá — áp dụng ngay cho các công việc phát sinh mới và lưu vào Kho Dữ Liệu.</p>
                 </div>
 
                 <form id="admin-wage-rates-form" class="space-y-3">
@@ -2105,7 +2397,7 @@
                       <i data-lucide="award" class="w-5 h-5 text-sky-600"></i>
                       Bảng tổng hợp lương nhân viên
                     </h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Dữ liệu tự động lưu vào tab <strong>Luong_NhanVien</strong> &amp; <strong>ThongKe_Luong_Ngay</strong> trên Google Sheet</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Dữ liệu tự động lưu vào <strong>Kho Dữ Liệu &amp; Ảnh</strong> và xuất kèm trong file Excel (.XLSX).</p>
                   </div>
                   <div class="flex items-center gap-2">
                     <button type="button" id="btn-export-wages-csv" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center gap-1.5 transition-all">
@@ -2394,7 +2686,7 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
                     Cập nhật nhanh 1 chạm
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.0.1</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.2.1</span>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed">
                   Chọn file <strong>.ZIP</strong> hoặc <strong>.HTML</strong> mới <strong>1 lần duy nhất</strong>: cập nhật tức thì trên máy này, tự đẩy ngược lên GitHub để các máy khác tự nhận bản mới và giữ nguyên 100% thông tin, ảnh chụp &amp; cài đặt.
@@ -2403,7 +2695,7 @@
                 <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
                   <div class="flex justify-between gap-2">
                     <span class="text-slate-500">Phiên bản đang chạy:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.0.1)</strong>
+                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.2.1)</strong>
                   </div>
                   <div class="flex justify-between gap-2 items-center">
                     <span class="text-slate-500">Tự đẩy lên GitHub:</span>
@@ -2593,6 +2885,10 @@
           <i data-lucide="truck" class="w-5 h-5 mb-0.5"></i>
           <span>Giao đồ</span>
           <span id="mobile-active-badge" class="absolute top-0.5 right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-sky-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+        <button type="button" data-tab="warehouse" id="nav-mobile-warehouse" class="mobile-nav-btn relative flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-xs font-semibold transition-all">
+          <i data-lucide="layers" class="w-5 h-5 mb-0.5"></i>
+          <span>Kho</span>
         </button>
         <button type="button" id="btn-open-scanner-mobile" class="flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-xs font-semibold text-slate-600 active:scale-95 transition-all">
           <i data-lucide="qr-code" class="w-5 h-5 mb-0.5 text-slate-800"></i>
@@ -2788,7 +3084,7 @@
       <div class="p-5 space-y-4 text-xs sm:text-sm text-slate-700">
         <div id="install-status-banner" class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold flex items-center gap-2">
           <i data-lucide="refresh-cw" class="w-4 h-4 text-sky-600 shrink-0"></i>
-          <span>Tất cả thiết bị (iPhone, iPad, Windows &amp; Web) tự động đồng bộ 2 chiều qua Google Drive/Sheets.</span>
+          <span>Tất cả thiết bị (iPhone, iPad, Windows &amp; Web) có thể đồng bộ nhanh qua gói .ZIP kèm ảnh trong Kho Dữ Liệu.</span>
         </div>
 
         <button type="button" id="btn-trigger-native-install" class="hidden w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition-all">
@@ -2837,7 +3133,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v8.0.1';
+      const APP_VERSION = 'v8.2.1';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -2900,7 +3196,13 @@
           enablePhotos: true,
           quickContact: true,
           adminOnlyDelete: false
-        }
+        },
+        warehouseShelves: [
+          { id: 'shelf_a', name: 'Kệ A', levels: 4, color: 'sky', note: 'Quần áo thường' },
+          { id: 'shelf_b', name: 'Kệ B', levels: 4, color: 'emerald', note: 'Mền / Ga gối' },
+          { id: 'shelf_c', name: 'Kệ C', levels: 4, color: 'amber', note: 'Đơn lấy gấp' },
+          { id: 'shelf_d', name: 'Kệ D', levels: 4, color: 'violet', note: 'Đồ lớn / Khác' }
+        ]
       };
 
       const DEFAULT_STAFF_ACCOUNTS = [
@@ -2930,9 +3232,72 @@
           localStorage.setItem(key, JSON.stringify(val));
           return true;
         } catch (e) {
-          showToast('Bộ nhớ trình duyệt đầy, hãy đồng bộ lên Drive hoặc xuất sao lưu JSON.', 'error');
+          showToast('Bộ nhớ trình duyệt gần đầy — hãy xuất gói .ZIP sao lưu trong Kho Dữ Liệu và xóa bớt đơn cũ.', 'error');
           return false;
         }
+      }
+
+      // === TRIPLE-LOCK PERSISTENT SETTINGS VAULT (Cookie + IndexedDB + localStorage) ===
+      const SHOP_COOKIE_NAME = 'giatui_shop_cfg_v1';
+      function readShopSettingsCookie() {
+        try {
+          const m = document.cookie.match(new RegExp('(?:^|; )' + SHOP_COOKIE_NAME + '=([^;]*)'));
+          if (!m || !m[1]) return null;
+          return JSON.parse(decodeURIComponent(m[1]));
+        } catch (e) { return null; }
+      }
+      function writeShopSettingsCookie(st) {
+        try {
+          const slim = {
+            shopName: st.shopName,
+            shopPhone: st.shopPhone,
+            shopAddress: st.shopAddress,
+            bankId: st.bankId,
+            bankAcc: st.bankAcc,
+            bankOwner: st.bankOwner,
+            orderIdFormat: st.orderIdFormat,
+            _updatedAt: st._updatedAt || new Date().toISOString()
+          };
+          const val = encodeURIComponent(JSON.stringify(slim));
+          if (val.length < 3600) {
+            document.cookie = `${SHOP_COOKIE_NAME}=${val}; path=/; max-age=31536000; SameSite=Lax`;
+          }
+        } catch (e) {}
+      }
+      function openPersistentVaultDb() {
+        return new Promise((resolve, reject) => {
+          try {
+            const req = indexedDB.open('GiatUiPro_PersistentVault_DB', 1);
+            req.onupgradeneeded = ev => {
+              const db = ev.target.result;
+              if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'k' });
+            };
+            req.onsuccess = ev => resolve(ev.target.result);
+            req.onerror = ev => reject(ev.target.error);
+          } catch (e) { reject(e); }
+        });
+      }
+      async function saveSettingsToVaultIDB(st) {
+        try {
+          const db = await openPersistentVaultDb();
+          await new Promise((res, rej) => {
+            const tx = db.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put({ k: 'shop_settings', v: st, savedAt: Date.now() });
+            tx.oncomplete = () => res();
+            tx.onerror = () => rej(tx.error);
+          });
+        } catch (e) {}
+      }
+      async function loadSettingsFromVaultIDB() {
+        try {
+          const db = await openPersistentVaultDb();
+          return await new Promise(res => {
+            const tx = db.transaction('kv', 'readonly');
+            const req = tx.objectStore('kv').get('shop_settings');
+            req.onsuccess = () => res(req.result ? req.result.v : null);
+            req.onerror = () => res(null);
+          });
+        } catch (e) { return null; }
       }
 
       function safeRemoveStorage(key) {
@@ -2958,9 +3323,26 @@
 
       const primaryStored = safeGetStorage(STORAGE_KEY_SETTINGS);
       const backupStored = safeGetStorage(STORAGE_KEY_SETTINGS_BACKUP);
-      const storedSettings = (primaryStored && (isCustomizedShopSettings(primaryStored) || !backupStored))
-        ? primaryStored
-        : (backupStored || primaryStored || {});
+      const cookieStored = readShopSettingsCookie();
+      function pickBestStoredSettings(cands) {
+        const valid = cands.filter(c => c && typeof c === 'object');
+        if (!valid.length) return {};
+        const custom = valid.filter(isCustomizedShopSettings);
+        const pool = custom.length ? custom : valid;
+        pool.sort((a, b) => (Date.parse(b._updatedAt || 0) || 0) - (Date.parse(a._updatedAt || 0) || 0));
+        // Merge from oldest to newest so no sub-object (like warehouseShelves or labelTemplates) is dropped
+        return pool.reverse().reduce((acc, cur) => ({
+          ...acc,
+          ...cur,
+          orderIdFormat: { ...(acc.orderIdFormat || {}), ...(cur.orderIdFormat || {}) },
+          prices: { ...(acc.prices || {}), ...(cur.prices || {}) },
+          wageRates: { ...(acc.wageRates || {}), ...(cur.wageRates || {}) },
+          labelTemplates: { ...(acc.labelTemplates || {}), ...(cur.labelTemplates || {}) },
+          features: { ...(acc.features || {}), ...(cur.features || {}) },
+          warehouseShelves: Array.isArray(cur.warehouseShelves) && cur.warehouseShelves.length ? cur.warehouseShelves : acc.warehouseShelves
+        }), {});
+      }
+      const storedSettings = pickBestStoredSettings([primaryStored, backupStored, cookieStored]);
 
       let settings = {
         ...DEFAULT_SETTINGS,
@@ -2980,13 +3362,48 @@
 
       function saveSettingsSafe(markUpdated = true) {
         if (markUpdated) settings._updatedAt = new Date().toISOString();
+        // Always persist to Cookie & IndexedDB FIRST (immune to localStorage photo quota)
+        writeShopSettingsCookie(settings);
+        saveSettingsToVaultIDB(settings);
         safeSetStorage(STORAGE_KEY_SETTINGS, settings);
         safeSetStorage(STORAGE_KEY_SETTINGS_BACKUP, settings);
       }
-      // Keep dual backup synchronized on startup
+      // Keep triple backup synchronized on startup
       if (isCustomizedShopSettings(settings)) {
-        safeSetStorage(STORAGE_KEY_SETTINGS, settings);
-        safeSetStorage(STORAGE_KEY_SETTINGS_BACKUP, settings);
+        saveSettingsSafe(false);
+      }
+      // Async restore from IndexedDB Vault if browser cleared localStorage during update
+      async function hydrateSettingsFromVaultIDB() {
+        const idbSt = await loadSettingsFromVaultIDB();
+        if (!idbSt || typeof idbSt !== 'object') return;
+        const localTs = Date.parse(settings._updatedAt || 0) || 0;
+        const idbTs = Date.parse(idbSt._updatedAt || 0) || 0;
+        const shouldRestore = (!isCustomizedShopSettings(settings) && isCustomizedShopSettings(idbSt)) || (idbTs > localTs);
+        if (shouldRestore) {
+          settings = {
+            ...DEFAULT_SETTINGS,
+            ...settings,
+            ...idbSt,
+            adminEmail: SUPER_ADMIN_EMAIL,
+            googleClientId: (idbSt.googleClientId || settings.googleClientId || '').trim() || DEFAULT_GOOGLE_CLIENT_ID,
+            orderIdFormat: { ...DEFAULT_SETTINGS.orderIdFormat, ...(settings.orderIdFormat || {}), ...(idbSt.orderIdFormat || {}) },
+            prices: { ...DEFAULT_SETTINGS.prices, ...(settings.prices || {}), ...(idbSt.prices || {}) },
+            wageRates: { ...DEFAULT_SETTINGS.wageRates, ...(settings.wageRates || {}), ...(idbSt.wageRates || {}) },
+            labelTemplates: { ...DEFAULT_SETTINGS.labelTemplates, ...(settings.labelTemplates || {}), ...(idbSt.labelTemplates || {}) },
+            features: { ...DEFAULT_SETTINGS.features, ...(settings.features || {}), ...(idbSt.features || {}), autoPrice: false },
+            warehouseShelves: Array.isArray(idbSt.warehouseShelves) && idbSt.warehouseShelves.length ? idbSt.warehouseShelves : getWarehouseShelves()
+          };
+          safeSetStorage(STORAGE_KEY_SETTINGS, settings);
+          safeSetStorage(STORAGE_KEY_SETTINGS_BACKUP, settings);
+          writeShopSettingsCookie(settings);
+          applyShopBranding();
+          applyFeatureFlags();
+          if (currentTab === 'settings') renderSettingsTab();
+          if (currentTab === 'deliver') renderDeliverTab();
+          if (currentTab === 'warehouse') renderAdminWarehouseTab();
+        } else if (isCustomizedShopSettings(settings) && localTs > idbTs) {
+          saveSettingsToVaultIDB(settings);
+        }
       }
 
       let staffAccounts = safeGetStorage(STORAGE_KEY_ACCOUNTS);
@@ -3556,12 +3973,15 @@
           document.getElementById('nav-mobile-deliver'),
           document.getElementById('nav-desktop-admin'),
           document.getElementById('nav-mobile-admin'),
-          document.getElementById('btn-open-scanner-top'),
-          document.getElementById('btn-open-scanner-mobile'),
           document.getElementById('btn-go-deliver-from-recent'),
           document.getElementById('btn-modal-go-deliver')
         ];
         deliverEls.forEach(el => { if (el) el.classList.toggle('hidden', !allowDeliver); });
+        // Hide Kho Dữ Liệu sub-button & Add Shelf button from non-admin staff (Staff still sees Sơ đồ Kho Kệ & QR lookup)
+        const btnWhHubDb = document.getElementById('btn-wh-hub-database');
+        if (btnWhHubDb) btnWhHubDb.classList.toggle('hidden', !admin);
+        const btnWhAddSh = document.getElementById('btn-wh-toggle-add-shelf');
+        if (btnWhAddSh) btnWhAddSh.classList.toggle('hidden', !admin);
 
         // Bottom account bar & nav dots
         const desktopDot = document.getElementById('desktop-admin-dot');
@@ -3867,8 +4287,9 @@
             map.set(co.id, co);
           } else {
             const mergedPhotos = Array.from(new Set([...(Array.isArray(lo.photos) ? lo.photos : []), ...(Array.isArray(co.photos) ? co.photos : [])]));
-            if (getTs(co) >= getTs(lo)) map.set(co.id, { ...co, photos: mergedPhotos });
-            else map.set(co.id, { ...lo, photos: mergedPhotos });
+            const mergedAfterPhotos = Array.from(new Set([...(Array.isArray(lo.afterPhotos) ? lo.afterPhotos : []), ...(Array.isArray(co.afterPhotos) ? co.afterPhotos : [])]));
+            if (getTs(co) >= getTs(lo)) map.set(co.id, { ...co, photos: mergedPhotos, afterPhotos: mergedAfterPhotos });
+            else map.set(co.id, { ...lo, photos: mergedPhotos, afterPhotos: mergedAfterPhotos });
           }
         });
         return Array.from(map.values())
@@ -4377,7 +4798,30 @@
         syncItemCardStyles();
       }
 
+      let currentWarehouseHubTab = 'shelves';
+
+      function switchWarehouseHubTab(sub) {
+        if (sub === 'database' && !isSuperAdmin()) sub = 'shelves';
+        currentWarehouseHubTab = sub;
+        document.querySelectorAll('.wh-hub-panel').forEach(p => p.classList.add('hidden'));
+        const panelId = sub === 'database' ? 'admin-sub-database' : 'admin-sub-warehouse';
+        const activePanel = document.getElementById(panelId);
+        if (activePanel) activePanel.classList.remove('hidden');
+
+        document.querySelectorAll('.wh-hub-btn').forEach(btn => {
+          const active = btn.dataset.whHubTab === sub;
+          const hiddenCls = btn.classList.contains('hidden') ? ' hidden' : '';
+          btn.className = (active
+            ? 'wh-hub-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 bg-indigo-600 text-white shadow-xs transition-all'
+            : 'wh-hub-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all') + hiddenCls;
+        });
+
+        if (sub === 'database') renderAdminDatabaseTab();
+        else renderAdminWarehouseTab();
+      }
+
       function switchTab(tabName) {
+        if (tabName === 'admin') tabName = 'settings';
         if (tabName === 'deliver' && !canDeliver()) {
           showToast('Tài khoản của bạn chỉ được cấp quyền Nhận đồ.', 'error');
           tabName = 'receive';
@@ -4408,6 +4852,7 @@
         });
 
         if (tabName === 'deliver') { closeMobileDeliverDetail(); renderDeliverTab(); }
+        else if (tabName === 'warehouse') { switchWarehouseHubTab(currentWarehouseHubTab); }
         else if (tabName === 'settings') renderSettingsTab();
         else if (tabName === 'my-wages') renderMyWagesTab();
         else if (tabName === 'receive') { renderRecentReceived(); updateLiveLabelPreview(); }
@@ -4887,7 +5332,7 @@
         const filtered = orders.filter(o => {
           if (deliverFilter !== 'all' && o.status !== deliverFilter) return false;
           if (!q) return true;
-          const hay = removeVietnameseTones(`${o.id} ${o.customerName} ${o.customerPhone} ${formatDateVN(o.dueDate)}`).toLowerCase();
+          const shelfTxt = getOrderShelfLabel(o); const hay = removeVietnameseTones(`${o.id} ${o.customerName} ${o.customerPhone} ${formatDateVN(o.dueDate)} ${shelfTxt}`).toLowerCase();
           return hay.includes(q);
         });
 
@@ -4927,6 +5372,7 @@
                       <span class="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-lg bg-slate-900 text-white text-[10px] font-extrabold">#${idx + 1}</span>
                       <span class="font-extrabold text-slate-900 text-sm truncate">${escapeHtml(o.customerName)}</span>
                       ${getStatusBadgeHtml(o.status)}
+                      ${o.shelfLocation && o.shelfLocation.shelfId ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10px] font-extrabold">📍 ${escapeHtml(getOrderShelfLabel(o))}</span>` : ''}
                     </div>
                     <p class="text-xs text-slate-500 mt-1 font-mono">${o.id} • ${escapeHtml(o.customerPhone)}</p>
                   </div>
@@ -5047,6 +5493,24 @@
         const statusLabels = { washing: 'Đang giặt', ready: 'Giặt xong', delivered: 'Đã giao' };
         document.getElementById('dt-status-badge').textContent = statusLabels[order.status] || order.status;
 
+        // Update Internal Warehouse Shelf Location Box (Admin & Staff ONLY)
+        const shelfLocEl = document.getElementById('dt-shelf-location-text');
+        const shelfBoxEl = document.getElementById('dt-shelf-box');
+        const btnDtWh = document.getElementById('btn-dt-open-warehouse');
+        if (shelfLocEl && shelfBoxEl) {
+          const shelfLbl = getOrderShelfLabel(order);
+          if (shelfLbl) {
+            shelfLocEl.textContent = shelfLbl;
+            shelfLocEl.className = 'text-sm font-extrabold text-indigo-900 truncate';
+            shelfBoxEl.className = 'rounded-2xl border-2 border-indigo-300 bg-indigo-50/90 px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap';
+          } else {
+            shelfLocEl.textContent = order.status === 'delivered' ? 'Đã giao khách (đã xuất khỏi kệ)' : 'Chưa xếp lên kệ';
+            shelfLocEl.className = 'text-sm font-bold text-slate-500 truncate';
+            shelfBoxEl.className = 'rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap';
+          }
+        }
+        if (btnDtWh) btnDtWh.classList.toggle('hidden', !isSuperAdmin());
+
         document.querySelectorAll('.status-step-btn').forEach(btn => {
           const st = btn.dataset.setStatus;
           const active = st === order.status;
@@ -5079,6 +5543,22 @@
           photosWrap.classList.remove('hidden');
           photosList.innerHTML = order.photos.map((src, idx) => `<img src="${src}" alt="Ảnh ${idx + 1}" data-lightbox-src="${src}" class="w-18 h-18 sm:w-20 sm:h-20 rounded-xl object-cover border border-slate-200 cursor-pointer hover:opacity-90" />`).join('');
         } else { photosWrap.classList.add('hidden'); photosList.innerHTML = ''; }
+
+        // Render Ảnh sau khi giặt xong
+        const afterPhotosList = document.getElementById('dt-after-photos-list');
+        if (afterPhotosList) {
+          const aps = Array.isArray(order.afterPhotos) ? order.afterPhotos : [];
+          if (aps.length) {
+            afterPhotosList.innerHTML = aps.map((src, idx) => `
+              <div class="relative group">
+                <img src="${src}" alt="Ảnh sau giặt ${idx + 1}" data-lightbox-src="${src}" class="w-18 h-18 sm:w-20 sm:h-20 rounded-xl object-cover border-2 border-sky-300 cursor-pointer hover:opacity-90 shadow-2xs" />
+                <button type="button" data-del-after-photo="${idx}" title="Xóa ảnh này" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[11px] font-extrabold flex items-center justify-center shadow-xs hover:bg-rose-700">×</button>
+              </div>
+            `).join('');
+          } else {
+            afterPhotosList.innerHTML = '<p class="text-[11px] text-slate-400 italic">Chưa có ảnh sau khi giặt xong. Bấm "Chụp ảnh" hoặc "Chọn ảnh" để lưu vào Kho Dữ Liệu.</p>';
+          }
+        }
 
         document.getElementById('dt-notified-badge').textContent = order.notifiedAt ? `Đã báo lúc ${formatShortTimeVN(order.notifiedAt)}` : 'Chưa gửi thông báo';
         document.getElementById('dt-amount-input').value = order.amount > 0 ? order.amount : '';
@@ -5218,6 +5698,8 @@
       // 13. TAB 3: ADMIN DASHBOARD, STAFF ACCOUNTS & DRIVE
       // ============================================================
       function switchAdminSubTab(subTab) {
+        if (subTab === 'warehouse') { switchTab('warehouse'); switchWarehouseHubTab('shelves'); return; }
+        if (subTab === 'database') { switchTab('warehouse'); switchWarehouseHubTab('database'); return; }
         if (subTab === 'drive') subTab = 'shop';
         currentAdminSubTab = subTab;
         document.querySelectorAll('.admin-sub-panel').forEach(p => p.classList.add('hidden'));
@@ -5232,7 +5714,6 @@
         });
 
         if (subTab === 'revenue') renderAdminRevenue();
-        else if (subTab === 'database') renderAdminDatabaseTab();
         else if (subTab === 'accounts') renderStaffAccountsList();
         else if (subTab === 'wages') renderAdminWagesTab();
         else if (subTab === 'shop') { refreshOtaStatusUI(); }
@@ -5431,12 +5912,317 @@
 
       let currentDbView = 'orders';
 
+
+      // ============================================================
+      // 13B. QUẢN LÝ KHO KỆ (KÉO THẢ + CHẠM XẾP + TÌM QR NỘI BỘ)
+      // ============================================================
+      let whSelectedOrderId = null;
+      let whHighlightedOrderId = null;
+      let whDraggingOrderId = null;
+
+      const WH_COLOR_THEMES = {
+        sky:     { hdr: 'bg-sky-600 text-white',     badge: 'bg-sky-100 text-sky-800',     plank: '#0284c7' },
+        emerald: { hdr: 'bg-emerald-600 text-white', badge: 'bg-emerald-100 text-emerald-800', plank: '#059669' },
+        amber:   { hdr: 'bg-amber-500 text-white',   badge: 'bg-amber-100 text-amber-800', plank: '#d97706' },
+        violet:  { hdr: 'bg-violet-600 text-white',  badge: 'bg-violet-100 text-violet-800', plank: '#7c3aed' },
+        rose:    { hdr: 'bg-rose-600 text-white',    badge: 'bg-rose-100 text-rose-800',   plank: '#e11d48' },
+        slate:   { hdr: 'bg-slate-700 text-white',   badge: 'bg-slate-200 text-slate-800', plank: '#475569' }
+      };
+
+      function getWarehouseShelves() {
+        if (!Array.isArray(settings.warehouseShelves) || !settings.warehouseShelves.length) {
+          settings.warehouseShelves = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.warehouseShelves));
+          safeSetStorage(STORAGE_KEY_SETTINGS, settings);
+        }
+        return settings.warehouseShelves;
+      }
+
+      function getOrderShelfLabel(order) {
+        if (!order || !order.shelfLocation || !order.shelfLocation.shelfId) return '';
+        const shelves = getWarehouseShelves();
+        const sh = shelves.find(s => s.id === order.shelfLocation.shelfId);
+        const name = sh ? sh.name : (order.shelfLocation.shelfName || order.shelfLocation.shelfId);
+        const lv = Number(order.shelfLocation.level) || 1;
+        return `${name} • Tầng ${lv}`;
+      }
+
+      function assignOrderToShelf(orderId, shelfId, level) {
+        const order = orders.find(o => o.id === orderId);
+        const shelves = getWarehouseShelves();
+        const shelf = shelves.find(s => s.id === shelfId);
+        if (!order || !shelf) return;
+        const lv = Math.max(1, Math.min(Number(shelf.levels) || 4, Number(level) || 1));
+        order.shelfLocation = {
+          shelfId: shelf.id,
+          shelfName: shelf.name,
+          level: lv,
+          placedAt: new Date().toISOString(),
+          placedBy: currentSession ? currentSession.email : SUPER_ADMIN_EMAIL
+        };
+        order.updatedAt = new Date().toISOString();
+        safeSetStorage(STORAGE_KEY_ORDERS, orders);
+        whSelectedOrderId = null;
+        whHighlightedOrderId = order.id;
+        renderAdminWarehouseTab();
+        renderDeliverTab();
+        showToast(`Đã xếp đơn ${order.id} (${order.customerName}) vào ${shelf.name} • Tầng ${lv}`, 'success');
+      }
+
+      function removeOrderFromShelf(orderId) {
+        const order = orders.find(o => o.id === orderId);
+        if (!order || !order.shelfLocation) return;
+        const prev = getOrderShelfLabel(order);
+        delete order.shelfLocation;
+        order.updatedAt = new Date().toISOString();
+        safeSetStorage(STORAGE_KEY_ORDERS, orders);
+        whSelectedOrderId = null;
+        renderAdminWarehouseTab();
+        renderDeliverTab();
+        showToast(`Đã gỡ đơn ${order.id} khỏi ${prev}`, 'info');
+      }
+
+      function focusWarehouseOrderLookup(order) {
+        whHighlightedOrderId = order.id;
+        const searchInp = document.getElementById('wh-search-input');
+        if (searchInp) searchInp.value = order.id;
+        const clearBtn = document.getElementById('btn-wh-clear-search');
+        if (clearBtn) clearBtn.classList.remove('hidden');
+
+        renderAdminWarehouseTab();
+
+        const banner = document.getElementById('wh-lookup-banner');
+        const textEl = document.getElementById('wh-lookup-banner-text');
+        const openBtn = document.getElementById('btn-wh-lookup-open-order');
+        if (banner && textEl) {
+          const shelfLbl = getOrderShelfLabel(order);
+          if (shelfLbl) {
+            textEl.innerHTML = `Đơn <strong class="font-mono">${escapeHtml(order.id)}</strong> (${escapeHtml(order.customerName)} — ${escapeHtml(order.customerPhone)}) đang nằm tại: <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white font-extrabold ml-1">📍 ${escapeHtml(shelfLbl)}</span>`;
+          } else {
+            textEl.innerHTML = `Đơn <strong class="font-mono">${escapeHtml(order.id)}</strong> (${escapeHtml(order.customerName)}) hiện <strong>chưa xếp lên kệ</strong> (${escapeHtml(getOrderStatusLabelVN(order.status))}).`;
+          }
+          banner.classList.remove('hidden');
+          if (openBtn) { openBtn.dataset.orderId = order.id; openBtn.classList.toggle('hidden', !canDeliver()); }
+        }
+
+        setTimeout(() => {
+          const targetChip = document.querySelector(`[data-wh-chip-id="${CSS.escape(order.id)}"]`);
+          if (targetChip) targetChip.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 120);
+      }
+
+      function openShelfFormForEdit(shelfId) {
+        if (!isSuperAdmin()) { showToast('Chỉ Admin mới được chỉnh sửa kệ kho.', 'error'); return; }
+        const form = document.getElementById('wh-shelf-form');
+        const shelves = getWarehouseShelves();
+        const sh = shelves.find(s => s.id === shelfId);
+        if (!form || !sh) return;
+        document.getElementById('wh-edit-shelf-id').value = sh.id;
+        document.getElementById('wh-inp-shelf-name').value = sh.name;
+        document.getElementById('wh-inp-shelf-levels').value = sh.levels || 4;
+        document.getElementById('wh-inp-shelf-color').value = sh.color || 'sky';
+        document.getElementById('wh-inp-shelf-note').value = sh.note || '';
+        document.getElementById('wh-shelf-form-title').textContent = `Chỉnh sửa ${sh.name}`;
+        document.getElementById('wh-shelf-submit-label').textContent = 'Cập nhật kệ';
+        form.classList.remove('hidden');
+        document.getElementById('wh-inp-shelf-name').focus();
+      }
+
+      function deleteWarehouseShelf(shelfId) {
+        if (!isSuperAdmin()) { showToast('Chỉ Admin mới được xóa kệ kho.', 'error'); return; }
+        const shelves = getWarehouseShelves();
+        if (shelves.length <= 1) {
+          showToast('Cần giữ lại ít nhất 1 kệ trong kho.', 'error');
+          return;
+        }
+        const sh = shelves.find(s => s.id === shelfId);
+        if (!sh) return;
+        const onShelf = orders.filter(o => o.shelfLocation && o.shelfLocation.shelfId === shelfId);
+        const msg = onShelf.length
+          ? `${sh.name} đang có ${onShelf.length} đơn hàng. Xóa kệ sẽ trả các đơn này về khu "Chờ xếp kệ". Tiếp tục?`
+          : `Bạn có chắc muốn xóa ${sh.name} khỏi sơ đồ kho?`;
+        if (!confirm(msg)) return;
+        onShelf.forEach(o => { delete o.shelfLocation; o.updatedAt = new Date().toISOString(); });
+        settings.warehouseShelves = shelves.filter(s => s.id !== shelfId);
+        saveSettingsSafe(true);
+        safeSetStorage(STORAGE_KEY_ORDERS, orders);
+        renderAdminWarehouseTab();
+        renderDeliverTab();
+        showToast(`Đã xóa ${sh.name}`, 'info');
+      }
+
+      function renderAdminWarehouseTab() {
+        const shelves = getWarehouseShelves();
+        const trayEl = document.getElementById('wh-unassigned-tray');
+        const gridEl = document.getElementById('wh-shelves-grid');
+        if (!trayEl || !gridEl) return;
+
+        const qRaw = (document.getElementById('wh-search-input')?.value || '').trim();
+        const q = removeVietnameseTones(qRaw).toLowerCase();
+        const clearBtn = document.getElementById('btn-wh-clear-search');
+        if (clearBtn) clearBtn.classList.toggle('hidden', !qRaw);
+
+        const includeWashing = Boolean(document.getElementById('wh-chk-include-washing')?.checked);
+
+        // Orders currently on valid shelves
+        const validShelfIds = new Set(shelves.map(s => s.id));
+        const placedOrders = orders.filter(o => o.status !== 'delivered' && o.shelfLocation && validShelfIds.has(o.shelfLocation.shelfId));
+        const waitingOrders = orders.filter(o => {
+          if (o.status === 'delivered') return false;
+          if (o.shelfLocation && validShelfIds.has(o.shelfLocation.shelfId)) return false;
+          return includeWashing ? (o.status === 'ready' || o.status === 'washing') : o.status === 'ready';
+        });
+
+        // KPI counts
+        const kpiSh = document.getElementById('wh-kpi-shelves');
+        const kpiWait = document.getElementById('wh-kpi-waiting');
+        const kpiPl = document.getElementById('wh-kpi-placed');
+        if (kpiSh) kpiSh.textContent = `${shelves.length} kệ`;
+        if (kpiWait) kpiWait.textContent = `${orders.filter(o => o.status === 'ready' && !(o.shelfLocation && validShelfIds.has(o.shelfLocation.shelfId))).length} chờ xếp`;
+        if (kpiPl) kpiPl.textContent = `${placedOrders.length} trên kệ`;
+
+        // Selected helper bar
+        const selBar = document.getElementById('wh-selected-bar');
+        const selBarText = document.getElementById('wh-selected-bar-text');
+        const selOrder = whSelectedOrderId ? orders.find(o => o.id === whSelectedOrderId) : null;
+        if (selBar && selBarText) {
+          if (selOrder) {
+            selBar.classList.remove('hidden');
+            selBarText.textContent = `Đang chọn đơn ${selOrder.id} (${selOrder.customerName}) — chạm vào Tầng bất kỳ trên kệ để xếp vào!`;
+          } else {
+            selBar.classList.add('hidden');
+          }
+        }
+
+        // Helper: check if order matches search query
+        const matchesOrder = (o) => {
+          if (!q) return false;
+          const hay = removeVietnameseTones(`${o.id} ${o.customerName} ${o.customerPhone} ${getOrderShelfLabel(o)}`).toLowerCase();
+          return hay.includes(q);
+        };
+
+        // Render Waiting Tray
+        if (!waitingOrders.length) {
+          trayEl.innerHTML = `<div class="w-full py-4 text-center text-xs text-slate-400 font-medium">Không có đơn nào chờ xếp kệ. Khi chuyển đơn sang <strong>"Giặt xong"</strong>, đơn sẽ tự hiện ở đây để bạn kéo thả vào kệ.</div>`;
+        } else {
+          trayEl.innerHTML = waitingOrders.map(o => {
+            const isSel = whSelectedOrderId === o.id;
+            const isFound = whHighlightedOrderId === o.id || matchesOrder(o);
+            const isWashing = o.status === 'washing';
+            return `
+              <div draggable="true" data-wh-order-id="${o.id}" data-wh-chip-id="${o.id}"
+                class="wh-order-chip flex items-center gap-2 px-3 py-2 rounded-xl border-2 ${isFound ? 'wh-chip-found' : (isWashing ? 'bg-amber-50 border-amber-200' : 'bg-sky-50 border-sky-200 hover:border-sky-400')} ${isSel ? 'wh-selected-chip' : ''} shadow-2xs">
+                ${(Array.isArray(o.afterPhotos) && o.afterPhotos.length)
+                  ? `<img src="${escapeHtml(o.afterPhotos[0])}" data-wh-zoom="${escapeHtml(o.afterPhotos[0])}" alt="Ảnh sau giặt" class="w-8 h-8 rounded-lg object-cover border border-sky-300 cursor-pointer shrink-0" title="Xem ảnh sau giặt" />`
+                  : `<div class="w-7 h-7 rounded-lg ${isWashing ? 'bg-amber-500' : 'bg-sky-600'} text-white flex items-center justify-center shrink-0"><i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i></div>`}
+                <div class="min-w-0 leading-tight">
+                  <p class="text-xs font-extrabold text-slate-900 truncate max-w-[140px]">${escapeHtml(o.customerName)}</p>
+                  <p class="text-[10px] font-mono text-slate-500">${escapeHtml(o.id)} • ${o.totalQty} món</p>
+                </div>
+                <button type="button" data-wh-add-after-photo="${o.id}" title="Thêm ảnh sau khi giặt xong" class="p-1.5 rounded-lg bg-white hover:bg-sky-100 border border-sky-200 text-sky-700 shrink-0">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Render Visual Shelves Grid
+        gridEl.innerHTML = shelves.map(sh => {
+          const theme = WH_COLOR_THEMES[sh.color] || WH_COLOR_THEMES.sky;
+          const numLevels = Math.max(1, Math.min(8, Number(sh.levels) || 4));
+          const shOrders = placedOrders.filter(o => o.shelfLocation && o.shelfLocation.shelfId === sh.id);
+          const shelfNameMatches = q && removeVietnameseTones(`${sh.name} ${sh.note || ''}`).toLowerCase().includes(q);
+
+          let tiersHtml = '';
+          for (let lv = numLevels; lv >= 1; lv--) {
+            const tierOrders = shOrders.filter(o => (Number(o.shelfLocation.level) || 1) === lv);
+            const tierHasMatch = tierOrders.some(o => whHighlightedOrderId === o.id || matchesOrder(o));
+            const chipsHtml = tierOrders.length
+              ? `<div class="flex flex-wrap gap-1.5 mt-1.5">${tierOrders.map(o => {
+                  const isSel = whSelectedOrderId === o.id;
+                  const isFound = whHighlightedOrderId === o.id || matchesOrder(o);
+                  return `
+                    <div draggable="true" data-wh-order-id="${o.id}" data-wh-chip-id="${o.id}"
+                      class="wh-order-chip group flex items-center gap-1.5 pl-2 pr-1 py-1 rounded-lg border ${isFound ? 'wh-chip-found border-2' : 'bg-white border-slate-200 hover:border-indigo-400'} ${isSel ? 'wh-selected-chip' : ''} shadow-2xs max-w-full">
+                      ${(Array.isArray(o.afterPhotos) && o.afterPhotos.length)
+                        ? `<img src="${escapeHtml(o.afterPhotos[0])}" data-wh-zoom="${escapeHtml(o.afterPhotos[0])}" alt="Ảnh sau giặt" class="w-7 h-7 rounded-md object-cover border border-sky-300 cursor-pointer shrink-0" title="Xem ảnh sau giặt (${o.afterPhotos.length} ảnh)" />`
+                        : `<span class="text-xs shrink-0" title="Túi đồ giặt">🧺</span>`}
+                      <div class="min-w-0 leading-tight">
+                        <p class="text-[11px] font-extrabold text-slate-900 truncate max-w-[105px]">${escapeHtml(o.customerName)}</p>
+                        <p class="text-[9px] font-mono text-slate-500 truncate">${escapeHtml(o.id)} (${o.totalQty})</p>
+                      </div>
+                      <button type="button" data-wh-add-after-photo="${o.id}" title="Chụp/thêm ảnh sau giặt" class="p-0.5 rounded hover:bg-sky-100 text-sky-600 shrink-0">
+                        <i data-lucide="camera" class="w-3 h-3"></i>
+                      </button>
+                      ${canDeliver() ? `<button type="button" data-wh-inspect="${o.id}" title="Xem đơn" class="p-0.5 rounded hover:bg-indigo-100 text-indigo-600 shrink-0">
+                        <i data-lucide="external-link" class="w-3 h-3"></i>
+                      </button>` : ''}
+                      <button type="button" data-wh-remove="${o.id}" title="Gỡ khỏi kệ" class="p-0.5 rounded hover:bg-rose-100 text-slate-400 hover:text-rose-600 shrink-0">
+                        <i data-lucide="x" class="w-3 h-3"></i>
+                      </button>
+                    </div>
+                  `;
+                }).join('')}</div>`
+              : `<div class="text-[10px] text-slate-400 italic text-center py-2 select-none">${selOrder ? 'Chạm vào đây để xếp đơn vào tầng này' : 'Trống — kéo đơn thả vào đây'}</div>`;
+
+            tiersHtml += `
+              <div class="wh-tier-slot ${selOrder ? 'wh-pick-target' : ''} ${tierHasMatch ? 'wh-tier-found' : ''}"
+                style="border-bottom-color: ${theme.plank};"
+                data-wh-drop-shelf="${sh.id}" data-wh-drop-level="${lv}">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold ${theme.badge}">Tầng ${lv}</span>
+                  <span class="text-[10px] font-bold text-slate-400">${tierOrders.length} đơn</span>
+                </div>
+                ${chipsHtml}
+              </div>
+            `;
+          }
+
+          return `
+            <div class="flex flex-col">
+              <div class="wh-rack-unit ${shelfNameMatches ? 'ring-2 ring-amber-400' : ''}">
+                <!-- Rack Header -->
+                <div class="${theme.hdr} px-3.5 py-2.5 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <i data-lucide="archive" class="w-4 h-4 shrink-0 opacity-90"></i>
+                      <h4 class="font-extrabold text-sm truncate">${escapeHtml(sh.name)}</h4>
+                      <span class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">${shOrders.length} đơn</span>
+                    </div>
+                    <p class="text-[10px] opacity-85 truncate mt-0.5">${numLevels} tầng${sh.note ? ' • ' + escapeHtml(sh.note) : ''}</p>
+                  </div>
+                  ${isSuperAdmin() ? `<div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-wh-edit-shelf="${sh.id}" title="Sửa kệ" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white transition-all">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" data-wh-del-shelf="${sh.id}" title="Xóa kệ" class="p-1.5 rounded-lg bg-white/15 hover:bg-rose-500/80 text-white transition-all">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>` : ''}
+                </div>
+                <!-- Rack Tiers -->
+                <div class="wh-rack-body space-y-2">
+                  ${tiersHtml}
+                </div>
+              </div>
+              <!-- Rack Feet Illustration -->
+              <div class="wh-rack-legs">
+                <div class="wh-rack-leg"></div>
+                <div class="wh-rack-leg"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        lucide.createIcons();
+      }
+
       function renderAdminDatabaseTab() {
         const container = document.getElementById('db-table-container');
         if (!container) return;
 
         // Update KPIs
-        const totalPhotos = orders.reduce((s, o) => s + (Array.isArray(o.photos) ? o.photos.length : 0), 0);
+        const totalPhotos = orders.reduce((s, o) => s + (Array.isArray(o.photos) ? o.photos.length : 0) + (Array.isArray(o.afterPhotos) ? o.afterPhotos.length : 0), 0);
         const staffWages = wageLogs.filter(w => (w.staffEmail || '').toLowerCase() !== SUPER_ADMIN_EMAIL);
         const kOrd = document.getElementById('db-kpi-orders');
         const kPho = document.getElementById('db-kpi-photos');
@@ -5471,7 +6257,7 @@
 
         if (currentDbView === 'orders') {
           const list = orders.filter(o => {
-            if (stFilter === 'has_photo' && (!Array.isArray(o.photos) || o.photos.length === 0)) return false;
+            if (stFilter === 'has_photo' && (!Array.isArray(o.photos) || o.photos.length === 0) && (!Array.isArray(o.afterPhotos) || o.afterPhotos.length === 0)) return false;
             else if (stFilter !== 'all' && stFilter !== 'has_photo' && o.status !== stFilter) return false;
             if (!q) return true;
             return (o.id || '').toLowerCase().includes(q) ||
@@ -5488,7 +6274,9 @@
                     <th class="py-3 px-3 whitespace-nowrap">Mã Đơn</th>
                     <th class="py-3 px-3 whitespace-nowrap">Khách Hàng</th>
                     <th class="py-3 px-3 whitespace-nowrap">SĐT</th>
-                    <th class="py-3 px-3 whitespace-nowrap">Ảnh Đã Chụp</th>
+                    <th class="py-3 px-3 whitespace-nowrap">Ảnh Khi Nhận</th>
+                    <th class="py-3 px-3 whitespace-nowrap">Ảnh Sau Giặt</th>
+                    <th class="py-3 px-3 whitespace-nowrap">Vị Trí Kệ</th>
                     <th class="py-3 px-3 text-center whitespace-nowrap">Quần Áo</th>
                     <th class="py-3 px-3 text-center whitespace-nowrap">Mền</th>
                     <th class="py-3 px-3 text-center whitespace-nowrap">Ga Gối</th>
@@ -5505,15 +6293,22 @@
                 <tbody class="divide-y divide-slate-100">
                   ${list.length ? list.map(o => {
                     const photos = Array.isArray(o.photos) ? o.photos : [];
+                    const afterPhotos = Array.isArray(o.afterPhotos) ? o.afterPhotos : [];
                     const photoHtml = photos.length
-                      ? `<div class="flex items-center gap-1">${photos.slice(0, 3).map(src => `<img src="${escapeHtml(src)}" data-db-zoom-photo="${escapeHtml(src)}" alt="Ảnh đơn" class="w-10 h-10 object-cover rounded-lg border border-slate-200 cursor-pointer hover:scale-105 transition-transform" />`).join('')}${photos.length > 3 ? `<span class="text-[10px] font-bold text-sky-700">+${photos.length - 3}</span>` : ''}</div>`
+                      ? `<div class="flex items-center gap-1">${photos.slice(0, 3).map(src => `<img src="${escapeHtml(src)}" data-db-zoom-photo="${escapeHtml(src)}" alt="Ảnh nhận" class="w-10 h-10 object-cover rounded-lg border border-slate-200 cursor-pointer hover:scale-105 transition-transform" />`).join('')}${photos.length > 3 ? `<span class="text-[10px] font-bold text-sky-700">+${photos.length - 3}</span>` : ''}</div>`
                       : '<span class="text-slate-400 text-[11px]">Không ảnh</span>';
+                    const afterPhotoHtml = `<div class="flex items-center gap-1">${afterPhotos.slice(0, 3).map(src => `<img src="${escapeHtml(src)}" data-db-zoom-photo="${escapeHtml(src)}" alt="Ảnh sau giặt" class="w-10 h-10 object-cover rounded-lg border-2 border-sky-300 cursor-pointer hover:scale-105 transition-transform" />`).join('')}${afterPhotos.length > 3 ? `<span class="text-[10px] font-bold text-sky-700">+${afterPhotos.length - 3}</span>` : ''}<button type="button" data-db-add-after-photo="${o.id}" title="Thêm ảnh sau khi giặt xong" class="w-8 h-8 rounded-lg border border-dashed border-sky-400 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-extrabold flex items-center justify-center shrink-0">+</button></div>`;
+                    const shelfBadgeDb = getOrderShelfLabel(o)
+                      ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 whitespace-nowrap">📍 ${escapeHtml(getOrderShelfLabel(o))}</span>`
+                      : '<span class="text-slate-400 text-[11px]">—</span>';
                     return `
                     <tr class="hover:bg-slate-50/80">
                       <td class="py-2.5 px-3 font-mono font-bold text-sky-700 whitespace-nowrap">${escapeHtml(o.id)}</td>
                       <td class="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(o.customerName)}</td>
                       <td class="py-2.5 px-3 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(o.customerPhone)}</td>
                       <td class="py-2.5 px-3 whitespace-nowrap">${photoHtml}</td>
+                      <td class="py-2.5 px-3 whitespace-nowrap">${afterPhotoHtml}</td>
+                      <td class="py-2.5 px-3 whitespace-nowrap">${shelfBadgeDb}</td>
                       <td class="py-2.5 px-3 text-center">${(o.items && o.items['Quần áo']) || 0}</td>
                       <td class="py-2.5 px-3 text-center">${(o.items && o.items['Mền']) || 0}</td>
                       <td class="py-2.5 px-3 text-center">${(o.items && o.items['Ga gối']) || 0}</td>
@@ -5526,7 +6321,7 @@
                       <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${escapeHtml((o.createdBy || SUPER_ADMIN_EMAIL).split('@')[0])}</td>
                       <td class="py-2.5 px-3 text-slate-600 max-w-xs truncate">${escapeHtml(o.note || '')}</td>
                     </tr>`;
-                  }).join('') : '<tr><td colspan="15" class="py-10 text-center text-slate-400">Chưa có đơn hàng phù hợp.</td></tr>'}
+                  }).join('') : '<tr><td colspan="17" class="py-10 text-center text-slate-400">Chưa có đơn hàng phù hợp.</td></tr>'}
                 </tbody>
               </table>
             </div>`;
@@ -5629,11 +6424,13 @@
           'Ga Gối': (o.items && o.items['Ga gối']) || 0,
           'Mùng': (o.items && o.items['Mùng']) || 0,
           'Tổng SL': o.totalQty || 0,
-          'Số Ảnh Chụp': Array.isArray(o.photos) ? o.photos.length : 0,
+          'Số Ảnh Nhận': Array.isArray(o.photos) ? o.photos.length : 0,
+          'Số Ảnh Sau Giặt': Array.isArray(o.afterPhotos) ? o.afterPhotos.length : 0,
           'Ngày Nhận': formatDateTimeVN(o.receivedAt),
           'Ngày Hẹn Trả': formatDateVN(o.dueDate),
           'NV Tiếp Nhận': o.createdBy || SUPER_ADMIN_EMAIL,
           'Trạng Thái': getOrderStatusLabelVN(o.status),
+          'Vị Trí Kệ': getOrderShelfLabel(o) || '',
           'Số Tiền (VNĐ)': Number(o.amount) || 0,
           'Thanh Toán': o.paid ? 'Đã thanh toán' : 'Chưa thanh toán',
           'Ghi Chú': o.note || ''
@@ -5706,18 +6503,31 @@
           const imgFolder = zip.folder('hinh_anh');
           let photoCount = 0;
           orders.forEach(o => {
-            if (!Array.isArray(o.photos)) return;
-            o.photos.forEach((src, idx) => {
-              if (typeof src === 'string' && src.startsWith('data:image/')) {
-                const m = src.match(/^data:image\/([a-zA-Z0-9]+);base64,(.+)$/);
-                if (m) {
-                  const ext = m[1] === 'png' ? 'png' : 'jpg';
-                  const safeId = String(o.id || 'DON').replace(/[^a-zA-Z0-9_-]/g, '');
-                  imgFolder.file(`${safeId}_anh_${idx + 1}.${ext}`, m[2], { base64: true });
-                  photoCount++;
+            const safeId = String(o.id || 'DON').replace(/[^a-zA-Z0-9_-]/g, '');
+            if (Array.isArray(o.photos)) {
+              o.photos.forEach((src, idx) => {
+                if (typeof src === 'string' && src.startsWith('data:image/')) {
+                  const m = src.match(/^data:image\/([a-zA-Z0-9]+);base64,(.+)$/);
+                  if (m) {
+                    const ext = m[1] === 'png' ? 'png' : 'jpg';
+                    imgFolder.file(`${safeId}_nhan_${idx + 1}.${ext}`, m[2], { base64: true });
+                    photoCount++;
+                  }
                 }
-              }
-            });
+              });
+            }
+            if (Array.isArray(o.afterPhotos)) {
+              o.afterPhotos.forEach((src, idx) => {
+                if (typeof src === 'string' && src.startsWith('data:image/')) {
+                  const m = src.match(/^data:image\/([a-zA-Z0-9]+);base64,(.+)$/);
+                  if (m) {
+                    const ext = m[1] === 'png' ? 'png' : 'jpg';
+                    imgFolder.file(`${safeId}_saugiat_${idx + 1}.${ext}`, m[2], { base64: true });
+                    photoCount++;
+                  }
+                }
+              });
+            }
           });
 
           const blob = await zip.generateAsync({ type: 'blob' });
@@ -6218,8 +7028,11 @@
       // ============================================================
       // 14. QR SCANNER
       // ============================================================
-      function openScannerModal() {
-        if (!canDeliver()) { showToast('Tài khoản của bạn chỉ được cấp quyền Nhận đồ.', 'error'); return; }
+      let scannerLookupMode = 'deliver';
+
+      function openScannerModal(modeOrEvent) {
+        const mode = (typeof modeOrEvent === 'string') ? modeOrEvent : (canDeliver() ? 'deliver' : 'warehouse');
+        scannerLookupMode = mode;
         document.getElementById('modal-scanner').classList.remove('hidden');
         document.getElementById('inp-manual-code').value = '';
       }
@@ -6276,20 +7089,42 @@
       function handleScannedQRData(rawText) {
         let text = String(rawText || '').trim();
         try { text = decodeURIComponent(text); } catch (e) {}
-        const match = text.match(/GU-\d{6}-\d{3}/i);
-        const extractedId = match ? match[0].toUpperCase() : text.toUpperCase();
+        let extractedId = text;
+        const trackMatch = text.match(/#track=([^&\s]+)/i);
+        if (trackMatch && trackMatch[1]) {
+          extractedId = trackMatch[1].trim();
+        } else {
+          const guMatch = text.match(/GU-\d{6}-\d{3}/i);
+          if (guMatch) extractedId = guMatch[0];
+        }
+        const normKey = extractedId.toUpperCase();
+        const normDigits = extractedId.replace(/\s+/g, '');
+        if (!normKey) {
+          showToast('Vui lòng quét mã QR hoặc nhập mã đơn / SĐT cần tìm.', 'error');
+          return;
+        }
         const found = orders.find(o =>
-          o.id.toUpperCase() === extractedId ||
-          o.customerPhone.replace(/\s+/g, '') === extractedId.replace(/\s+/g, '')
+          String(o.id || '').toUpperCase() === normKey ||
+          (normDigits.length >= 4 && String(o.customerPhone || '').replace(/\s+/g, '') === normDigits)
         );
         if (found) {
           closeScannerModal();
+          const shelfLbl = getOrderShelfLabel(found);
+          if (scannerLookupMode === 'warehouse' || !canDeliver()) {
+            scannerLookupMode = 'deliver';
+            switchTab('warehouse');
+            switchWarehouseHubTab('shelves');
+            focusWarehouseOrderLookup(found);
+            return;
+          }
+          scannerLookupMode = 'deliver';
           selectedOrderId = found.id;
           deliverFilter = 'all';
           deliverSearchQuery = '';
           document.getElementById('deliver-search').value = '';
           switchTab('deliver');
-          showToast(`Đã tìm thấy đơn ${found.id} — ${found.customerName}`, 'success');
+          const locSuffix = shelfLbl ? ` • 📍 Vị trí: ${shelfLbl}` : ' • (Chưa xếp kệ)';
+          showToast(`Đơn ${found.id} — ${found.customerName}${locSuffix}`, 'success');
           setTimeout(() => { openMobileDeliverDetail(); }, 80);
         } else {
           showToast(`Không tìm thấy đơn nào khớp mã "${extractedId.slice(0, 24)}"`, 'error');
@@ -6587,7 +7422,7 @@
           safeSetStorage(STORAGE_KEY_SETTINGS, settings);
           maybeAutoSyncDrive();
           renderAdminWagesTab();
-          showToast('Đã lưu mức lương từng công việc & đồng bộ lên Google Sheet!', 'success');
+          showToast('Đã lưu mức lương từng công việc vào Kho Dữ Liệu!', 'success');
         });
         document.getElementById('admin-wage-staff-filter').addEventListener('change', renderAdminWagesTab);
         document.getElementById('admin-wage-range-filter').addEventListener('change', renderAdminWagesTab);
@@ -6599,7 +7434,7 @@
           const btn = e.target.closest('[data-del-wage]');
           if (!btn) return;
           const id = btn.dataset.delWage;
-          openConfirm('Xóa bản ghi lương?', 'Xóa bản ghi công việc này khỏi bảng lương và đồng bộ lại Google Sheet?', () => {
+          openConfirm('Xóa bản ghi lương?', 'Xóa bản ghi công việc này khỏi bảng lương trong Kho Dữ Liệu?', () => {
             wageLogs = wageLogs.filter(w => w.id !== id);
             safeSetStorage(STORAGE_KEY_WAGES, wageLogs);
             maybeAutoSyncDrive();
@@ -6995,11 +7830,22 @@
             if (!o) return;
             o.status = btn.dataset.setStatus;
             o.updatedAt = new Date().toISOString();
+            let releasedLabel = '';
+            if (o.status === 'delivered' && o.shelfLocation && o.shelfLocation.shelfId) {
+              releasedLabel = getOrderShelfLabel(o);
+              o.lastShelfLocation = { ...o.shelfLocation, releasedAt: new Date().toISOString() };
+              delete o.shelfLocation;
+            }
             safeSetStorage(STORAGE_KEY_ORDERS, orders);
             updateActiveBadges();
             renderDeliverTab();
+            if (currentAdminSubTab === 'warehouse') renderAdminWarehouseTab();
             maybeAutoSyncDrive();
-            if (o.status === 'ready') showToast('Đã chuyển sang "Giặt xong" — bấm Gửi SMS / Zalo để báo khách!', 'info');
+            if (o.status === 'ready') {
+              showToast(isSuperAdmin() ? 'Đã chuyển sang "Giặt xong" — có thể xếp vào kệ trong Quản lý kho!' : 'Đã chuyển sang "Giặt xong" — bấm Gửi SMS / Zalo để báo khách!', 'info');
+            } else if (releasedLabel) {
+              showToast(`Đã giao khách & tự động giải phóng vị trí ${releasedLabel}`, 'success');
+            }
           });
         });
 
@@ -7150,6 +7996,370 @@
         const btnOpenDvBanner = document.getElementById('btn-admin-open-data-viewer');
         if (btnOpenDvBanner) btnOpenDvBanner.addEventListener('click', () => switchAdminSubTab('database'));
 
+
+        // === WAREHOUSE HUB SWITCHER & AFTER-WASH PHOTOS (v8.2.0) ===
+        document.querySelectorAll('.wh-hub-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchWarehouseHubTab(btn.dataset.whHubTab));
+        });
+
+        let pendingAfterPhotoOrderId = null;
+        function triggerAddAfterWashPhoto(orderId, useCamera = true) {
+          if (!orderId) return;
+          pendingAfterPhotoOrderId = orderId;
+          const inp = document.getElementById(useCamera ? 'inp-after-photos-camera' : 'inp-after-photos-gallery');
+          if (inp) inp.click();
+        }
+        async function handleAfterWashPhotoFiles(files) {
+          if (!pendingAfterPhotoOrderId || !files || !files.length) return;
+          const order = orders.find(o => o.id === pendingAfterPhotoOrderId);
+          if (!order) return;
+          if (!Array.isArray(order.afterPhotos)) order.afterPhotos = [];
+          let added = 0;
+          for (const f of Array.from(files)) {
+            if (order.afterPhotos.length >= 6) {
+              showToast('Mỗi đơn lưu tối đa 6 ảnh sau giặt để tiết kiệm bộ nhớ.', 'info');
+              break;
+            }
+            try {
+              const dataUrl = await compressImageFile(f, 640, 0.72);
+              order.afterPhotos.push(dataUrl);
+              added++;
+            } catch (err) {}
+          }
+          if (added > 0) {
+            order.updatedAt = new Date().toISOString();
+            safeSetStorage(STORAGE_KEY_ORDERS, orders);
+            renderDeliverDetail();
+            renderAdminWarehouseTab();
+            renderAdminDatabaseTab();
+            maybeAutoSyncDrive();
+            showToast(`Đã thêm ${added} ảnh sau giặt cho đơn ${order.id} & cập nhật vào Kho Dữ Liệu!`, 'success');
+          }
+          pendingAfterPhotoOrderId = null;
+        }
+        const inpAfterCam = document.getElementById('inp-after-photos-camera');
+        const inpAfterGal = document.getElementById('inp-after-photos-gallery');
+        if (inpAfterCam) inpAfterCam.addEventListener('change', async e => { await handleAfterWashPhotoFiles(e.target.files); e.target.value = ''; });
+        if (inpAfterGal) inpAfterGal.addEventListener('change', async e => { await handleAfterWashPhotoFiles(e.target.files); e.target.value = ''; });
+
+        const btnDtSnapAfter = document.getElementById('btn-dt-snap-after-photo');
+        const btnDtPickAfter = document.getElementById('btn-dt-pick-after-photo');
+        if (btnDtSnapAfter) btnDtSnapAfter.addEventListener('click', () => triggerAddAfterWashPhoto(selectedOrderId, true));
+        if (btnDtPickAfter) btnDtPickAfter.addEventListener('click', () => triggerAddAfterWashPhoto(selectedOrderId, false));
+
+        const dtAfterList = document.getElementById('dt-after-photos-list');
+        if (dtAfterList) {
+          dtAfterList.addEventListener('click', e => {
+            const delBtn = e.target.closest('[data-del-after-photo]');
+            if (delBtn) {
+              const o = orders.find(x => x.id === selectedOrderId);
+              const idx = parseInt(delBtn.dataset.delAfterPhoto, 10);
+              if (o && Array.isArray(o.afterPhotos) && idx >= 0 && idx < o.afterPhotos.length) {
+                o.afterPhotos.splice(idx, 1);
+                o.updatedAt = new Date().toISOString();
+                safeSetStorage(STORAGE_KEY_ORDERS, orders);
+                renderDeliverDetail();
+                renderAdminWarehouseTab();
+                renderAdminDatabaseTab();
+                showToast('Đã xóa ảnh sau giặt.', 'info');
+              }
+              return;
+            }
+            const img = e.target.closest('[data-lightbox-src]');
+            if (img) openLightbox(img.dataset.lightboxSrc);
+          });
+        }
+
+        // Handle "+" add after-wash photo inside Kho Dữ Liệu table
+        const dbTbl = document.getElementById('db-table-container');
+        if (dbTbl) {
+          dbTbl.addEventListener('click', e => {
+            const addBtn = e.target.closest('[data-db-add-after-photo]');
+            if (addBtn) triggerAddAfterWashPhoto(addBtn.dataset.dbAddAfterPhoto, false);
+          });
+        }
+
+        // Auto-save shop settings on input & change (debounced 600ms) so edits never get lost even if user forgets to click Save
+        let shopAutoSaveTimer = null;
+        const shopFormEl = document.getElementById('settings-form');
+        if (shopFormEl) {
+          const triggerShopAutoSave = () => {
+            clearTimeout(shopAutoSaveTimer);
+            shopAutoSaveTimer = setTimeout(() => {
+              const sn = document.getElementById('set-shop-name')?.value.trim();
+              const sp = document.getElementById('set-shop-phone')?.value.trim();
+              if (!sn && !sp) return;
+              settings.shopName = sn || settings.shopName;
+              settings.shopPhone = sp || settings.shopPhone;
+              settings.shopAddress = document.getElementById('set-shop-address')?.value.trim() ?? settings.shopAddress;
+              settings.bankId = document.getElementById('set-bank-id')?.value || settings.bankId;
+              settings.bankAcc = document.getElementById('set-bank-acc')?.value.trim() ?? settings.bankAcc;
+              settings.bankOwner = (document.getElementById('set-bank-owner')?.value.trim() || '').toUpperCase();
+              settings.orderIdFormat = {
+                prefix: (document.getElementById('set-oid-prefix')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10),
+                datePart: document.getElementById('set-oid-date')?.value || 'YYMMDD',
+                separator: document.getElementById('set-oid-sep')?.value ?? '-',
+                seqDigits: Math.min(5, Math.max(2, parseInt(document.getElementById('set-oid-digits')?.value, 10) || 3)),
+                resetDaily: Boolean(document.getElementById('set-oid-reset-daily')?.checked)
+              };
+              const tplW = document.getElementById('set-tpl-width');
+              if (tplW) {
+                settings.labelTemplates = {
+                  widthMm: Math.min(120, Math.max(35, parseInt(tplW.value, 10) || 60)),
+                  heightMm: Math.min(100, Math.max(25, parseInt(document.getElementById('set-tpl-height')?.value, 10) || 40)),
+                  theme: document.getElementById('set-tpl-theme')?.value || 'classic',
+                  fontScale: parseFloat(document.getElementById('set-tpl-font-scale')?.value) || 1,
+                  showBorder: Boolean(document.getElementById('set-tpl-show-border')?.checked),
+                  shopTitle: document.getElementById('set-tpl-shop-title')?.value.trim() || 'LƯU SỔ TIỆM',
+                  custTitle: document.getElementById('set-tpl-cust-title')?.value.trim() || 'PHIẾU KHÁCH GIỮ',
+                  custFooter: document.getElementById('set-tpl-cust-footer')?.value.trim() || 'Quét QR xem tình trạng & tiền',
+                  showAddress: Boolean(document.getElementById('set-tpl-show-addr')?.checked),
+                  lunarAlways: Boolean(document.getElementById('set-tpl-lunar-always')?.checked)
+                };
+              }
+              settings.smsTemplate = document.getElementById('set-sms-template')?.value.trim() || settings.smsTemplate;
+              saveSettingsSafe(true);
+              applyShopBranding();
+            }, 600);
+          };
+          shopFormEl.addEventListener('input', triggerShopAutoSave);
+          shopFormEl.addEventListener('change', triggerShopAutoSave);
+        }
+
+        // === WAREHOUSE SHELF MANAGEMENT EVENTS (v8.1.0) ===
+        const btnOpenWhBanner = document.getElementById('btn-admin-open-warehouse-banner');
+        if (btnOpenWhBanner) btnOpenWhBanner.addEventListener('click', () => switchAdminSubTab('warehouse'));
+
+        const btnDtOpenWh = document.getElementById('btn-dt-open-warehouse');
+        if (btnDtOpenWh) {
+          btnDtOpenWh.addEventListener('click', () => {
+            const o = orders.find(x => x.id === selectedOrderId);
+            switchTab('warehouse');
+            switchWarehouseHubTab('shelves');
+            if (o) focusWarehouseOrderLookup(o);
+          });
+        }
+
+        const whSearchInp = document.getElementById('wh-search-input');
+        if (whSearchInp) {
+          whSearchInp.addEventListener('input', () => {
+            whHighlightedOrderId = null;
+            renderAdminWarehouseTab();
+          });
+        }
+        const btnWhClearSearch = document.getElementById('btn-wh-clear-search');
+        if (btnWhClearSearch) {
+          btnWhClearSearch.addEventListener('click', () => {
+            if (whSearchInp) whSearchInp.value = '';
+            whHighlightedOrderId = null;
+            const b = document.getElementById('wh-lookup-banner');
+            if (b) b.classList.add('hidden');
+            renderAdminWarehouseTab();
+          });
+        }
+
+        const btnWhScanQr = document.getElementById('btn-wh-scan-qr');
+        if (btnWhScanQr) btnWhScanQr.addEventListener('click', () => openScannerModal('warehouse'));
+
+        const btnWhLookupClose = document.getElementById('btn-wh-lookup-close');
+        if (btnWhLookupClose) {
+          btnWhLookupClose.addEventListener('click', () => {
+            const b = document.getElementById('wh-lookup-banner');
+            if (b) b.classList.add('hidden');
+            whHighlightedOrderId = null;
+            renderAdminWarehouseTab();
+          });
+        }
+        const btnWhLookupOpenOrder = document.getElementById('btn-wh-lookup-open-order');
+        if (btnWhLookupOpenOrder) {
+          btnWhLookupOpenOrder.addEventListener('click', () => {
+            const oid = btnWhLookupOpenOrder.dataset.orderId;
+            if (!oid) return;
+            selectedOrderId = oid;
+            deliverFilter = 'all';
+            deliverSearchQuery = '';
+            const ds = document.getElementById('deliver-search');
+            if (ds) ds.value = '';
+            switchTab('deliver');
+            setTimeout(() => { openMobileDeliverDetail(); }, 80);
+          });
+        }
+
+        const whChkWashing = document.getElementById('wh-chk-include-washing');
+        if (whChkWashing) whChkWashing.addEventListener('change', renderAdminWarehouseTab);
+
+        const btnWhCancelPick = document.getElementById('btn-wh-cancel-pick');
+        if (btnWhCancelPick) {
+          btnWhCancelPick.addEventListener('click', () => {
+            whSelectedOrderId = null;
+            renderAdminWarehouseTab();
+          });
+        }
+
+        // Toggle Add Shelf Form
+        const btnWhToggleAdd = document.getElementById('btn-wh-toggle-add-shelf');
+        const whShelfForm = document.getElementById('wh-shelf-form');
+        const btnWhCancelForm = document.getElementById('btn-wh-cancel-shelf-form');
+        if (btnWhToggleAdd && whShelfForm) {
+          btnWhToggleAdd.addEventListener('click', () => {
+            const isHidden = whShelfForm.classList.contains('hidden');
+            if (isHidden) {
+              const shelves = getWarehouseShelves();
+              const nextLetter = String.fromCharCode(65 + (shelves.length % 26));
+              document.getElementById('wh-edit-shelf-id').value = '';
+              document.getElementById('wh-inp-shelf-name').value = `Kệ ${nextLetter}`;
+              document.getElementById('wh-inp-shelf-levels').value = '4';
+              document.getElementById('wh-inp-shelf-color').value = ['sky','emerald','amber','violet','rose','slate'][shelves.length % 6];
+              document.getElementById('wh-inp-shelf-note').value = '';
+              document.getElementById('wh-shelf-form-title').textContent = 'Thêm kệ kho mới';
+              document.getElementById('wh-shelf-submit-label').textContent = 'Lưu kệ mới';
+              whShelfForm.classList.remove('hidden');
+              document.getElementById('wh-inp-shelf-name').focus();
+            } else {
+              whShelfForm.classList.add('hidden');
+            }
+          });
+        }
+        if (btnWhCancelForm && whShelfForm) {
+          btnWhCancelForm.addEventListener('click', () => whShelfForm.classList.add('hidden'));
+        }
+        if (whShelfForm) {
+          whShelfForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const editId = document.getElementById('wh-edit-shelf-id').value.trim();
+            const name = document.getElementById('wh-inp-shelf-name').value.trim();
+            const levels = Math.max(1, Math.min(8, parseInt(document.getElementById('wh-inp-shelf-levels').value, 10) || 4));
+            const color = document.getElementById('wh-inp-shelf-color').value || 'sky';
+            const note = document.getElementById('wh-inp-shelf-note').value.trim();
+            if (!name) return;
+            const shelves = getWarehouseShelves();
+            if (editId) {
+              const sh = shelves.find(s => s.id === editId);
+              if (sh) {
+                sh.name = name;
+                sh.levels = levels;
+                sh.color = color;
+                sh.note = note;
+                // Clamp any orders placed higher than new level count
+                orders.forEach(o => {
+                  if (o.shelfLocation && o.shelfLocation.shelfId === editId) {
+                    o.shelfLocation.shelfName = name;
+                    if (o.shelfLocation.level > levels) o.shelfLocation.level = levels;
+                  }
+                });
+                safeSetStorage(STORAGE_KEY_ORDERS, orders);
+                showToast(`Đã cập nhật ${name} (${levels} tầng)`, 'success');
+              }
+            } else {
+              shelves.push({ id: 'shelf_' + Date.now(), name, levels, color, note });
+              showToast(`Đã thêm ${name} (${levels} tầng) vào sơ đồ kho!`, 'success');
+            }
+            settings.warehouseShelves = shelves;
+            saveSettingsSafe(true);
+            whShelfForm.classList.add('hidden');
+            renderAdminWarehouseTab();
+            renderDeliverTab();
+          });
+        }
+
+        // Event delegation for Drag-and-Drop + Tap-to-place + Edit/Delete Shelf inside #admin-sub-warehouse
+        const whPanel = document.getElementById('admin-sub-warehouse');
+        if (whPanel) {
+          whPanel.addEventListener('dragstart', e => {
+            const chip = e.target.closest('[data-wh-order-id]');
+            if (!chip) return;
+            whDraggingOrderId = chip.dataset.whOrderId;
+            chip.classList.add('wh-dragging');
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', whDraggingOrderId);
+            }
+          });
+
+          whPanel.addEventListener('dragend', e => {
+            const chip = e.target.closest('[data-wh-order-id]');
+            if (chip) chip.classList.remove('wh-dragging');
+            whDraggingOrderId = null;
+            whPanel.querySelectorAll('.wh-drop-over').forEach(el => el.classList.remove('wh-drop-over'));
+          });
+
+          whPanel.addEventListener('dragover', e => {
+            const tier = e.target.closest('[data-wh-drop-shelf]');
+            const unZone = e.target.closest('#wh-unassigned-zone');
+            if (tier || unZone) {
+              e.preventDefault();
+              if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+              if (tier) tier.classList.add('wh-drop-over');
+              if (unZone) unZone.classList.add('bg-sky-50');
+            }
+          });
+
+          whPanel.addEventListener('dragleave', e => {
+            const tier = e.target.closest('[data-wh-drop-shelf]');
+            if (tier && !tier.contains(e.relatedTarget)) tier.classList.remove('wh-drop-over');
+            const unZone = e.target.closest('#wh-unassigned-zone');
+            if (unZone && !unZone.contains(e.relatedTarget)) unZone.classList.remove('bg-sky-50');
+          });
+
+          whPanel.addEventListener('drop', e => {
+            const tier = e.target.closest('[data-wh-drop-shelf]');
+            const unZone = e.target.closest('#wh-unassigned-zone');
+            if (!tier && !unZone) return;
+            e.preventDefault();
+            whPanel.querySelectorAll('.wh-drop-over').forEach(el => el.classList.remove('wh-drop-over'));
+            const uz = document.getElementById('wh-unassigned-zone');
+            if (uz) uz.classList.remove('bg-sky-50');
+            const oid = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || whDraggingOrderId;
+            if (!oid) return;
+            if (tier) {
+              assignOrderToShelf(oid, tier.dataset.whDropShelf, Number(tier.dataset.whDropLevel));
+            } else if (unZone) {
+              removeOrderFromShelf(oid);
+            }
+          });
+
+          whPanel.addEventListener('click', e => {
+            const btnEdit = e.target.closest('[data-wh-edit-shelf]');
+            if (btnEdit) { openShelfFormForEdit(btnEdit.dataset.whEditShelf); return; }
+
+            const btnDel = e.target.closest('[data-wh-del-shelf]');
+            if (btnDel) { deleteWarehouseShelf(btnDel.dataset.whDelShelf); return; }
+
+            const btnRem = e.target.closest('[data-wh-remove]');
+            if (btnRem) { e.stopPropagation(); removeOrderFromShelf(btnRem.dataset.whRemove); return; }
+
+            const zoomImg = e.target.closest('[data-wh-zoom]');
+            if (zoomImg) { e.stopPropagation(); openLightbox(zoomImg.dataset.whZoom); return; }
+
+            const btnAddAfter = e.target.closest('[data-wh-add-after-photo]');
+            if (btnAddAfter) { e.stopPropagation(); triggerAddAfterWashPhoto(btnAddAfter.dataset.whAddAfterPhoto, true); return; }
+
+            const btnInsp = e.target.closest('[data-wh-inspect]');
+            if (btnInsp) {
+              e.stopPropagation();
+              selectedOrderId = btnInsp.dataset.whInspect;
+              deliverFilter = 'all';
+              switchTab('deliver');
+              setTimeout(() => { openMobileDeliverDetail(); }, 80);
+              return;
+            }
+
+            const chip = e.target.closest('[data-wh-order-id]');
+            if (chip) {
+              const oid = chip.dataset.whOrderId;
+              whSelectedOrderId = (whSelectedOrderId === oid) ? null : oid;
+              renderAdminWarehouseTab();
+              return;
+            }
+
+            const tier = e.target.closest('[data-wh-drop-shelf]');
+            if (tier && whSelectedOrderId) {
+              assignOrderToShelf(whSelectedOrderId, tier.dataset.whDropShelf, Number(tier.dataset.whDropLevel));
+              return;
+            }
+          });
+        }
+
         // Shop settings form (always stamps _updatedAt, dual-saves backup & pushes immediately to Drive)
         document.getElementById('settings-form').addEventListener('submit', e => {
           e.preventDefault();
@@ -7252,15 +8462,24 @@
                 staffAccounts = data.staffAccounts;
                 safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
               }
+              if (Array.isArray(data.wageLogs)) {
+                wageLogs = data.wageLogs;
+                safeSetStorage(STORAGE_KEY_WAGES, wageLogs);
+              }
               if (data.settings) {
                 settings = {
                   ...DEFAULT_SETTINGS,
+                  ...settings,
                   ...data.settings,
                   adminEmail: SUPER_ADMIN_EMAIL,
-                  prices: { ...DEFAULT_SETTINGS.prices, ...(data.settings.prices || {}) },
-                  features: { ...DEFAULT_SETTINGS.features, ...(data.settings.features || {}) }
+                  orderIdFormat: { ...DEFAULT_SETTINGS.orderIdFormat, ...(settings.orderIdFormat || {}), ...(data.settings.orderIdFormat || {}) },
+                  labelTemplates: { ...DEFAULT_SETTINGS.labelTemplates, ...(settings.labelTemplates || {}), ...(data.settings.labelTemplates || {}) },
+                  prices: { ...DEFAULT_SETTINGS.prices, ...(settings.prices || {}), ...(data.settings.prices || {}) },
+                  wageRates: { ...DEFAULT_SETTINGS.wageRates, ...(settings.wageRates || {}), ...(data.settings.wageRates || {}) },
+                  features: { ...DEFAULT_SETTINGS.features, ...(settings.features || {}), ...(data.settings.features || {}), autoPrice: false },
+                  warehouseShelves: Array.isArray(data.settings.warehouseShelves) && data.settings.warehouseShelves.length ? data.settings.warehouseShelves : getWarehouseShelves()
                 };
-                safeSetStorage(STORAGE_KEY_SETTINGS, settings);
+                saveSettingsSafe(true);
               }
               safeSetStorage(STORAGE_KEY_ORDERS, orders);
               selectedOrderId = orders.length ? orders[0].id : null;
@@ -7307,6 +8526,7 @@
       // ============================================================
       function init() {
         applyShopBranding();
+        hydrateSettingsFromVaultIDB();
         document.getElementById('inp-due-date').value = getTodayISO(1);
         updateLiveClock();
         setInterval(updateLiveClock, 15000);

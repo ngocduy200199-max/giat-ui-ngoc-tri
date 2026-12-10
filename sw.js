@@ -1,5 +1,5 @@
-/* Service Worker - Tiệm giặt ủi Ngọc Trí v8.0.1 (iPhone, iPad & Windows PWA) */
-const CACHE_NAME = 'ngoctri-pwa-v8.0.1';
+/* Service Worker - Tiệm giặt ủi Ngọc Trí v8.2.1 (iPhone, iPad & Windows PWA) */
+const CACHE_NAME = 'ngoctri-pwa-v8.2.1';
 const CORE_ASSETS = [
   './',
   './index.html',
