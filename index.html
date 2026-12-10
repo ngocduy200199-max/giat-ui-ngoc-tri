@@ -48,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v8.3.0';
+      var BASE_VER = 'v8.4.0';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -2718,7 +2718,7 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
                     Cập nhật nhanh 1 chạm
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.3.0</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.4.0</span>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed">
                   Chọn file <strong>.ZIP</strong> hoặc <strong>.HTML</strong> mới <strong>1 lần duy nhất</strong>: cập nhật tức thì trên máy này, tự đẩy ngược lên GitHub để các máy khác tự nhận bản mới và giữ nguyên 100% thông tin, ảnh chụp &amp; cài đặt.
@@ -2727,7 +2727,7 @@
                 <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
                   <div class="flex justify-between gap-2">
                     <span class="text-slate-500">Phiên bản đang chạy:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.3.0)</strong>
+                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.4.0)</strong>
                   </div>
                   <div class="flex justify-between gap-2 items-center">
                     <span class="text-slate-500">Tự đẩy lên GitHub:</span>
@@ -3201,7 +3201,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v8.3.0';
+      const APP_VERSION = 'v8.4.0';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -3295,17 +3295,95 @@
         } catch (e) { return null; }
       }
 
+      // === FULL-DATA PERSISTENT VAULT (IndexedDB 100MB+ + Cookie + localStorage) — Fixes iOS 5MB quota & eviction ===
+      const VAULT_MIRROR_KEYS = new Set([
+        STORAGE_KEY_ORDERS,
+        STORAGE_KEY_SETTINGS,
+        STORAGE_KEY_ACCOUNTS,
+        STORAGE_KEY_WAGES,
+        STORAGE_KEY_DELETED_IDS
+      ]);
+
+      function openPersistentVaultDb() {
+        return new Promise((resolve, reject) => {
+          try {
+            const req = indexedDB.open('GiatUiPro_PersistentVault_DB', 1);
+            req.onupgradeneeded = ev => {
+              const db = ev.target.result;
+              if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'k' });
+            };
+            req.onsuccess = ev => resolve(ev.target.result);
+            req.onerror = ev => reject(ev.target.error);
+          } catch (e) { reject(e); }
+        });
+      }
+      async function putVaultKeyIDB(k, v) {
+        try {
+          const db = await openPersistentVaultDb();
+          await new Promise((res, rej) => {
+            const tx = db.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put({ k, v, savedAt: Date.now() });
+            tx.oncomplete = () => res();
+            tx.onerror = () => rej(tx.error);
+          });
+          return true;
+        } catch (e) { return false; }
+      }
+      async function getVaultKeyIDB(k) {
+        try {
+          const db = await openPersistentVaultDb();
+          return await new Promise(res => {
+            const tx = db.transaction('kv', 'readonly');
+            const req = tx.objectStore('kv').get(k);
+            req.onsuccess = () => res(req.result ? req.result.v : null);
+            req.onerror = () => res(null);
+          });
+        } catch (e) { return null; }
+      }
+      async function saveSettingsToVaultIDB(st) { return putVaultKeyIDB('shop_settings', st); }
+      async function loadSettingsFromVaultIDB() { return getVaultKeyIDB('shop_settings'); }
+
+      async function flushAllDataToVaultIDB() {
+        await Promise.all([
+          putVaultKeyIDB('shop_settings', settings),
+          putVaultKeyIDB(STORAGE_KEY_SETTINGS, settings),
+          putVaultKeyIDB(STORAGE_KEY_ORDERS, orders),
+          putVaultKeyIDB(STORAGE_KEY_ACCOUNTS, staffAccounts),
+          putVaultKeyIDB(STORAGE_KEY_WAGES, wageLogs),
+          putVaultKeyIDB(STORAGE_KEY_DELETED_IDS, deletedOrderIds)
+        ]);
+      }
+
       function safeSetStorage(key, val) {
+        // Always write to IndexedDB Vault first for core app stores (immune to iOS 5MB localStorage photo quota!)
+        if (VAULT_MIRROR_KEYS.has(key)) {
+          putVaultKeyIDB(key, val);
+          if (key === STORAGE_KEY_SETTINGS) putVaultKeyIDB('shop_settings', val);
+        }
         try {
           localStorage.setItem(key, JSON.stringify(val));
           return true;
         } catch (e) {
-          showToast('Bộ nhớ trình duyệt gần đầy — hãy xuất gói .ZIP sao lưu trong Kho Dữ Liệu và xóa bớt đơn cũ.', 'error');
+          // If orders with heavy photos hit iOS 5MB localStorage limit, store lightweight copy in localStorage
+          // while FULL orders + all photos remain safely stored in IndexedDB Vault!
+          if (key === STORAGE_KEY_ORDERS && Array.isArray(val)) {
+            try {
+              const slimOrders = val.map(o => {
+                const c = { ...o };
+                delete c.photos;
+                delete c.afterPhotos;
+                return c;
+              });
+              localStorage.setItem(key, JSON.stringify(slimOrders));
+              return true;
+            } catch (e2) {}
+          }
+          if (VAULT_MIRROR_KEYS.has(key)) return true;
+          showToast('Bộ nhớ nhanh đầy — dữ liệu vẫn đang được lưu an toàn trong IndexedDB. Hãy xuất gói .ZIP sao lưu định kỳ.', 'info');
           return false;
         }
       }
 
-      // === TRIPLE-LOCK PERSISTENT SETTINGS VAULT (Cookie + IndexedDB + localStorage) ===
       const SHOP_COOKIE_NAME = 'giatui_shop_cfg_v1';
       function readShopSettingsCookie() {
         try {
@@ -3331,41 +3409,6 @@
             document.cookie = `${SHOP_COOKIE_NAME}=${val}; path=/; max-age=31536000; SameSite=Lax`;
           }
         } catch (e) {}
-      }
-      function openPersistentVaultDb() {
-        return new Promise((resolve, reject) => {
-          try {
-            const req = indexedDB.open('GiatUiPro_PersistentVault_DB', 1);
-            req.onupgradeneeded = ev => {
-              const db = ev.target.result;
-              if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'k' });
-            };
-            req.onsuccess = ev => resolve(ev.target.result);
-            req.onerror = ev => reject(ev.target.error);
-          } catch (e) { reject(e); }
-        });
-      }
-      async function saveSettingsToVaultIDB(st) {
-        try {
-          const db = await openPersistentVaultDb();
-          await new Promise((res, rej) => {
-            const tx = db.transaction('kv', 'readwrite');
-            tx.objectStore('kv').put({ k: 'shop_settings', v: st, savedAt: Date.now() });
-            tx.oncomplete = () => res();
-            tx.onerror = () => rej(tx.error);
-          });
-        } catch (e) {}
-      }
-      async function loadSettingsFromVaultIDB() {
-        try {
-          const db = await openPersistentVaultDb();
-          return await new Promise(res => {
-            const tx = db.transaction('kv', 'readonly');
-            const req = tx.objectStore('kv').get('shop_settings');
-            req.onsuccess = () => res(req.result ? req.result.v : null);
-            req.onerror = () => res(null);
-          });
-        } catch (e) { return null; }
       }
 
       function safeRemoveStorage(key) {
@@ -3442,35 +3485,108 @@
       }
       // Async restore from IndexedDB Vault if browser cleared localStorage during update
       async function hydrateSettingsFromVaultIDB() {
-        const idbSt = await loadSettingsFromVaultIDB();
-        if (!idbSt || typeof idbSt !== 'object') return;
-        const localTs = Date.parse(settings._updatedAt || 0) || 0;
-        const idbTs = Date.parse(idbSt._updatedAt || 0) || 0;
-        const shouldRestore = (!isCustomizedShopSettings(settings) && isCustomizedShopSettings(idbSt)) || (idbTs > localTs);
-        if (shouldRestore) {
-          settings = {
-            ...DEFAULT_SETTINGS,
-            ...settings,
-            ...idbSt,
-            adminEmail: SUPER_ADMIN_EMAIL,
-            googleClientId: (idbSt.googleClientId || settings.googleClientId || '').trim() || DEFAULT_GOOGLE_CLIENT_ID,
-            orderIdFormat: { ...DEFAULT_SETTINGS.orderIdFormat, ...(settings.orderIdFormat || {}), ...(idbSt.orderIdFormat || {}) },
-            prices: { ...DEFAULT_SETTINGS.prices, ...(settings.prices || {}), ...(idbSt.prices || {}) },
-            wageRates: { ...DEFAULT_SETTINGS.wageRates, ...(settings.wageRates || {}), ...(idbSt.wageRates || {}) },
-            labelTemplates: { ...DEFAULT_SETTINGS.labelTemplates, ...(settings.labelTemplates || {}), ...(idbSt.labelTemplates || {}) },
-            features: { ...DEFAULT_SETTINGS.features, ...(settings.features || {}), ...(idbSt.features || {}), autoPrice: false },
-            warehouseShelves: Array.isArray(idbSt.warehouseShelves) && idbSt.warehouseShelves.length ? idbSt.warehouseShelves : getWarehouseShelves()
-          };
-          safeSetStorage(STORAGE_KEY_SETTINGS, settings);
-          safeSetStorage(STORAGE_KEY_SETTINGS_BACKUP, settings);
-          writeShopSettingsCookie(settings);
+        // Ask iOS/iPadOS to protect PWA storage from eviction
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+
+        let anyRestored = false;
+        const [idbSt1, idbSt2, idbOrders, idbAccounts, idbWages, idbDel] = await Promise.all([
+          getVaultKeyIDB('shop_settings'),
+          getVaultKeyIDB(STORAGE_KEY_SETTINGS),
+          getVaultKeyIDB(STORAGE_KEY_ORDERS),
+          getVaultKeyIDB(STORAGE_KEY_ACCOUNTS),
+          getVaultKeyIDB(STORAGE_KEY_WAGES),
+          getVaultKeyIDB(STORAGE_KEY_DELETED_IDS)
+        ]);
+
+        // 1. Restore/merge Settings
+        const idbSt = pickBestStoredSettings([idbSt1, idbSt2]);
+        if (idbSt && Object.keys(idbSt).length) {
+          const localTs = Date.parse(settings._updatedAt || 0) || 0;
+          const idbTs = Date.parse(idbSt._updatedAt || 0) || 0;
+          const shouldRestore = (!isCustomizedShopSettings(settings) && isCustomizedShopSettings(idbSt)) || (idbTs > localTs);
+          if (shouldRestore) {
+            settings = {
+              ...DEFAULT_SETTINGS,
+              ...settings,
+              ...idbSt,
+              adminEmail: SUPER_ADMIN_EMAIL,
+              googleClientId: (idbSt.googleClientId || settings.googleClientId || '').trim() || DEFAULT_GOOGLE_CLIENT_ID,
+              orderIdFormat: { ...DEFAULT_SETTINGS.orderIdFormat, ...(settings.orderIdFormat || {}), ...(idbSt.orderIdFormat || {}) },
+              prices: { ...DEFAULT_SETTINGS.prices, ...(settings.prices || {}), ...(idbSt.prices || {}) },
+              wageRates: { ...DEFAULT_SETTINGS.wageRates, ...(settings.wageRates || {}), ...(idbSt.wageRates || {}) },
+              labelTemplates: { ...DEFAULT_SETTINGS.labelTemplates, ...(settings.labelTemplates || {}), ...(idbSt.labelTemplates || {}) },
+              features: { ...DEFAULT_SETTINGS.features, ...(settings.features || {}), ...(idbSt.features || {}), autoPrice: false },
+              warehouseShelves: Array.isArray(idbSt.warehouseShelves) && idbSt.warehouseShelves.length ? idbSt.warehouseShelves : getWarehouseShelves()
+            };
+            safeSetStorage(STORAGE_KEY_SETTINGS, settings);
+            safeSetStorage(STORAGE_KEY_SETTINGS_BACKUP, settings);
+            writeShopSettingsCookie(settings);
+            anyRestored = true;
+          } else if (isCustomizedShopSettings(settings) && localTs >= idbTs) {
+            putVaultKeyIDB('shop_settings', settings);
+            putVaultKeyIDB(STORAGE_KEY_SETTINGS, settings);
+          }
+        } else if (isCustomizedShopSettings(settings)) {
+          putVaultKeyIDB('shop_settings', settings);
+          putVaultKeyIDB(STORAGE_KEY_SETTINGS, settings);
+        }
+
+        // 2. Restore/merge Orders (including full photos when localStorage hit 5MB limit!)
+        if (Array.isArray(idbOrders) && idbOrders.length) {
+          const prevCount = orders.length;
+          const prevPhotoCount = orders.reduce((s, o) => s + (Array.isArray(o.photos) ? o.photos.length : 0) + (Array.isArray(o.afterPhotos) ? o.afterPhotos.length : 0), 0);
+          orders = mergeOrdersList(orders, idbOrders, idbDel || {});
+          const newPhotoCount = orders.reduce((s, o) => s + (Array.isArray(o.photos) ? o.photos.length : 0) + (Array.isArray(o.afterPhotos) ? o.afterPhotos.length : 0), 0);
+          if (orders.length !== prevCount || newPhotoCount > prevPhotoCount) {
+            anyRestored = true;
+          }
+          putVaultKeyIDB(STORAGE_KEY_ORDERS, orders);
+        } else if (orders.length) {
+          putVaultKeyIDB(STORAGE_KEY_ORDERS, orders);
+        }
+
+        // 3. Restore/merge Staff Accounts
+        if (Array.isArray(idbAccounts) && idbAccounts.length) {
+          const accMap = new Map(staffAccounts.map(a => [a.email.toLowerCase(), a]));
+          let addedAcc = false;
+          idbAccounts.forEach(a => {
+            if (a && a.email && !accMap.has(a.email.toLowerCase())) {
+              accMap.set(a.email.toLowerCase(), { ...a, role: 'receive_only' });
+              addedAcc = true;
+            }
+          });
+          if (addedAcc) {
+            staffAccounts = Array.from(accMap.values());
+            safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
+            anyRestored = true;
+          }
+        } else if (staffAccounts.length) {
+          putVaultKeyIDB(STORAGE_KEY_ACCOUNTS, staffAccounts);
+        }
+
+        // 4. Restore/merge Wage Logs
+        if (Array.isArray(idbWages) && idbWages.length) {
+          const prevW = wageLogs.length;
+          wageLogs = mergeWageLogsList(wageLogs, idbWages);
+          if (wageLogs.length !== prevW) {
+            safeSetStorage(STORAGE_KEY_WAGES, wageLogs);
+            anyRestored = true;
+          }
+        } else if (wageLogs.length) {
+          putVaultKeyIDB(STORAGE_KEY_WAGES, wageLogs);
+        }
+
+        if (anyRestored) {
           applyShopBranding();
           applyFeatureFlags();
-          if (currentTab === 'settings') renderSettingsTab();
-          if (currentTab === 'deliver') renderDeliverTab();
-          if (currentTab === 'warehouse') renderAdminWarehouseTab();
-        } else if (isCustomizedShopSettings(settings) && localTs > idbTs) {
-          saveSettingsToVaultIDB(settings);
+          updateActiveBadges();
+          populateCustomerDatalist();
+          if (currentTab === 'receive') { renderRecentReceived(); updateLiveLabelPreview(); }
+          else if (currentTab === 'deliver') renderDeliverTab();
+          else if (currentTab === 'warehouse') switchWarehouseHubTab(currentWarehouseHubTab);
+          else if (currentTab === 'settings') renderSettingsTab();
+          const b = document.getElementById('iphone-empty-sync-banner');
+          if (b && (orders.length > 0 || isCustomizedShopSettings(settings))) b.classList.add('hidden');
         }
       }
 
@@ -4637,6 +4753,52 @@
         }
       }
 
+
+      let versionCheckInFlight = false;
+      async function checkRemoteVersionAndAutoUpdate(manual = false) {
+        if (versionCheckInFlight || !/^https?:$/i.test(window.location.protocol)) return false;
+        versionCheckInFlight = true;
+        try {
+          const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) return false;
+          const info = await res.json();
+          const remoteVer = info && info.version ? String(info.version).trim() : '';
+          if (!remoteVer) return false;
+          const cmp = (typeof window.__giatUiCompareVer === 'function')
+            ? window.__giatUiCompareVer(remoteVer, APP_VERSION)
+            : (remoteVer !== APP_VERSION ? 1 : 0);
+          if (cmp > 0) {
+            const guardKey = 'giatui_auto_upgraded_' + remoteVer;
+            if (!manual && sessionStorage.getItem(guardKey)) return false;
+            sessionStorage.setItem(guardKey, '1');
+            showToast(`Phát hiện bản mới ${remoteVer} — đang bảo toàn dữ liệu & tự động cập nhật...`, 'info');
+            saveSettingsSafe(false);
+            await flushAllDataToVaultIDB();
+            try {
+              if ('caches' in window) {
+                const keys = await caches.keys();
+                await Promise.all(keys.map(k => caches.delete(k)));
+              }
+              if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                for (const r of regs) {
+                  await r.update().catch(() => {});
+                  if (r.waiting) r.waiting.postMessage({ type: 'SKIP_WAITING' });
+                }
+              }
+            } catch (e) {}
+            const baseUrl = window.location.origin + window.location.pathname;
+            window.location.replace(`${baseUrl}?v=${encodeURIComponent(remoteVer)}&t=${Date.now()}${window.location.hash || ''}`);
+            return true;
+          }
+          return false;
+        } catch (e) {
+          return false;
+        } finally {
+          versionCheckInFlight = false;
+        }
+      }
+
       async function pullCloudShopSyncIfNewer(silent = true) {
         if (!/^https?:$/i.test(window.location.protocol)) return false;
         try {
@@ -4720,7 +4882,7 @@
           if (!htmlContent || htmlContent.length < 5000 || !/<\/html>/i.test(htmlContent)) {
             throw new Error('Không đọc được mã nguồn index.html hoàn chỉnh.');
           }
-          await pushBundleToGitHub({ 'index.html': htmlContent }, APP_VERSION);
+          await pushBundleToGitHub({ 'index.html': htmlContent, 'version.json': JSON.stringify({ version: APP_VERSION, build: Date.now() }, null, 2) }, APP_VERSION);
           showToast(`Đã đẩy ${APP_VERSION} lên GitHub! Cloudflare Pages sẽ tự cập nhật sau ~30 giây.`, 'success');
         } catch (err) {
           showToast('Lỗi đẩy lên GitHub: ' + err.message, 'error');
@@ -4828,7 +4990,7 @@
           const ghCfg = loadGitHubConfig();
           if (ghCfg.token && ghCfg.autoPush && navigator.onLine) {
             try {
-              await pushBundleToGitHub({ 'index.html': htmlContent, ...extraGitHubFiles }, detectedVer);
+              await pushBundleToGitHub({ 'index.html': htmlContent, 'version.json': JSON.stringify({ version: detectedVer, build: Date.now() }, null, 2), ...extraGitHubFiles }, detectedVer);
               showToast(`Đã cập nhật ${detectedVer} & đẩy ngược lên GitHub thành công!`, 'success');
             } catch (ghErr) {
               showToast(`Đã cập nhật máy này lên ${detectedVer} (GitHub lỗi: ${ghErr.message})`, 'info');
@@ -8772,20 +8934,19 @@
           });
         }
 
-        // Auto-pull cloud shop-sync.json on startup & whenever iPhone App returns from background
+        // Auto-check version.json + pull cloud shop-sync.json on startup & whenever iPhone/iPad App resumes
+        checkRemoteVersionAndAutoUpdate(false);
         pullCloudShopSyncIfNewer(true);
+        const onAppResume = () => {
+          if (swRegRef) swRegRef.update().catch(() => {});
+          checkRemoteVersionAndAutoUpdate(false);
+          pullCloudShopSyncIfNewer(true);
+        };
         document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') {
-            if (swRegRef) swRegRef.update().catch(() => {});
-            pullCloudShopSyncIfNewer(true);
-          }
+          if (document.visibilityState === 'visible') onAppResume();
         });
-        window.addEventListener('pageshow', (ev) => {
-          if (ev.persisted) {
-            if (swRegRef) swRegRef.update().catch(() => {});
-            pullCloudShopSyncIfNewer(true);
-          }
-        });
+        window.addEventListener('pageshow', (ev) => { if (ev.persisted) onAppResume(); });
+        window.addEventListener('focus', onAppResume);
 
         // PWA Install Prompt & Standalone detection
         let deferredInstallPrompt = null;
@@ -8894,6 +9055,7 @@
             showToast('Đang xóa bộ nhớ đệm cũ & tải bản mới nhất (giữ nguyên 100% dữ liệu)...', 'info');
             try {
               saveSettingsSafe(false);
+              await flushAllDataToVaultIDB();
               await pullCloudShopSyncIfNewer(true);
               if ('caches' in window) {
                 const keys = await caches.keys();

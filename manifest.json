@@ -2,8 +2,8 @@
   "id": "./",
   "name": "Tiệm giặt ủi Ngọc Trí — Quản Lý Giặt Ủi",
   "short_name": "Giặt Ủi Ngọc Trí",
-  "description": "Web & Ứng dụng quản lý tiệm giặt ủi Ngọc Trí trên iPhone, iPad và Windows — đồng bộ 2 chiều Google Drive/Sheets.",
-  "start_url": "./index.html",
+  "description": "Web & Ứng dụng quản lý tiệm giặt ủi Ngọc Trí trên iPhone, iPad và Windows — Quản lý kho kệ, Kho Dữ Liệu & ảnh.",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "display_override": [

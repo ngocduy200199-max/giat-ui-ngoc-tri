@@ -1,5 +1,5 @@
-/* Service Worker - Tiệm giặt ủi Ngọc Trí v8.2.1 (iPhone, iPad & Windows PWA) */
-const CACHE_NAME = 'ngoctri-pwa-v8.2.1';
+/* Service Worker - Tiệm giặt ủi Ngọc Trí v8.4.0 (iPhone, iPad & Windows PWA — Bulletproof Auto-Update) */
+const CACHE_NAME = 'ngoctri-pwa-v8.4.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -12,7 +12,13 @@ const CORE_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS).catch(() => {}))
+      .then((cache) => Promise.all(
+        CORE_ASSETS.map((url) =>
+          fetch(new Request(url, { cache: 'no-store' }))
+            .then((res) => (res && res.ok ? cache.put(url, res) : null))
+            .catch(() => null)
+        )
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -25,27 +31,34 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
 
-  // Never intercept Google Apps Script sync, Google OAuth, or VietQR live endpoints
+  // Never intercept live APIs, version check, or cloud sync JSON
   if (
-    url.hostname.includes('script.google.com') ||
-    url.hostname.includes('script.googleusercontent.com') ||
+    url.hostname.includes('api.github.com') ||
     url.hostname.includes('accounts.google.com') ||
     url.hostname.includes('googleapis.com') ||
-    url.hostname.includes('vietqr.io')
+    url.hostname.includes('vietqr.io') ||
+    url.pathname.endsWith('version.json') ||
+    url.pathname.endsWith('shop-sync.json')
   ) {
     return;
   }
 
-  // Network-first for HTML & same-origin files so all devices always get the newest version immediately
+  // Strict no-store network-first for HTML & same-origin files so iPhone/iPad Home Screen App ALWAYS gets newest version
   if (req.mode === 'navigate' || url.origin === self.location.origin) {
     event.respondWith(
-      fetch(req)
+      fetch(new Request(req.url, { cache: 'no-store' }))
         .then((res) => {
           if (res && res.status === 200) {
             const clone = res.clone();
@@ -53,12 +66,12 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
+        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html') || caches.match('./')))
     );
     return;
   }
 
-  // Stale-while-revalidate for CDN scripts/fonts so offline works smoothly
+  // Stale-while-revalidate for CDN scripts/fonts
   event.respondWith(
     caches.match(req).then((cached) => {
       const fetchPromise = fetch(req)
