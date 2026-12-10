@@ -48,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v8.5.0';
+      var BASE_VER = 'v8.5.1';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -769,6 +769,20 @@
               <i data-lucide="chevron-right" class="w-5 h-5 text-indigo-500 group-hover:translate-x-0.5 transition-transform shrink-0"></i>
             </button>
           </div>
+
+          <div class="pt-2 border-t border-slate-100 space-y-2">
+            <p class="text-[11px] font-bold text-slate-500 text-center">App iPhone mới cài? Đồng bộ dữ liệu ngay:</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-gate-pull-cloud" class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5">
+                <i data-lucide="cloud-download" class="w-3.5 h-3.5 text-sky-600"></i>
+                <span>Tải từ máy chủ</span>
+              </button>
+              <button type="button" id="btn-gate-paste-code" class="py-2 px-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-bold flex items-center justify-center gap-1.5">
+                <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-sky-600"></i>
+                <span>Dán Mã Chuyển</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- PAGE 1: TRANG ĐĂNG NHẬP NHÂN VIÊN RIÊNG -->
@@ -933,6 +947,10 @@
 
         <!-- Right Controls: Sync Now + QR Scan (Account Login/Logout moved to bottom bar) -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button type="button" id="btn-header-sync-now" title="Đồng bộ dữ liệu 2 chiều ngay (iPhone / iPad / PC)" class="px-2.5 py-2 rounded-xl border border-indigo-200 hover:border-indigo-400 bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all">
+            <i data-lucide="refresh-cw" id="header-sync-icon" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span id="header-sync-label" class="hidden sm:inline">Đồng bộ</span>
+          </button>
           <button type="button" id="btn-header-install-app" title="Cài đặt thành App trên iPhone, iPad hoặc Windows" class="px-2.5 py-2 rounded-xl border border-sky-200 hover:border-sky-400 bg-sky-50 hover:bg-sky-100 active:scale-95 text-sky-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all">
             <i data-lucide="smartphone" class="w-3.5 h-3.5 text-sky-600"></i>
             <span id="header-install-label" class="hidden sm:inline">Cài App</span>
@@ -2721,7 +2739,7 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
                     Cập nhật nhanh 1 chạm
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.5.0</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.5.1</span>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed">
                   Chọn file <strong>.ZIP</strong> hoặc <strong>.HTML</strong> mới <strong>1 lần duy nhất</strong>: cập nhật tức thì trên máy này, tự đẩy ngược lên GitHub để các máy khác tự nhận bản mới và giữ nguyên 100% thông tin, ảnh chụp &amp; cài đặt.
@@ -2730,7 +2748,7 @@
                 <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
                   <div class="flex justify-between gap-2">
                     <span class="text-slate-500">Phiên bản đang chạy:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.5.0)</strong>
+                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.5.1)</strong>
                   </div>
                   <div class="flex justify-between gap-2 items-center">
                     <span class="text-slate-500">Tự đẩy lên GitHub:</span>
@@ -3189,6 +3207,9 @@
     </div>
   </div>
 
+  <!-- Global offscreen file input (iOS Safari blocks .click() on display:none inputs inside hidden tabs) -->
+  <input id="inp-global-import-sync" type="file" accept=".zip,.json,application/zip,application/x-zip-compressed,application/json,*/*" style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;" />
+
   <!-- ==================== MODAL: XEM ẢNH PHÓNG TO ==================== -->
   <div id="modal-lightbox" class="hidden fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4">
     <button type="button" id="btn-close-lightbox" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center">
@@ -3204,7 +3225,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v8.5.0';
+      const APP_VERSION = 'v8.5.1';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -4366,23 +4387,32 @@
           .replace(/"/g, '&quot;');
       }
 
-      function copyToClipboard(text) {
+      async function copyToClipboard(text) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch (e) {}
         }
-        return Promise.resolve(fallbackCopy(text));
+        return fallbackCopy(text);
       }
 
       function fallbackCopy(text) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.focus();
-        ta.select();
-        try { document.execCommand('copy'); } catch (e) {}
-        document.body.removeChild(ta);
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;top:0;left:0;width:2em;height:2em;padding:0;border:none;outline:none;box-shadow:none;background:transparent;opacity:0.01;font-size:16px;';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try { ta.setSelectionRange(0, text.length); } catch (e) {}
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return Boolean(ok);
+        } catch (e) {
+          return false;
+        }
       }
 
       // ============================================================
@@ -4606,9 +4636,21 @@
           .sort((a, b) => new Date(b.receivedAt || 0) - new Date(a.receivedAt || 0));
       }
 
+      let _autoCloudPushTimer = null;
+      function scheduleAutoCloudSync(delayMs = 4500) {
+        try {
+          const cfg = loadGitHubConfig();
+          if (!cfg.token || !cfg.repo || !cfg.autoPush || !navigator.onLine) return;
+          clearTimeout(_autoCloudPushTimer);
+          _autoCloudPushTimer = setTimeout(() => {
+            pushShopSyncToGitHub(true).catch(() => {});
+          }, delayMs);
+        } catch (e) {}
+      }
       function maybeAutoSyncDrive() {
         saveEmergencyBackupSnapshot();
         broadcastLocalChange();
+        scheduleAutoCloudSync(4500);
       }
       function scheduleDebouncedSync() { maybeAutoSyncDrive(); }
       function getCloudApiUrl() { return ''; }
@@ -4782,7 +4824,8 @@
       // ============================================================
       function buildCompactTransferPayload(forCloud = false) {
         // Strip heavy base64 photos so transfer payload stays lightweight & fast.
-        // Cloud shop-sync.json keeps ALL orders & wageLogs; clipboard transfer code keeps latest 150/200 to fit iOS clipboard.
+        // Cloud shop-sync.json keeps ALL orders & wageLogs (NEVER contains GitHub Token!).
+        // Local clipboard transfer code (forCloud=false) includes ghConfig so pasting ONCE into iPhone App activates automatic 2-way sync!
         const orderSrc = forCloud ? orders : orders.slice(0, 150);
         const lightOrders = orderSrc.map(o => {
           const clone = { ...o };
@@ -4790,7 +4833,7 @@
           delete clone.afterPhotos;
           return clone;
         });
-        return {
+        const payload = {
           app: 'GiatUiPro',
           version: APP_VERSION,
           syncedAt: new Date().toISOString(),
@@ -4800,6 +4843,13 @@
           wageLogs: forCloud ? wageLogs : wageLogs.slice(0, 200),
           deletedOrderIds
         };
+        if (!forCloud) {
+          const gh = loadGitHubConfig();
+          if (gh && gh.token) {
+            payload.ghConfig = { repo: gh.repo, branch: gh.branch, token: gh.token, autoPush: gh.autoPush };
+          }
+        }
+        return payload;
       }
 
       function decodeBase64Utf8(b64) {
@@ -5011,33 +5061,52 @@
         }
       }
 
+      function setHeaderSyncSpinning(spinning) {
+        const ic = document.getElementById('header-sync-icon');
+        if (ic) ic.classList.toggle('animate-spin', Boolean(spinning));
+      }
+
+      async function fetchJsonSafely(url, timeoutMs = 10000) {
+        try {
+          const res = await fetchWithTimeout(url, { cache: 'no-store' }, timeoutMs);
+          if (!res.ok) return null;
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (ct.includes('text/html')) return null;
+          const d = await res.json();
+          return (d && d.app === 'GiatUiPro') ? d : null;
+        } catch (e) { return null; }
+      }
+
       let shopSyncPullInFlight = false;
       async function pullCloudShopSyncIfNewer(silent = true) {
         if (shopSyncPullInFlight || !/^https?:$/i.test(window.location.protocol)) return false;
         shopSyncPullInFlight = true;
+        setHeaderSyncSpinning(true);
         try {
           if (vaultHydrationPromise) { try { await vaultHydrationPromise; } catch (e) {} }
           let data = null;
-          // If manual pull & GitHub Token is configured, read directly from GitHub API to bypass 30-60s CDN cache
           const ghCfg = loadGitHubConfig();
-          if (!silent && ghCfg.token && ghCfg.repo) {
+          // 1. If GitHub Token is configured on this device, read directly from GitHub API (0s delay, works for private repos too!)
+          if (ghCfg.token && ghCfg.repo) {
             try { data = await fetchShopSyncFromGitHubAPI(ghCfg); } catch (e) {}
           }
+          // 2. Otherwise fetch BOTH Cloudflare Pages ./shop-sync.json AND GitHub Raw in parallel, picking whichever is newer!
           if (!data) {
-            const res = await fetch(`./shop-sync.json?t=${Date.now()}`, { cache: 'no-store' });
-            if (!res.ok) {
-              if (!silent) showToast('Chưa có dữ liệu trên máy chủ — hãy bấm "Đẩy lên máy chủ" từ máy Admin trước, hoặc dùng Mã Chuyển / gói .ZIP.', 'info');
-              return false;
+            const rawUrl = `https://raw.githubusercontent.com/${ghCfg.repo || DEFAULT_GH_CONFIG.repo}/${encodeURIComponent(ghCfg.branch || 'main')}/shop-sync.json?t=${Date.now()}`;
+            const [localHostData, rawGhData] = await Promise.all([
+              fetchJsonSafely(`./shop-sync.json?t=${Date.now()}`, 9000),
+              fetchJsonSafely(rawUrl, 9000)
+            ]);
+            if (localHostData && rawGhData) {
+              const t1 = Date.parse(localHostData.syncedAt || 0) || 0;
+              const t2 = Date.parse(rawGhData.syncedAt || 0) || 0;
+              data = t2 > t1 ? rawGhData : localHostData;
+            } else {
+              data = rawGhData || localHostData;
             }
-            const ct = (res.headers.get('content-type') || '').toLowerCase();
-            if (ct.includes('text/html')) {
-              if (!silent) showToast('Chưa có file shop-sync.json trên máy chủ — hãy bấm "Đẩy lên máy chủ" từ máy Admin trước.', 'info');
-              return false;
-            }
-            data = await res.json();
           }
           if (!data || data.app !== 'GiatUiPro') {
-            if (!silent) showToast('Dữ liệu đồng bộ trên máy chủ chưa hợp lệ.', 'info');
+            if (!silent) showToast('Chưa có dữ liệu trên máy chủ — hãy bấm "Đẩy lên máy chủ" từ máy Admin trước, hoặc dùng Mã Chuyển / gói .ZIP.', 'info');
             return false;
           }
           const applied = applyIncomingSyncPayload(data, silent);
@@ -5050,21 +5119,28 @@
           return false;
         } finally {
           shopSyncPullInFlight = false;
+          setHeaderSyncSpinning(false);
         }
       }
 
       function decodeAndApplyIphoneSyncCode(raw) {
-        const cleaned = String(raw || '').trim().replace(/^GIATUI-SYNC:/i, '').trim();
-        if (!cleaned) { showToast('Mã chuyển dữ liệu đang trống.', 'error'); return false; }
+        const rawStr = String(raw || '').trim();
+        if (!rawStr) { showToast('Mã chuyển dữ liệu đang trống.', 'error'); return false; }
+        // Extract GIATUI-SYNC:... even if pasted with surrounding chat text or iOS line breaks
+        const match = rawStr.match(/GIATUI-SYNC:([A-Za-z0-9+/=\s]+)/i);
+        const b64 = (match ? match[1] : rawStr).replace(/[^A-Za-z0-9+/=]/g, '');
+        if (!b64) { showToast('Mã chuyển dữ liệu đang trống.', 'error'); return false; }
         try {
-          const bin = atob(cleaned);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          const jsonStr = new TextDecoder().decode(bytes);
+          const jsonStr = decodeBase64Utf8(b64);
           const data = JSON.parse(jsonStr);
           if (!data || data.app !== 'GiatUiPro') throw new Error('Mã không hợp lệ');
+          if (data.ghConfig && data.ghConfig.token) {
+            saveGitHubConfig(data.ghConfig);
+          }
           applyIncomingSyncPayload(data, false);
-          showToast('Đã chuyển xong toàn bộ thông tin tiệm, kệ kho & đơn hàng sang App iPhone!', 'success');
+          flushAllDataToVaultIDB().catch(() => {});
+          const ghNote = (data.ghConfig && data.ghConfig.token) ? ' Đã kích hoạt tự đồng bộ 2 chiều!' : '';
+          showToast('Đã chuyển xong toàn bộ thông tin tiệm, kệ kho & đơn hàng sang App iPhone!' + ghNote, 'success');
           const box = document.getElementById('iphone-sync-paste-box');
           if (box) box.classList.add('hidden');
           const modal = document.getElementById('modal-install-app');
@@ -9272,10 +9348,25 @@
 
         const handleCopySyncCode = async () => {
           try {
-            const payload = buildCompactTransferPayload();
+            const payload = buildCompactTransferPayload(false);
             const code = 'GIATUI-SYNC:' + utf8ToBase64(JSON.stringify(payload));
-            await copyToClipboard(code);
-            showToast('Đã chép Mã Chuyển! Giờ hãy mở App ngoài màn hình chính iPhone → bấm "Dán vào App iPhone".', 'success');
+            const copied = await copyToClipboard(code);
+            if (copied) {
+              showToast('Đã chép Mã Chuyển! Giờ mở App iPhone → bấm "Dán vào App iPhone".', 'success');
+            } else {
+              // iOS Safari fallback: show code directly in selectable box so user can tap Copy!
+              const pasteBox = document.getElementById('iphone-sync-paste-box');
+              const pasteInp = document.getElementById('inp-iphone-sync-code');
+              if (installModal) installModal.classList.remove('hidden');
+              if (pasteBox) pasteBox.classList.remove('hidden');
+              if (pasteInp) {
+                pasteInp.value = code;
+                pasteInp.focus();
+                pasteInp.select();
+                try { pasteInp.setSelectionRange(0, code.length); } catch (e2) {}
+              }
+              showToast('iPhone chặn chép tự động — hãy bấm "Sao chép" trên đoạn mã đã bôi đen bên dưới!', 'info');
+            }
           } catch (e) {
             showToast('Không thể tạo mã chuyển: ' + e.message, 'error');
           }
@@ -9310,10 +9401,18 @@
             decodeAndApplyIphoneSyncCode(document.getElementById('inp-iphone-sync-code')?.value || '');
           });
         }
+        const inpGlobalImport = document.getElementById('inp-global-import-sync');
+        if (inpGlobalImport) {
+          inpGlobalImport.addEventListener('change', e => {
+            const f = e.target.files && e.target.files[0];
+            if (f) importAndMergeSyncPackage(f);
+            e.target.value = '';
+          });
+        }
         const btnBannerZip = document.getElementById('btn-banner-import-zip');
         if (btnBannerZip) {
           btnBannerZip.addEventListener('click', () => {
-            const inpZip = document.getElementById('inp-db-import-sync');
+            const inpZip = document.getElementById('inp-global-import-sync') || document.getElementById('inp-db-import-sync');
             if (inpZip) inpZip.click();
           });
         }
@@ -9323,6 +9422,27 @@
         if (btnCloudPush) btnCloudPush.addEventListener('click', () => pushShopSyncToGitHub(false));
         const btnCloudPull = document.getElementById('btn-cloud-pull-sync');
         if (btnCloudPull) btnCloudPull.addEventListener('click', () => pullCloudShopSyncIfNewer(false));
+
+        // 1-tap Header Sync button (2-way push+pull if Token exists, else instant pull from server)
+        const btnHeaderSync = document.getElementById('btn-header-sync-now');
+        if (btnHeaderSync) {
+          btnHeaderSync.addEventListener('click', async () => {
+            const cfg = loadGitHubConfig();
+            if (cfg.token && cfg.repo) {
+              setHeaderSyncSpinning(true);
+              await pushShopSyncToGitHub(false);
+              setHeaderSyncSpinning(false);
+            } else {
+              await pullCloudShopSyncIfNewer(false);
+            }
+          });
+        }
+
+        // Auth Gate iPhone sync buttons (available even before logging in)
+        const btnGatePull = document.getElementById('btn-gate-pull-cloud');
+        if (btnGatePull) btnGatePull.addEventListener('click', () => pullCloudShopSyncIfNewer(false));
+        const btnGatePaste = document.getElementById('btn-gate-paste-code');
+        if (btnGatePaste) btnGatePaste.addEventListener('click', handlePasteSyncCode);
 
         const btnForceRefresh = document.getElementById('btn-pwa-force-refresh');
         if (btnForceRefresh) {
