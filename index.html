@@ -48,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v8.5.1';
+      var BASE_VER = 'v8.5.3';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -242,6 +242,7 @@
       #auth-gate-screen,
       #customer-track-screen,
       #modal-print-labels,
+      #modal-extra-labels,
       #modal-admin-login,
       #modal-scanner,
       #toast-container,
@@ -1278,14 +1279,24 @@
             </form>
           </div>
 
-          <!-- Right: Đơn vừa nhận gần đây -->
+          <!-- Right: Khách đã nhận gần đây & In thêm tem -->
           <div class="md:col-span-5 space-y-4">
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
-              <div class="flex items-center justify-between mb-3">
-                <h3 class="font-bold text-slate-900 text-sm md:text-base">Đơn vừa nhận gần đây</h3>
-                <button type="button" id="btn-go-deliver-from-recent" class="text-xs font-bold text-sky-600 hover:text-sky-700 flex items-center gap-1">
-                  <span>Sang bảng Giao đồ</span>
+              <div class="flex items-center justify-between mb-2.5">
+                <div>
+                  <h3 class="font-bold text-slate-900 text-sm md:text-base">Khách đã nhận gần đây</h3>
+                  <p class="text-[11px] text-slate-500">Bấm <strong class="text-amber-700">+ In thêm tem</strong> nếu bổ sung đồ hoặc thất lạc tem cũ</p>
+                </div>
+                <button type="button" id="btn-go-deliver-from-recent" class="text-xs font-bold text-sky-600 hover:text-sky-700 flex items-center gap-1 shrink-0">
+                  <span>Giao đồ</span>
                   <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div class="relative mb-3">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input type="text" id="recent-received-search" placeholder="Tìm khách đã nhận (tên, SĐT, mã đơn)..." autocomplete="off" class="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 focus:ring-2 focus:ring-sky-100 outline-none text-xs font-medium text-slate-800 placeholder:text-slate-400 transition-all" />
+                <button type="button" id="btn-clear-recent-search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center" title="Xóa tìm kiếm">
+                  <i data-lucide="x" class="w-3 h-3"></i>
                 </button>
               </div>
               <div id="recent-received-list" class="space-y-2.5"></div>
@@ -1691,8 +1702,7 @@
         </div>
 
         <!-- Shared hidden file inputs for After-Wash Photos (Camera & Gallery) -->
-        <input id="inp-after-photos-camera" type="file" accept="image/*" capture="environment" multiple class="hidden" />
-        <input id="inp-after-photos-gallery" type="file" accept="image/*" multiple class="hidden" />
+        <!-- After-wash photo inputs moved to global offscreen container for iOS Warehouse/Database compatibility -->
 
           <!-- SUB-TAB: QUẢN LÝ KHO KỆ (KÉO THẢ + TÌM QR NỘI BỘ) -->
           <div id="admin-sub-warehouse" class="wh-hub-panel space-y-4">
@@ -2739,7 +2749,7 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
                     Cập nhật nhanh 1 chạm
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.5.1</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.5.3</span>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed">
                   Chọn file <strong>.ZIP</strong> hoặc <strong>.HTML</strong> mới <strong>1 lần duy nhất</strong>: cập nhật tức thì trên máy này, tự đẩy ngược lên GitHub để các máy khác tự nhận bản mới và giữ nguyên 100% thông tin, ảnh chụp &amp; cài đặt.
@@ -2748,7 +2758,7 @@
                 <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
                   <div class="flex justify-between gap-2">
                     <span class="text-slate-500">Phiên bản đang chạy:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.5.1)</strong>
+                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.5.3)</strong>
                   </div>
                   <div class="flex justify-between gap-2 items-center">
                     <span class="text-slate-500">Tự đẩy lên GitHub:</span>
@@ -3029,6 +3039,10 @@
           <i data-lucide="printer" class="w-4 h-4"></i>
           <span id="btn-trigger-print-text">In tất cả tem ngay</span>
         </button>
+        <button type="button" id="btn-modal-open-extra-labels" class="py-3 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-sm flex items-center justify-center gap-1.5">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>In thêm tem</span>
+        </button>
         <button type="button" id="btn-modal-preview-track" class="py-3 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center gap-1.5">
           <i data-lucide="qr-code" class="w-4 h-4"></i>
           <span>Xem trang quét QR</span>
@@ -3036,6 +3050,108 @@
         <button type="button" id="btn-modal-go-deliver" class="py-3 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-sm flex items-center justify-center gap-1.5">
           <i data-lucide="arrow-right-circle" class="w-4 h-4"></i>
           <span>Xem Giao đồ</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IN THÊM TEM (BỔ SUNG / THẤT LẠC) ==================== -->
+  <div id="modal-extra-labels" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="sm:hidden ios-sheet-handle"></div>
+      <div class="px-5 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-amber-50/50">
+        <div class="min-w-0">
+          <h3 class="font-bold text-slate-900 text-base sm:text-lg flex items-center gap-1.5">
+            <i data-lucide="plus-circle" class="w-5 h-5 text-amber-600 shrink-0"></i>
+            <span>In Thêm Tem (Bổ Sung / Thất Lạc)</span>
+          </h3>
+          <p id="extra-modal-subtitle" class="text-xs text-slate-600 mt-0.5 truncate"></p>
+        </div>
+        <button type="button" id="btn-close-extra-modal" class="w-9 h-9 rounded-full bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <!-- Chế độ in thêm -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Lý do in thêm tem</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-extra-mode="reprint" class="extra-mode-btn py-2.5 px-3 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-900 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>Thất lạc / In lại</span>
+            </button>
+            <button type="button" data-extra-mode="supplement" class="extra-mode-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+              <i data-lucide="package-plus" class="w-3.5 h-3.5"></i>
+              <span>Bổ sung thêm đồ</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Chọn loại đồ & số lượng tem dán đồ -->
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Loại đồ trên tem dán</label>
+            <div id="extra-item-type-pills" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
+            <div>
+              <div class="text-xs font-bold text-slate-800">Số lượng tem dán đồ</div>
+              <div class="text-[11px] text-slate-500">Chọn 0 nếu chỉ in lại phiếu lưu sổ / khách giữ</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-extra-qty-minus" class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-extrabold text-base flex items-center justify-center">−</button>
+              <input type="number" id="inp-extra-label-qty" min="0" max="30" value="1" class="w-14 h-9 text-center rounded-xl border border-slate-300 bg-white font-extrabold text-sm text-slate-900 outline-none focus:border-amber-500" />
+              <button type="button" id="btn-extra-qty-plus" class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-extrabold text-base flex items-center justify-center">+</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] text-slate-500 mr-1">Chọn nhanh:</span>
+            <button type="button" data-extra-quick-qty="1" class="extra-quick-qty px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-amber-400 text-xs font-bold text-slate-700">1 tem</button>
+            <button type="button" data-extra-quick-qty="2" class="extra-quick-qty px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-amber-400 text-xs font-bold text-slate-700">2 tem</button>
+            <button type="button" data-extra-quick-qty="3" class="extra-quick-qty px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-amber-400 text-xs font-bold text-slate-700">3 tem</button>
+            <button type="button" data-extra-quick-qty="5" class="extra-quick-qty px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-amber-400 text-xs font-bold text-slate-700">5 tem</button>
+          </div>
+
+          <label class="flex items-start gap-2 pt-2 border-t border-slate-200/70 cursor-pointer select-none">
+            <input type="checkbox" id="chk-extra-add-to-order" class="mt-0.5 w-4 h-4 rounded accent-amber-600" />
+            <span class="text-xs text-slate-700 leading-snug">
+              <strong class="text-slate-900">Cộng thêm số lượng này vào đơn gốc</strong>
+              <span id="extra-add-order-hint" class="block text-[11px] text-slate-500">Không tick khi chỉ in lại tem bị thất lạc/rách.</span>
+            </span>
+          </label>
+        </div>
+
+        <!-- Tùy chọn in lại 2 tem đầy đủ -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-white hover:border-amber-300 cursor-pointer select-none">
+            <input type="checkbox" id="chk-extra-shop-stub" class="w-4 h-4 rounded accent-amber-600" />
+            <span class="text-xs font-bold text-slate-800">Kèm tem LƯU SỔ TIỆM</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-white hover:border-sky-300 cursor-pointer select-none">
+            <input type="checkbox" id="chk-extra-cust-stub" class="w-4 h-4 rounded accent-sky-600" />
+            <span class="text-xs font-bold text-slate-800">Kèm PHIẾU KHÁCH GIỮ</span>
+          </label>
+        </div>
+
+        <!-- Xem trước tem sẽ in -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-700">Xem trước tem sẽ in</span>
+            <span id="extra-preview-count-badge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">1 tem</span>
+          </div>
+          <div id="extra-labels-preview-grid" class="p-3 rounded-2xl bg-slate-100/80 border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-3 justify-items-center max-h-[260px] overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 bg-white flex flex-wrap gap-2.5">
+        <button type="button" id="btn-execute-extra-print" class="flex-1 py-3 px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span id="btn-execute-extra-print-text">In thêm 1 tem ngay</span>
+        </button>
+        <button type="button" id="btn-extra-open-full-modal" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5">
+          <span>Xem đủ bộ tem</span>
         </button>
       </div>
     </div>
@@ -3209,6 +3325,8 @@
 
   <!-- Global offscreen file input (iOS Safari blocks .click() on display:none inputs inside hidden tabs) -->
   <input id="inp-global-import-sync" type="file" accept=".zip,.json,application/zip,application/x-zip-compressed,application/json,*/*" style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;" />
+  <input id="inp-after-photos-camera" type="file" accept="image/*" capture="environment" multiple style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;" />
+  <input id="inp-after-photos-gallery" type="file" accept="image/*" multiple style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;" />
 
   <!-- ==================== MODAL: XEM ẢNH PHÓNG TO ==================== -->
   <div id="modal-lightbox" class="hidden fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4">
@@ -3225,7 +3343,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v8.5.1';
+      const APP_VERSION = 'v8.5.3';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -3239,6 +3357,8 @@
       const STORAGE_KEY_WAGES = 'giatui_pro_wages_v5';
       const STORAGE_KEY_SESSION = 'giatui_pro_session_v3';
       const STORAGE_KEY_DELETED_IDS = 'giatui_pro_deleted_ids_v7';
+      const STORAGE_KEY_DELETED_WAGES = 'giatui_pro_deleted_wages_v8';
+      const STORAGE_KEY_DELETED_ACCOUNTS = 'giatui_pro_deleted_accounts_v8';
       const STORAGE_KEY_GH_CONFIG = 'giatui_pro_gh_config_v7';
       const ITEM_TYPES = ['Quần áo', 'Mền', 'Ga gối', 'Mùng'];
 
@@ -3328,6 +3448,8 @@
         STORAGE_KEY_ACCOUNTS,
         STORAGE_KEY_WAGES,
         STORAGE_KEY_DELETED_IDS,
+        STORAGE_KEY_DELETED_WAGES,
+        STORAGE_KEY_DELETED_ACCOUNTS,
         STORAGE_KEY_GH_CONFIG
       ]);
 
@@ -3415,6 +3537,12 @@
         }
         if (vaultHydrated || (deletedOrderIds && Object.keys(deletedOrderIds).length > 0)) {
           jobs.push(putVaultKeyIDB(STORAGE_KEY_DELETED_IDS, deletedOrderIds));
+        }
+        if (vaultHydrated || (deletedWageIds && Object.keys(deletedWageIds).length > 0)) {
+          jobs.push(putVaultKeyIDB(STORAGE_KEY_DELETED_WAGES, deletedWageIds));
+        }
+        if (vaultHydrated || (deletedAccountEmails && Object.keys(deletedAccountEmails).length > 0)) {
+          jobs.push(putVaultKeyIDB(STORAGE_KEY_DELETED_ACCOUNTS, deletedAccountEmails));
         }
         const ghSaved = safeGetStorage(STORAGE_KEY_GH_CONFIG);
         if (ghSaved && ghSaved.token) {
@@ -3559,13 +3687,15 @@
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 
         let anyRestored = false;
-        const [idbSt1, idbSt2, idbOrders, idbAccounts, idbWages, idbDel, idbGh] = await Promise.all([
+        const [idbSt1, idbSt2, idbOrders, idbAccounts, idbWages, idbDel, idbDelW, idbDelA, idbGh] = await Promise.all([
           getVaultKeyIDB('shop_settings'),
           getVaultKeyIDB(STORAGE_KEY_SETTINGS),
           getVaultKeyIDB(STORAGE_KEY_ORDERS),
           getVaultKeyIDB(STORAGE_KEY_ACCOUNTS),
           getVaultKeyIDB(STORAGE_KEY_WAGES),
           getVaultKeyIDB(STORAGE_KEY_DELETED_IDS),
+          getVaultKeyIDB(STORAGE_KEY_DELETED_WAGES),
+          getVaultKeyIDB(STORAGE_KEY_DELETED_ACCOUNTS),
           getVaultKeyIDB(STORAGE_KEY_GH_CONFIG)
         ]);
 
@@ -3579,6 +3709,16 @@
           putVaultKeyIDB(STORAGE_KEY_DELETED_IDS, deletedOrderIds);
         } else if (deletedOrderIds && Object.keys(deletedOrderIds).length) {
           putVaultKeyIDB(STORAGE_KEY_DELETED_IDS, deletedOrderIds);
+        }
+        if (idbDelW && typeof idbDelW === 'object' && Object.keys(idbDelW).length) {
+          deletedWageIds = pruneOldDeletedIds({ ...(deletedWageIds || {}), ...idbDelW });
+          safeSetStorage(STORAGE_KEY_DELETED_WAGES, deletedWageIds, { skipVault: true });
+          putVaultKeyIDB(STORAGE_KEY_DELETED_WAGES, deletedWageIds);
+        }
+        if (idbDelA && typeof idbDelA === 'object' && Object.keys(idbDelA).length) {
+          deletedAccountEmails = pruneOldDeletedIds({ ...(deletedAccountEmails || {}), ...idbDelA });
+          safeSetStorage(STORAGE_KEY_DELETED_ACCOUNTS, deletedAccountEmails, { skipVault: true });
+          putVaultKeyIDB(STORAGE_KEY_DELETED_ACCOUNTS, deletedAccountEmails);
         }
 
         // 0b. Restore GitHub Auto-Push config (including Token) if localStorage was cleared
@@ -3704,6 +3844,8 @@
       }
 
       let deletedOrderIds = safeGetStorage(STORAGE_KEY_DELETED_IDS) || {};
+      let deletedWageIds = safeGetStorage(STORAGE_KEY_DELETED_WAGES) || {};
+      let deletedAccountEmails = safeGetStorage(STORAGE_KEY_DELETED_ACCOUNTS) || {};
 
       let staffAccounts = safeGetStorage(STORAGE_KEY_ACCOUNTS);
       const hadStoredAccountsInLS = Array.isArray(staffAccounts);
@@ -4033,28 +4175,21 @@
           pubFootNow.classList.toggle('hidden', activeTrackIsInternalPreview);
         }
 
-        // Re-read latest orders from local storage first
+        // Photo-safe merge from local storage (never overwrite RAM photos with slim localStorage)
         const latestOrders = safeGetStorage(STORAGE_KEY_ORDERS);
-        if (Array.isArray(latestOrders)) orders = latestOrders;
+        if (Array.isArray(latestOrders) && latestOrders.length) {
+          orders = mergeOrdersList(orders, latestOrders, deletedOrderIds || {});
+        }
 
-        // Also check if Cloud API URL is available (hardcoded, saved, or in URL hash &api=...)
-        const hashApiMatch = (window.location.hash || '').match(/[&?]api=([^&]+)/i);
-        const cloudApi = (hashApiMatch ? decodeURIComponent(hashApiMatch[1]) : '') || getCloudApiUrl();
-        if (cloudApi && !openCustomerTrackingView._skipRemote) {
-          fetch(`${cloudApi}?action=track&id=${encodeURIComponent(orderId)}`)
-            .then(r => r.json())
-            .then(data => {
-              if (data && data.ok && data.order) {
-                const idx = orders.findIndex(x => x.id.toUpperCase() === data.order.id.toUpperCase());
-                if (idx >= 0) orders[idx] = { ...orders[idx], ...data.order };
-                else orders.unshift(data.order);
-                if (data.shop) settings = { ...settings, ...data.shop };
-                openCustomerTrackingView._skipRemote = true;
-                openCustomerTrackingView(orderId, activeTrackIsInternalPreview);
-                openCustomerTrackingView._skipRemote = false;
-              }
-            })
-            .catch(() => {});
+        // Fetch live order status from cloud shop-sync.json / GitHub Raw when customer scans QR!
+        if (!openCustomerTrackingView._skipRemote && /^https?:$/i.test(window.location.protocol)) {
+          pullCloudShopSyncIfNewer(true).then(applied => {
+            if (applied && activeTrackOrderId === orderId) {
+              openCustomerTrackingView._skipRemote = true;
+              openCustomerTrackingView(orderId, activeTrackIsInternalPreview);
+              openCustomerTrackingView._skipRemote = false;
+            }
+          }).catch(() => {});
         }
 
         const order = orders.find(o => o.id.toUpperCase() === String(orderId || '').toUpperCase());
@@ -4580,11 +4715,16 @@
         });
       }
 
-      function mergeWageLogsList(localList, incomingList) {
+      function mergeWageLogsList(localList, incomingList, remoteDeletedWagesMap) {
+        const mergedDelW = pruneOldDeletedIds({ ...(deletedWageIds || {}), ...(remoteDeletedWagesMap || {}) });
+        deletedWageIds = mergedDelW;
+        safeSetStorage(STORAGE_KEY_DELETED_WAGES, deletedWageIds);
         const map = new Map();
         (localList || []).forEach(w => { if (w && w.id) map.set(w.id, w); });
         (incomingList || []).forEach(w => { if (w && w.id && !map.has(w.id)) map.set(w.id, w); });
-        return Array.from(map.values()).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        return Array.from(map.values())
+          .filter(w => !mergedDelW[w.id])
+          .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
       }
 
       function mergeOrdersList(localList, incomingList, remoteDeletedMap) {
@@ -4621,10 +4761,11 @@
             const mergedAfterPhotos = loIsNewer && Array.isArray(lo.afterPhotos)
               ? lo.afterPhotos.slice()
               : mergePhotoArrays(lo.afterPhotos, co.afterPhotos, coIsNewer);
+            // Never spread older record into newer record, otherwise deleted keys like shelfLocation would resurrect!
             if (coIsNewer) {
-              map.set(co.id, { ...lo, ...co, photos: mergedPhotos, afterPhotos: mergedAfterPhotos });
+              map.set(co.id, { ...co, photos: mergedPhotos, afterPhotos: mergedAfterPhotos });
             } else {
-              map.set(co.id, { ...co, ...lo, photos: mergedPhotos, afterPhotos: mergedAfterPhotos });
+              map.set(co.id, { ...lo, photos: mergedPhotos, afterPhotos: mergedAfterPhotos });
             }
           }
         });
@@ -4841,7 +4982,9 @@
           staffAccounts,
           orders: lightOrders,
           wageLogs: forCloud ? wageLogs : wageLogs.slice(0, 200),
-          deletedOrderIds
+          deletedOrderIds,
+          deletedWageIds,
+          deletedAccountEmails
         };
         if (!forCloud) {
           const gh = loadGitHubConfig();
@@ -4907,10 +5050,16 @@
           }
         }
 
-        if (Array.isArray(data.staffAccounts) && data.staffAccounts.length) {
+        if (data.deletedAccountEmails && typeof data.deletedAccountEmails === 'object') {
+          deletedAccountEmails = pruneOldDeletedIds({ ...(deletedAccountEmails || {}), ...data.deletedAccountEmails });
+          safeSetStorage(STORAGE_KEY_DELETED_ACCOUNTS, deletedAccountEmails);
+        }
+        const hasIncomingAccounts = Array.isArray(data.staffAccounts) && data.staffAccounts.length > 0;
+        const hasDeletedAccounts = deletedAccountEmails && Object.keys(deletedAccountEmails).length > 0;
+        if (hasIncomingAccounts || hasDeletedAccounts) {
+          const prevAccJson = JSON.stringify(staffAccounts);
           const accMap = new Map(staffAccounts.map(a => [a.email.toLowerCase(), a]));
-          let accChanged = false;
-          data.staffAccounts.forEach(a => {
+          (data.staffAccounts || []).forEach(a => {
             if (!a || !a.email) return;
             const k = a.email.toLowerCase();
             const existing = accMap.get(k);
@@ -4918,14 +5067,17 @@
             const locTs = existing ? (Date.parse(existing.updatedAt || existing.createdAt || 0) || 0) : -1;
             const normalized = { ...a, role: 'receive_only' };
             if (!existing || inTs > locTs || (!silent && inTs >= locTs && JSON.stringify(existing) !== JSON.stringify(normalized))) {
-              if (!existing || JSON.stringify(existing) !== JSON.stringify(normalized)) {
-                accMap.set(k, normalized);
-                accChanged = true;
-              }
+              accMap.set(k, normalized);
             }
           });
-          if (accChanged) {
-            staffAccounts = Array.from(accMap.values());
+          const filteredAccs = Array.from(accMap.values()).filter(a => {
+            const k = (a.email || '').toLowerCase();
+            const delTs = deletedAccountEmails[k];
+            const accTs = Date.parse(a.updatedAt || a.createdAt || 0) || 0;
+            return !delTs || accTs > delTs;
+          });
+          if (JSON.stringify(filteredAccs) !== prevAccJson) {
+            staffAccounts = filteredAccs;
             safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
             changed = true;
           }
@@ -4947,10 +5099,13 @@
           }
         }
 
-        if (Array.isArray(data.wageLogs) && data.wageLogs.length) {
-          const prevLen = wageLogs.length;
-          const mergedWages = mergeWageLogsList(wageLogs, data.wageLogs);
-          if (mergedWages.length !== prevLen) {
+        const hasIncomingWages = Array.isArray(data.wageLogs) && data.wageLogs.length > 0;
+        const hasIncomingDelWages = data.deletedWageIds && typeof data.deletedWageIds === 'object' && Object.keys(data.deletedWageIds).length > 0;
+        if (hasIncomingWages || hasIncomingDelWages) {
+          const prevWIds = wageLogs.map(w => w.id).join(',');
+          const mergedWages = mergeWageLogsList(wageLogs, data.wageLogs || [], data.deletedWageIds || {});
+          const nextWIds = mergedWages.map(w => w.id).join(',');
+          if (nextWIds !== prevWIds) {
             wageLogs = mergedWages;
             safeSetStorage(STORAGE_KEY_WAGES, wageLogs);
             changed = true;
@@ -5127,8 +5282,16 @@
         const rawStr = String(raw || '').trim();
         if (!rawStr) { showToast('Mã chuyển dữ liệu đang trống.', 'error'); return false; }
         // Extract GIATUI-SYNC:... even if pasted with surrounding chat text or iOS line breaks
-        const match = rawStr.match(/GIATUI-SYNC:([A-Za-z0-9+/=\s]+)/i);
-        const b64 = (match ? match[1] : rawStr).replace(/[^A-Za-z0-9+/=]/g, '');
+        const idx = rawStr.search(/GIATUI-SYNC:/i);
+        let candidate = idx >= 0 ? rawStr.slice(idx).replace(/^GIATUI-SYNC:\s*/i, '') : rawStr;
+        const b64Lines = [];
+        for (const line of candidate.split(/[\r\n]+/)) {
+          const t = line.trim();
+          if (!t) { if (b64Lines.length) break; else continue; }
+          if (/^[A-Za-z0-9+/=]+$/.test(t)) b64Lines.push(t);
+          else break;
+        }
+        const b64 = b64Lines.join('');
         if (!b64) { showToast('Mã chuyển dữ liệu đang trống.', 'error'); return false; }
         try {
           const jsonStr = decodeBase64Utf8(b64);
@@ -5716,17 +5879,40 @@
         if (stickyTitle) stickyTitle.textContent = `Tem ${cfg.widthMm}×${cfg.heightMm}mm (Cố định)`;
       }
 
+      let recentReceivedSearchQuery = '';
+      let extraPrintState = {
+        orderId: null,
+        mode: 'reprint', // 'reprint' | 'supplement'
+        itemType: 'Quần áo',
+        itemQty: 1,
+        addToOrder: false,
+        includeShopStub: false,
+        includeCustStub: false
+      };
+
       function renderRecentReceived() {
         updateReceiveTodayStats();
         const wrap = document.getElementById('recent-received-list');
         if (!wrap) return;
-        const recent = orders.slice(0, 4);
+        const q = removeVietnameseTones((recentReceivedSearchQuery || '').trim()).toLowerCase();
+        const clearBtn = document.getElementById('btn-clear-recent-search');
+        if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+
+        let matched = orders;
+        if (q) {
+          matched = orders.filter(o => {
+            const hay = removeVietnameseTones(`${o.id} ${o.customerName} ${o.customerPhone || ''} ${formatDateVN(o.dueDate)}`).toLowerCase();
+            return hay.includes(q);
+          });
+        }
+        const limit = q ? 15 : 6;
+        const recent = matched.slice(0, limit);
         if (!recent.length) {
-          wrap.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Chưa có đơn hàng nào.</p>`;
+          wrap.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">${q ? 'Không tìm thấy khách đã nhận phù hợp.' : 'Chưa có đơn hàng nào.'}</p>`;
           return;
         }
         wrap.innerHTML = recent.map(o => `
-          <div class="p-3 rounded-xl border border-slate-200/80 hover:border-sky-300 bg-slate-50/50 flex items-center justify-between gap-2 transition-all">
+          <div class="p-3 rounded-xl border border-slate-200/80 hover:border-sky-300 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-all">
             <div class="min-w-0 ${canDeliver() ? 'cursor-pointer' : ''} flex-1" ${canDeliver() ? `data-open-order="${o.id}"` : ''}>
               <div class="flex items-center gap-2">
                 <span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(o.customerName)}</span>
@@ -5734,12 +5920,20 @@
               </div>
               <p class="text-xs text-slate-500 mt-0.5 truncate">${o.id} • SL: <strong>${o.totalQty}</strong> • Lấy: ${formatDateVN(o.dueDate)}</p>
             </div>
-            <button type="button" data-quick-print="${o.id}" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-sky-50 hover:border-sky-300 text-sky-700 text-xs font-bold shrink-0 flex items-center gap-1">
-              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-              <span>In (${(o.totalQty || 1) + 2})</span>
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-extra-print="${o.id}" class="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1" title="In thêm tem lẻ (bổ sung đồ hoặc thất lạc tem cũ)">
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                <span>In thêm tem</span>
+              </button>
+              <button type="button" data-quick-print="${o.id}" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-sky-50 hover:border-sky-300 text-sky-700 text-xs font-bold flex items-center gap-1" title="Xem & in đủ bộ tem">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                <span>In (${(o.totalQty || 1) + 2})</span>
+              </button>
+            </div>
           </div>
-        `).join('');
+        `).join('') + (matched.length > limit
+          ? `<p class="text-[11px] text-slate-400 text-center pt-1">Đang hiện ${limit}/${matched.length} đơn. Nhập tên hoặc SĐT ở ô tìm kiếm phía trên để tìm thêm.</p>`
+          : '');
         lucide.createIcons();
       }
 
@@ -5980,6 +6174,311 @@
         });
 
         // Wait for all generated QR PNGs to finish decoding before invoking print
+        const imgs = Array.from(printArea.querySelectorAll('img'));
+        Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = res; img.onerror = res; })))
+          .then(() => setTimeout(() => window.print(), 180));
+      }
+
+
+      // ============================================================
+      // 11B. IN THÊM TEM LẺ (BỔ SUNG ĐỒ / THẤT LẠC TEM CŨ)
+      // ============================================================
+      function getExtraLabelTypeOptions() {
+        return [...ITEM_TYPES, 'Đồ bổ sung'];
+      }
+
+      function openExtraLabelsModal(orderId, defaultMode = 'reprint') {
+        const order = orders.find(o => o.id === orderId);
+        if (!order) return;
+        const firstType = ITEM_TYPES.find(k => (Number(order.items && order.items[k]) || 0) > 0) || ITEM_TYPES[0];
+        extraPrintState = {
+          orderId: order.id,
+          mode: defaultMode === 'supplement' ? 'supplement' : 'reprint',
+          itemType: firstType,
+          itemQty: 1,
+          addToOrder: defaultMode === 'supplement',
+          includeShopStub: false,
+          includeCustStub: false
+        };
+
+        const itemsSummary = ITEM_TYPES.filter(k => (order.items && order.items[k] || 0) > 0).map(k => `${k}×${order.items[k]}`).join(', ');
+        const subEl = document.getElementById('extra-modal-subtitle');
+        if (subEl) {
+          subEl.textContent = `${order.customerName} (${order.id}) • Hiện có: ${itemsSummary || 'Đồ giặt'} (Tổng ${order.totalQty || 0})`;
+        }
+
+        const qtyInp = document.getElementById('inp-extra-label-qty');
+        if (qtyInp) qtyInp.value = String(extraPrintState.itemQty);
+        const chkAdd = document.getElementById('chk-extra-add-to-order');
+        if (chkAdd) chkAdd.checked = extraPrintState.addToOrder;
+        const chkShop = document.getElementById('chk-extra-shop-stub');
+        if (chkShop) chkShop.checked = false;
+        const chkCust = document.getElementById('chk-extra-cust-stub');
+        if (chkCust) chkCust.checked = false;
+
+        renderExtraLabelsControlsAndPreview();
+        const modal = document.getElementById('modal-extra-labels');
+        if (modal) modal.classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function renderExtraLabelsControlsAndPreview() {
+        const order = orders.find(o => o.id === extraPrintState.orderId);
+        if (!order) return;
+
+        // Mode pill styles
+        document.querySelectorAll('.extra-mode-btn').forEach(btn => {
+          const active = btn.dataset.extraMode === extraPrintState.mode;
+          btn.className = active
+            ? 'extra-mode-btn py-2.5 px-3 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-900 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all'
+            : 'extra-mode-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-bold flex items-center justify-center gap-1.5 transition-all';
+        });
+
+        // Item type pills
+        const pillsWrap = document.getElementById('extra-item-type-pills');
+        if (pillsWrap) {
+          pillsWrap.innerHTML = getExtraLabelTypeOptions().map(t => {
+            const active = t === extraPrintState.itemType;
+            const curQty = (order.items && order.items[t]) ? ` (${order.items[t]})` : '';
+            return `<button type="button" data-extra-item-type="${escapeHtml(t)}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${active ? 'bg-slate-900 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-700 hover:border-amber-400'}">${escapeHtml(t)}${curQty}</button>`;
+          }).join('');
+        }
+
+        const itemQty = Math.max(0, Math.min(30, parseInt(extraPrintState.itemQty, 10) || 0));
+        extraPrintState.itemQty = itemQty;
+        const qtyInp = document.getElementById('inp-extra-label-qty');
+        if (qtyInp && qtyInp.value !== String(itemQty)) qtyInp.value = String(itemQty);
+
+        const hintEl = document.getElementById('extra-add-order-hint');
+        const currentTotal = Number(order.totalQty) || 0;
+        const projectedTotal = (extraPrintState.addToOrder && itemQty > 0) ? (currentTotal + itemQty) : currentTotal;
+        if (hintEl) {
+          hintEl.textContent = extraPrintState.addToOrder && itemQty > 0
+            ? `Sẽ cập nhật tổng SL đơn từ ${currentTotal} → ${projectedTotal} món và tự động đồng bộ.`
+            : 'Không thay đổi số lượng đơn gốc (phù hợp khi thất lạc / rách tem cũ).';
+        }
+
+        const extraStubsCount = (extraPrintState.includeShopStub ? 1 : 0) + (extraPrintState.includeCustStub ? 1 : 0);
+        const totalPrintCount = itemQty + extraStubsCount;
+        const cfg = getLabelTemplateConfig();
+
+        const badgeEl = document.getElementById('extra-preview-count-badge');
+        if (badgeEl) badgeEl.textContent = `${totalPrintCount} tem (${cfg.widthMm}×${cfg.heightMm}mm)`;
+        const btnTextEl = document.getElementById('btn-execute-extra-print-text');
+        if (btnTextEl) {
+          btnTextEl.textContent = totalPrintCount > 0
+            ? `In thêm ${totalPrintCount} tem ngay (${cfg.widthMm}×${cfg.heightMm}mm)`
+            : 'Chọn ít nhất 1 tem để in';
+        }
+        const execBtn = document.getElementById('btn-execute-extra-print');
+        if (execBtn) execBtn.disabled = totalPrintCount <= 0;
+
+        // Build preview cards
+        const grid = document.getElementById('extra-labels-preview-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        if (totalPrintCount <= 0) {
+          grid.innerHTML = `<p class="text-xs text-slate-400 col-span-full py-4 text-center">Hãy chọn số lượng tem dán đồ hoặc tick phiếu cần in thêm.</p>`;
+          return;
+        }
+
+        const qrPayload = buildOrderQRText(order);
+        const dueVN = formatDateVN(order.dueDate);
+        const tagLabel = extraPrintState.mode === 'supplement' ? 'BỔ SUNG' : 'IN LẠI';
+        const previewOrder = extraPrintState.addToOrder && itemQty > 0
+          ? {
+              ...order,
+              totalQty: projectedTotal,
+              items: ITEM_TYPES.includes(extraPrintState.itemType)
+                ? { ...(order.items || {}), [extraPrintState.itemType]: (Number(order.items && order.items[extraPrintState.itemType]) || 0) + itemQty }
+                : { ...(order.items || {}) }
+            }
+          : order;
+
+        // Preview up to 6 item labels in grid (all will print)
+        const previewItemLimit = Math.min(itemQty, 6);
+        for (let idx = 0; idx < previewItemLimit; idx++) {
+          const seqText = extraPrintState.addToOrder
+            ? `SL: ${projectedTotal} (Tem ${currentTotal + idx + 1}/${projectedTotal})`
+            : `SL: ${Math.max(1, currentTotal)} (${tagLabel} ${idx + 1}/${itemQty})`;
+          const card = document.createElement('div');
+          card.className = 'label-60x40-preview !scale-95 origin-top';
+          const qrId = `extra-prev-qr-${idx}`;
+          card.innerHTML = `
+            <div class="flex-1 min-w-0 flex flex-col justify-center gap-1">
+              <div class="font-extrabold text-slate-900 text-sm leading-tight break-words">${escapeHtml(order.customerName)}</div>
+              <div class="inline-flex items-center gap-1 flex-wrap">
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-extrabold">${escapeHtml(extraPrintState.itemType)}</span>
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9px] font-extrabold">${tagLabel}</span>
+              </div>
+              <div class="inline-flex items-center px-1.5 py-0.5 rounded border border-slate-900 text-[10px] font-bold text-slate-900 w-fit">${escapeHtml(seqText)}</div>
+              <div class="text-[10px] font-bold text-rose-600">Giao: ${dueVN}</div>
+            </div>
+            <div class="w-[78px] h-[78px] bg-white p-1 rounded-lg border border-slate-200 shrink-0 flex items-center justify-center overflow-hidden">
+              <div id="${qrId}" class="qr-box w-full h-full"></div>
+            </div>
+          `;
+          grid.appendChild(card);
+          renderQRIntoElement(card.querySelector(`#${qrId}`), qrPayload, 130);
+        }
+        if (itemQty > previewItemLimit) {
+          const more = document.createElement('div');
+          more.className = 'col-span-full text-[11px] font-bold text-slate-500 text-center';
+          more.textContent = `... và ${itemQty - previewItemLimit} tem dán đồ nữa (sẽ in đủ ${itemQty} tem)`;
+          grid.appendChild(more);
+        }
+
+        if (extraPrintState.includeShopStub || extraPrintState.includeCustStub) {
+          const itemsSummary = ITEM_TYPES.filter(k => (previewOrder.items && previewOrder.items[k] || 0) > 0).map(k => `${k}×${previewOrder.items[k]}`).join(', ');
+          const allExtras = getExtraLabelDefinitions(previewOrder, Math.max(1, previewOrder.totalQty || 1), itemsSummary);
+          const chosenExtras = allExtras.filter(c => (c.isCust && extraPrintState.includeCustStub) || (!c.isCust && extraPrintState.includeShopStub));
+          chosenExtras.forEach((copy, cIdx) => {
+            const card = document.createElement('div');
+            card.className = 'label-60x40-preview !scale-95 origin-top !flex-col !items-stretch !justify-between !p-2.5 border-sky-400 bg-sky-50/20';
+            const qrId = `extra-prev-stub-qr-${cIdx}`;
+            card.innerHTML = `
+              <div class="flex items-center justify-between gap-1.5 pb-1 mb-1 border-b border-slate-300">
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold ${copy.badgeCls}">${escapeHtml(copy.tag)} (${tagLabel})</span>
+                <span class="font-mono font-extrabold text-slate-700 text-[10px]">${escapeHtml(order.id)}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 flex-1 min-h-0">
+                <div class="flex-1 min-w-0 flex flex-col justify-center gap-0.5 text-[10px] leading-tight">
+                  <div class="font-extrabold text-slate-900 text-xs truncate">${escapeHtml(order.customerName)}</div>
+                  <div class="text-slate-700 font-semibold truncate">SĐT: ${escapeHtml(order.customerPhone)}</div>
+                  <div class="text-sky-800 font-bold line-clamp-2">${escapeHtml(copy.itemsLine)}</div>
+                  <div class="text-rose-600 font-bold truncate">Giao: ${escapeHtml(copy.dueFull)}</div>
+                </div>
+                <div class="w-[68px] h-[68px] bg-white p-0.5 rounded-lg border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                  <div id="${qrId}" class="qr-box w-full h-full"></div>
+                </div>
+              </div>
+              <div class="pt-1 mt-1 border-t border-dashed border-slate-300 text-[9px] text-slate-600 font-medium truncate">${escapeHtml(copy.footerLine)}</div>
+            `;
+            grid.appendChild(card);
+            renderQRIntoElement(card.querySelector(`#${qrId}`), qrPayload, 130);
+          });
+        }
+      }
+
+      function executePrintExtraLabels() {
+        const order = orders.find(o => o.id === extraPrintState.orderId);
+        if (!order) return;
+        const itemQty = Math.max(0, Math.min(30, parseInt(extraPrintState.itemQty, 10) || 0));
+        const includeShop = Boolean(extraPrintState.includeShopStub);
+        const includeCust = Boolean(extraPrintState.includeCustStub);
+        const totalToPrint = itemQty + (includeShop ? 1 : 0) + (includeCust ? 1 : 0);
+        if (totalToPrint <= 0) {
+          showToast('Vui lòng chọn ít nhất 1 tem để in!', 'warning');
+          return;
+        }
+
+        const oldTotalQty = Number(order.totalQty) || 0;
+        const tagLabel = extraPrintState.mode === 'supplement' ? 'BỔ SUNG' : 'IN LẠI';
+
+        // Nếu tick "Cộng thêm vào đơn gốc" -> cập nhật đơn & đồng bộ
+        if (extraPrintState.addToOrder && itemQty > 0) {
+          if (!order.items || typeof order.items !== 'object') order.items = {};
+          if (ITEM_TYPES.includes(extraPrintState.itemType)) {
+            order.items[extraPrintState.itemType] = (Number(order.items[extraPrintState.itemType]) || 0) + itemQty;
+          } else {
+            const noteAdd = `Bổ sung +${itemQty} ${extraPrintState.itemType}`;
+            order.note = order.note ? `${order.note} | ${noteAdd}` : noteAdd;
+          }
+          const sumFromTypes = ITEM_TYPES.reduce((s, k) => s + (Number(order.items[k]) || 0), 0);
+          order.totalQty = Math.max(oldTotalQty + itemQty, sumFromTypes);
+          order.updatedAt = new Date().toISOString();
+          safeSetStorage(STORAGE_KEY_ORDERS, orders);
+          renderRecentReceived();
+          renderDeliverStats();
+          if (currentTab === 'deliver') renderDeliverList();
+          if (currentTab === 'database') renderDatabaseTable();
+          maybeAutoSyncDrive();
+          showToast(`Đã bổ sung +${itemQty} ${extraPrintState.itemType} vào đơn ${order.id} (Tổng SL: ${order.totalQty})!`, 'success');
+        }
+
+        const currentTotalQty = Math.max(1, Number(order.totalQty) || 1);
+        const itemsSummary = ITEM_TYPES.filter(k => (order.items && order.items[k] || 0) > 0).map(k => `${k}×${order.items[k]}`).join(', ');
+        const qrPayload = buildOrderQRText(order);
+        const cfg = getLabelTemplateConfig();
+        const qrItemMm = Math.max(14, Math.min(30, Math.round(cfg.heightMm * 0.62)));
+        const qrFullMm = Math.max(13, Math.min(26, Math.round(cfg.heightMm * 0.48)));
+        const borderCss = cfg.showBorder ? (cfg.theme === 'framed' ? '0.6mm solid #000' : '0.3mm solid #000') : 'none';
+        const nameSizePt = (cfg.theme === 'compact' ? 12.2 : 11) * cfg.fontScale;
+        const fullNamePt = (cfg.theme === 'compact' ? 9 : 8.2) * cfg.fontScale;
+        const fullBodyPt = (cfg.theme === 'compact' ? 6.6 : 6.3) * cfg.fontScale;
+
+        document.getElementById('dynamic-page-style').textContent = `
+          @page { size: ${cfg.widthMm}mm ${cfg.heightMm}mm; margin: 0; }
+          @media print {
+            #print-area { width: ${cfg.widthMm}mm !important; }
+            .print-label-60x40, .print-label-full { width: ${cfg.widthMm}mm !important; height: ${cfg.heightMm}mm !important; border: ${borderCss} !important; }
+            .print-label-name { font-size: ${nameSizePt.toFixed(1)}pt !important; }
+            .print-label-qr, .print-label-qr img { width: ${qrItemMm}mm !important; height: ${qrItemMm}mm !important; }
+            .print-full-left { font-size: ${fullBodyPt.toFixed(1)}pt !important; }
+            .print-full-name { font-size: ${fullNamePt.toFixed(1)}pt !important; }
+            .print-full-qr-col { width: ${qrFullMm + 1}mm !important; }
+            .print-full-qr, .print-full-qr img { width: ${qrFullMm}mm !important; height: ${qrFullMm}mm !important; }
+          }
+        `;
+        const printArea = document.getElementById('print-area');
+        printArea.innerHTML = '';
+
+        // 1. In các tem dán đồ thêm
+        for (let idx = 0; idx < itemQty; idx++) {
+          const i = idx + 1;
+          const seqText = extraPrintState.addToOrder
+            ? `SL: ${currentTotalQty} (Tem ${oldTotalQty + i}/${currentTotalQty})`
+            : `SL: ${currentTotalQty} (${tagLabel} ${i}/${itemQty})`;
+          const label = document.createElement('div');
+          label.className = 'print-label-60x40';
+          const qrWrapId = `print-extra-qr-${i}`;
+          label.innerHTML = `
+            <div class="print-label-info">
+              <div class="print-label-name">${escapeHtml(order.customerName)}</div>
+              <div class="print-label-item">${escapeHtml(extraPrintState.itemType)} • ${tagLabel}</div>
+              <div class="print-label-qty">${escapeHtml(seqText)}</div>
+              <div class="print-label-due">Giao: ${escapeHtml(formatDueDateWithWeekday(order.dueDate))}</div>
+              <div style="font-size:6.2pt;color:#222;">Nhận: ${escapeHtml(formatCompactCreatedVN(order.receivedAt))}</div>
+            </div>
+            <div id="${qrWrapId}" class="print-label-qr"></div>
+          `;
+          printArea.appendChild(label);
+          renderQRIntoElement(label.querySelector(`#${qrWrapId}`), qrPayload, 180);
+        }
+
+        // 2. In thêm phiếu lưu sổ tiệm / phiếu khách giữ nếu được chọn
+        if (includeShop || includeCust) {
+          const allExtras = getExtraLabelDefinitions(order, currentTotalQty, itemsSummary);
+          const chosenExtras = allExtras.filter(c => (c.isCust && includeCust) || (!c.isCust && includeShop));
+          chosenExtras.forEach((copy, cIdx) => {
+            const label = document.createElement('div');
+            label.className = 'print-label-full';
+            const qrWrapId = `print-extra-stub-qr-${cIdx}`;
+            label.innerHTML = `
+              <div class="print-full-header">
+                <span class="print-full-tag">${escapeHtml(copy.tag)} (${tagLabel})</span>
+                <span class="print-full-id">${escapeHtml(order.id)}</span>
+              </div>
+              <div class="print-full-body">
+                <div class="print-full-left">
+                  <div class="print-full-name">${escapeHtml(order.customerName)}</div>
+                  <div class="print-full-line">SĐT: <strong>${escapeHtml(order.customerPhone)}</strong></div>
+                  <div class="print-full-items">${escapeHtml(copy.itemsLine)}</div>
+                  <div class="print-full-line">Nhận: ${escapeHtml(copy.createdShort)}</div>
+                  <div class="print-full-line"><strong>Giao: ${escapeHtml(copy.dueFull)}</strong></div>
+                </div>
+                <div class="print-full-qr-col">
+                  <div id="${qrWrapId}" class="print-full-qr"></div>
+                  <div class="print-full-qr-cap">${escapeHtml(copy.caption)}</div>
+                </div>
+              </div>
+              <div class="print-full-footer">${escapeHtml(copy.footerLine)}</div>
+            `;
+            printArea.appendChild(label);
+            renderQRIntoElement(label.querySelector(`#${qrWrapId}`), qrPayload, 180);
+          });
+        }
+
         const imgs = Array.from(printArea.querySelectorAll('img'));
         Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = res; img.onerror = res; })))
           .then(() => setTimeout(() => window.print(), 180));
@@ -6319,9 +6818,12 @@
       }
 
       function markOrderNotified(order) {
-        order.notifiedAt = new Date().toISOString();
+        const nowIso = new Date().toISOString();
+        order.notifiedAt = nowIso;
+        order.updatedAt = nowIso;
         safeSetStorage(STORAGE_KEY_ORDERS, orders);
         if (order.id === selectedOrderId) renderDeliverDetail();
+        maybeAutoSyncDrive();
       }
 
       function triggerQuickSMS(order) {
@@ -6592,9 +7094,9 @@
       }
 
       function buildOrdersCSVString() {
-        const header = ['Mã Đơn', 'Khách Hàng', 'Số Điện Thoại', 'Quần Áo', 'Mền', 'Ga Gối', 'Mùng', 'Tổng SL', 'Ngày Nhận', 'Ngày Hẹn Trả', 'NV Tiếp Nhận', 'Trạng Thái', 'Số Tiền (VNĐ)', 'Thanh Toán', 'Ghi Chú'];
+        const header = ['Mã Đơn', 'Khách Hàng', 'Số Điện Thoại', 'Vị Trí Kệ', 'Quần Áo', 'Mền', 'Ga Gối', 'Mùng', 'Tổng SL', 'Ngày Nhận', 'Ngày Hẹn Trả', 'NV Tiếp Nhận', 'Trạng Thái', 'Số Tiền (VNĐ)', 'Thanh Toán', 'Ghi Chú'];
         const rows = orders.map(o => [
-          o.id, o.customerName, o.customerPhone,
+          o.id, o.customerName, o.customerPhone, getOrderShelfLabel(o) || 'Chưa xếp kệ',
           o.items['Quần áo'] || 0, o.items['Mền'] || 0, o.items['Ga gối'] || 0, o.items['Mùng'] || 0,
           o.totalQty, formatDateTimeVN(o.receivedAt), formatDateVN(o.dueDate),
           o.createdBy || SUPER_ADMIN_EMAIL,
@@ -6949,7 +7451,7 @@
         const filterEl = document.getElementById('db-status-filter');
         if (filterEl) filterEl.classList.toggle('hidden', currentDbView !== 'orders');
 
-        const q = (document.getElementById('db-search-input')?.value || '').trim().toLowerCase();
+        const q = removeVietnameseTones((document.getElementById('db-search-input')?.value || '').trim()).toLowerCase();
         const stFilter = filterEl ? filterEl.value : 'all';
 
         if (currentDbView === 'orders') {
@@ -6957,11 +7459,8 @@
             if (stFilter === 'has_photo' && (!Array.isArray(o.photos) || o.photos.length === 0) && (!Array.isArray(o.afterPhotos) || o.afterPhotos.length === 0)) return false;
             else if (stFilter !== 'all' && stFilter !== 'has_photo' && o.status !== stFilter) return false;
             if (!q) return true;
-            return (o.id || '').toLowerCase().includes(q) ||
-              (o.customerName || '').toLowerCase().includes(q) ||
-              (o.customerPhone || '').toLowerCase().includes(q) ||
-              (o.createdBy || '').toLowerCase().includes(q) ||
-              (o.note || '').toLowerCase().includes(q);
+            const hay = removeVietnameseTones(`${o.id || ''} ${o.customerName || ''} ${o.customerPhone || ''} ${o.createdBy || ''} ${o.note || ''} ${getOrderShelfLabel(o)}`).toLowerCase();
+            return hay.includes(q);
           });
           container.innerHTML = `
             <div class="overflow-x-auto">
@@ -8134,6 +8633,9 @@
           if (!btn) return;
           const id = btn.dataset.delWage;
           openConfirm('Xóa bản ghi lương?', 'Xóa bản ghi công việc này khỏi bảng lương trong Kho Dữ Liệu?', () => {
+            deletedWageIds[id] = Date.now();
+            deletedWageIds = pruneOldDeletedIds(deletedWageIds);
+            safeSetStorage(STORAGE_KEY_DELETED_WAGES, deletedWageIds);
             wageLogs = wageLogs.filter(w => w.id !== id);
             safeSetStorage(STORAGE_KEY_WAGES, wageLogs);
             maybeAutoSyncDrive();
@@ -8208,6 +8710,12 @@
             const acc = staffAccounts.find(a => a.id === delBtn.dataset.deleteAcc);
             if (acc) {
               openConfirm('Xóa tài khoản nhân viên?', `Xóa quyền truy cập của ${acc.email}?`, () => {
+                const emailKey = (acc.email || '').toLowerCase();
+                if (emailKey) {
+                  deletedAccountEmails[emailKey] = Date.now();
+                  deletedAccountEmails = pruneOldDeletedIds(deletedAccountEmails);
+                  safeSetStorage(STORAGE_KEY_DELETED_ACCOUNTS, deletedAccountEmails);
+                }
                 staffAccounts = staffAccounts.filter(a => a.id !== acc.id);
                 safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
                 renderStaffAccountsList();
@@ -8471,16 +8979,96 @@
         });
 
         document.getElementById('recent-received-list').addEventListener('click', e => {
+          const extraBtn = e.target.closest('[data-extra-print]');
+          if (extraBtn) { openExtraLabelsModal(extraBtn.dataset.extraPrint, 'reprint'); return; }
           const printBtn = e.target.closest('[data-quick-print]');
           if (printBtn) { openPrintLabelsModal(printBtn.dataset.quickPrint); return; }
           const openBtn = e.target.closest('[data-open-order]');
           if (openBtn && canDeliver()) { selectedOrderId = openBtn.dataset.openOrder; switchTab('deliver'); }
         });
+        const recentSearchInp = document.getElementById('recent-received-search');
+        if (recentSearchInp) {
+          recentSearchInp.addEventListener('input', e => {
+            recentReceivedSearchQuery = e.target.value;
+            renderRecentReceived();
+          });
+        }
+        const clearRecentSearchBtn = document.getElementById('btn-clear-recent-search');
+        if (clearRecentSearchBtn) {
+          clearRecentSearchBtn.addEventListener('click', () => {
+            recentReceivedSearchQuery = '';
+            if (recentSearchInp) recentSearchInp.value = '';
+            renderRecentReceived();
+          });
+        }
         document.getElementById('btn-go-deliver-from-recent').addEventListener('click', () => switchTab('deliver'));
 
         // Print 60x40 Modal
         document.getElementById('btn-close-print-modal').addEventListener('click', () => document.getElementById('modal-print-labels').classList.add('hidden'));
         document.getElementById('btn-trigger-print-60x40').addEventListener('click', () => { if (modalPrintOrderId) executePrint60x40(modalPrintOrderId); });
+        const openExtraFromPrintModalBtn = document.getElementById('btn-modal-open-extra-labels');
+        if (openExtraFromPrintModalBtn) {
+          openExtraFromPrintModalBtn.addEventListener('click', () => {
+            document.getElementById('modal-print-labels').classList.add('hidden');
+            if (modalPrintOrderId) openExtraLabelsModal(modalPrintOrderId, 'reprint');
+          });
+        }
+
+        // Extra Labels Modal (In thêm tem bổ sung / thất lạc)
+        document.getElementById('btn-close-extra-modal')?.addEventListener('click', () => document.getElementById('modal-extra-labels').classList.add('hidden'));
+        document.getElementById('modal-extra-labels')?.addEventListener('click', e => {
+          if (e.target.id === 'modal-extra-labels') document.getElementById('modal-extra-labels').classList.add('hidden');
+        });
+        document.querySelectorAll('.extra-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            extraPrintState.mode = btn.dataset.extraMode === 'supplement' ? 'supplement' : 'reprint';
+            extraPrintState.addToOrder = extraPrintState.mode === 'supplement';
+            const chkAdd = document.getElementById('chk-extra-add-to-order');
+            if (chkAdd) chkAdd.checked = extraPrintState.addToOrder;
+            renderExtraLabelsControlsAndPreview();
+          });
+        });
+        document.getElementById('extra-item-type-pills')?.addEventListener('click', e => {
+          const btn = e.target.closest('[data-extra-item-type]');
+          if (!btn) return;
+          extraPrintState.itemType = btn.dataset.extraItemType;
+          renderExtraLabelsControlsAndPreview();
+        });
+        document.getElementById('btn-extra-qty-minus')?.addEventListener('click', () => {
+          extraPrintState.itemQty = Math.max(0, (parseInt(extraPrintState.itemQty, 10) || 0) - 1);
+          renderExtraLabelsControlsAndPreview();
+        });
+        document.getElementById('btn-extra-qty-plus')?.addEventListener('click', () => {
+          extraPrintState.itemQty = Math.min(30, (parseInt(extraPrintState.itemQty, 10) || 0) + 1);
+          renderExtraLabelsControlsAndPreview();
+        });
+        document.getElementById('inp-extra-label-qty')?.addEventListener('input', e => {
+          extraPrintState.itemQty = Math.max(0, Math.min(30, parseInt(e.target.value, 10) || 0));
+          renderExtraLabelsControlsAndPreview();
+        });
+        document.querySelectorAll('.extra-quick-qty').forEach(btn => {
+          btn.addEventListener('click', () => {
+            extraPrintState.itemQty = parseInt(btn.dataset.extraQuickQty, 10) || 1;
+            renderExtraLabelsControlsAndPreview();
+          });
+        });
+        document.getElementById('chk-extra-add-to-order')?.addEventListener('change', e => {
+          extraPrintState.addToOrder = Boolean(e.target.checked);
+          renderExtraLabelsControlsAndPreview();
+        });
+        document.getElementById('chk-extra-shop-stub')?.addEventListener('change', e => {
+          extraPrintState.includeShopStub = Boolean(e.target.checked);
+          renderExtraLabelsControlsAndPreview();
+        });
+        document.getElementById('chk-extra-cust-stub')?.addEventListener('change', e => {
+          extraPrintState.includeCustStub = Boolean(e.target.checked);
+          renderExtraLabelsControlsAndPreview();
+        });
+        document.getElementById('btn-execute-extra-print')?.addEventListener('click', executePrintExtraLabels);
+        document.getElementById('btn-extra-open-full-modal')?.addEventListener('click', () => {
+          document.getElementById('modal-extra-labels').classList.add('hidden');
+          if (extraPrintState.orderId) openPrintLabelsModal(extraPrintState.orderId);
+        });
         document.getElementById('btn-modal-preview-track').addEventListener('click', () => {
           document.getElementById('modal-print-labels').classList.add('hidden');
           if (modalPrintOrderId) openCustomerTrackingView(modalPrintOrderId, true);
@@ -8530,17 +9118,24 @@
             const o = orders.find(x => x.id === selectedOrderId);
             if (!o) return;
             o.status = btn.dataset.setStatus;
-            o.updatedAt = new Date().toISOString();
+            const nowIso = new Date().toISOString();
+            o.updatedAt = nowIso;
+            if (o.status === 'delivered') {
+              o.deliveredAt = nowIso;
+            } else {
+              delete o.deliveredAt;
+            }
             let releasedLabel = '';
             if (o.status === 'delivered' && o.shelfLocation && o.shelfLocation.shelfId) {
               releasedLabel = getOrderShelfLabel(o);
-              o.lastShelfLocation = { ...o.shelfLocation, releasedAt: new Date().toISOString() };
+              o.lastShelfLocation = { ...o.shelfLocation, releasedAt: nowIso };
               delete o.shelfLocation;
             }
             safeSetStorage(STORAGE_KEY_ORDERS, orders);
             updateActiveBadges();
             renderDeliverTab();
-            if (currentAdminSubTab === 'warehouse') renderAdminWarehouseTab();
+            renderAdminWarehouseTab();
+            if (currentTab === 'warehouse' && currentWarehouseHubTab === 'database') renderAdminDatabaseTab();
             maybeAutoSyncDrive();
             if (o.status === 'ready') {
               showToast(isSuperAdmin() ? 'Đã chuyển sang "Giặt xong" — có thể xếp vào kệ trong Quản lý kho!' : 'Đã chuyển sang "Giặt xong" — bấm Gửi SMS / Zalo để báo khách!', 'info');
@@ -9284,6 +9879,12 @@
           checkRemoteVersionAndAutoUpdate(false);
           pullCloudShopSyncIfNewer(true);
         });
+        // Live 30s background sync polling while app stays open on counter PC & iPhone
+        setInterval(() => {
+          if (document.visibilityState === 'visible' && navigator.onLine && !shopSyncPushInFlight && !shopSyncPullInFlight) {
+            pullCloudShopSyncIfNewer(true);
+          }
+        }, 30000);
         let lastResumeCheckAt = Date.now();
         const onAppResume = () => {
           const now = Date.now();
