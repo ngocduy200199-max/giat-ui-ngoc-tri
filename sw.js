@@ -1,5 +1,5 @@
-/* Service Worker - Tiệm giặt ủi Ngọc Trí v8.5.0 (iPhone, iPad & Windows PWA — Bulletproof Auto-Update) */
-const CACHE_NAME = 'ngoctri-pwa-v8.5.0';
+/* Service Worker - Tiệm giặt ủi Ngọc Trí v8.5.3 (iPhone, iPad & Windows PWA — Bulletproof Auto-Update) */
+const CACHE_NAME = 'ngoctri-pwa-v8.5.3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -46,6 +46,7 @@ self.addEventListener('fetch', (event) => {
   // Never intercept live APIs, version check, or cloud sync JSON
   if (
     url.hostname.includes('api.github.com') ||
+    url.hostname.includes('raw.githubusercontent.com') ||
     url.hostname.includes('accounts.google.com') ||
     url.hostname.includes('googleapis.com') ||
     url.hostname.includes('vietqr.io') ||
