@@ -48,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v8.7.6';
+      var BASE_VER = 'v8.7.9';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -882,7 +882,7 @@
 
   <!-- APP SHELL (Hidden until authenticated) -->
   <div id="app-shell" class="hidden min-h-screen flex flex-col">
-    <!-- TOP HEADER (v8.7.6: Khung tên tiệm nổi bật ở giữa, gọn gàng không nút thừa) -->
+    <!-- TOP HEADER (v8.7.9: Khung tên tiệm nổi bật ở giữa, gọn gàng không nút thừa) -->
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 shadow-xs ios-header-safe">
       <div class="max-w-[1400px] mx-auto px-3 sm:px-4 py-2 flex flex-col items-center gap-2">
         <!-- Row 1: Khung tên tiệm nổi bật chính giữa -->
@@ -898,7 +898,7 @@
               </svg>
             </div>
             <h1 id="header-shop-name" class="font-extrabold text-white text-base sm:text-lg md:text-xl tracking-tight truncate">Tiệm giặt ủi Ngọc Trí</h1>
-            <span id="app-version-badge" class="hidden">v8.7.6</span>
+            <span id="app-version-badge" class="hidden">v8.7.9</span>
           </div>
 
           <!-- Nút Cài App gọn bên phải (tự ẩn khi đã cài PWA) -->
@@ -1079,7 +1079,7 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-3" id="item-type-grid">
-                  <!-- Quần áo -->
+                  <!-- Quần áo (nhập số lượng tem khi tạo đơn; giá vẫn cân kg sau khi giặt) -->
                   <div class="item-counter-card p-2.5 sm:p-3.5 rounded-2xl border-2 border-sky-500 bg-sky-50/40 transition-all" data-item-key="Quần áo">
                     <div class="flex items-center gap-2 mb-3">
                       <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
@@ -1087,12 +1087,13 @@
                       </div>
                       <div class="min-w-0">
                         <span class="font-bold text-sm text-slate-900 block truncate">Quần áo</span>
-                        <span class="item-unit-price hidden text-[11px] text-slate-500 font-medium" data-price-key="Quần áo">20k/món</span>
+                        <span class="text-[10px] text-sky-700 font-semibold block truncate">Số tem • cân kg sau giặt</span>
+                        <span class="item-unit-price hidden text-[11px] text-slate-500 font-medium" data-price-key="Quần áo">20k/kg</span>
                       </div>
                     </div>
                     <div class="flex items-center justify-between gap-2">
                       <button type="button" class="qty-minus w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 active:scale-95 flex items-center justify-center text-slate-700 font-bold text-lg shadow-2xs" data-key="Quần áo">−</button>
-                      <input type="number" min="0" max="99" value="1" class="qty-input flex-1 min-w-0 w-10 text-center font-extrabold text-base sm:text-lg bg-transparent outline-none text-slate-900" data-key="Quần áo" />
+                      <input type="number" min="0" max="99" value="1" class="qty-input flex-1 min-w-0 w-10 text-center font-extrabold text-base sm:text-lg bg-transparent outline-none text-slate-900" data-key="Quần áo" title="Số lượng tem quần áo" />
                       <button type="button" class="qty-plus w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-95 flex items-center justify-center text-white font-bold text-lg shadow-2xs" data-key="Quần áo">+</button>
                     </div>
                   </div>
@@ -1520,11 +1521,25 @@
                     <i data-lucide="wallet" class="w-4 h-4 text-sky-600"></i>
                     Thanh toán &amp; VietQR
                   </h4>
-                  <!-- Tạm tính giá khi đơn đã giặt xong -->
-                  <div id="dt-ready-estimate-box" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-extrabold">
-                    <span>Đề xuất giá (Tạm tính): <span id="dt-ready-estimate-val">0 đ</span></span>
-                    <button type="button" id="btn-apply-ready-estimate" class="px-2 py-0.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold">Áp dụng</button>
+                </div>
+
+                <!-- Tạm tính giá chi tiết từng món khi đơn đã giặt xong -->
+                <div id="dt-ready-estimate-box" class="hidden rounded-2xl bg-sky-50/90 border border-sky-200 p-3 space-y-2.5 text-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-sky-900">Đề xuất giá (Tạm tính): <span id="dt-ready-estimate-val" class="text-sky-700 text-sm">0 đ</span></span>
+                    <button type="button" id="btn-apply-ready-estimate" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-extrabold shadow-2xs shrink-0 transition-all">Áp dụng</button>
                   </div>
+                  <div id="dt-clothes-kg-row" class="hidden flex items-center justify-between gap-2 p-2 rounded-xl bg-white border border-sky-200">
+                    <label for="dt-clothes-kg-input" class="text-[11px] font-extrabold text-sky-900 flex items-center gap-1.5 shrink-0">
+                      <span>⚖️ Số kg quần áo:</span>
+                    </label>
+                    <div class="flex items-center gap-1.5">
+                      <input id="dt-clothes-kg-input" type="number" step="0.1" min="0" inputmode="decimal" placeholder="VD: 3.5"
+                        class="w-24 h-8 px-2.5 rounded-lg border border-sky-300 focus:border-sky-600 outline-none text-right font-extrabold text-sm text-slate-900 bg-sky-50/40" />
+                      <span class="text-xs font-extrabold text-slate-600">kg</span>
+                    </div>
+                  </div>
+                  <div id="dt-ready-estimate-breakdown" class="space-y-1 pt-1.5 border-t border-sky-200/80 text-[11px] text-slate-700"></div>
                 </div>
 
                 <!-- Nút ĐÃ THANH TOÁN to và rõ ràng -->
@@ -1593,6 +1608,10 @@
                   <button type="button" id="btn-reprint-60x40" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm flex items-center justify-center gap-1.5 transition-all">
                     <i data-lucide="tags" class="w-4 h-4"></i>
                     <span>In lại tem</span>
+                  </button>
+                  <button type="button" id="btn-dt-extra-print" class="py-3 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-sm flex items-center justify-center gap-1.5 transition-all" title="In thêm tem riêng (Quần áo / Mền / Ga gối / Mùng)">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>In thêm tem</span>
                   </button>
                   <button type="button" id="btn-deliver-preview-track" class="py-3 px-3.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center gap-1.5 transition-all" title="Xem QR khách">
                     <i data-lucide="external-link" class="w-4 h-4"></i>
@@ -2245,7 +2264,7 @@
               <form id="pricing-form" class="space-y-3">
                 <div class="grid grid-cols-2 gap-3">
                   <div>
-                    <label for="price-quanao" class="block text-xs font-bold text-slate-700 mb-1">Quần áo (VNĐ)</label>
+                    <label for="price-quanao" class="block text-xs font-bold text-slate-700 mb-1">Quần áo (VNĐ / kg)</label>
                     <input id="price-quanao" type="number" min="0" step="1000" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 font-bold text-sm outline-none focus:border-sky-500" />
                   </div>
                   <div>
@@ -2637,13 +2656,13 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
                     Cập nhật phần mềm
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.7.6</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.7.9</span>
                 </div>
 
                 <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
                   <div class="flex justify-between gap-2">
                     <span class="text-slate-500">Phiên bản:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">v8.7.6</strong>
+                    <strong id="ota-status-label" class="text-emerald-700">v8.7.9</strong>
                   </div>
                   <div class="flex justify-between gap-2 items-center">
                     <span class="text-slate-500">GitHub Auto-Push:</span>
@@ -2825,7 +2844,7 @@
       </footer>
     </main>
 
-    <!-- MOBILE BOTTOM NAV (v8.7.6: Quét QR đặt ở trung tâm như app ngân hàng) -->
+    <!-- MOBILE BOTTOM NAV (v8.7.9: Quét QR đặt ở trung tâm như app ngân hàng) -->
     <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 mobile-bottom-nav px-1.5 pt-1">
       <div class="flex items-end justify-around gap-0.5 max-w-md mx-auto">
         <button type="button" data-tab="receive" id="nav-mobile-receive" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[11px] font-semibold transition-all">
@@ -3233,7 +3252,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v8.7.6';
+      const APP_VERSION = 'v8.7.9';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -6379,7 +6398,7 @@
           const v = Math.max(0, parseInt(inp.value, 10) || 0);
           items[k] = v;
           total += v;
-          estimatedAmount += v * (Number(prices[k]) || 0);
+          if (k !== 'Quần áo') estimatedAmount += v * (Number(prices[k]) || 0);
         });
         return { items, total, estimatedAmount };
       }
@@ -6397,6 +6416,15 @@
             card.classList.add('border-slate-200', 'bg-white', 'border');
           }
         });
+        const qaBtn = document.getElementById('btn-toggle-quanao');
+        const qaLbl = document.getElementById('lbl-toggle-quanao');
+        if (qaBtn && qaLbl) {
+          const hasQa = (items['Quần áo'] || 0) > 0;
+          qaLbl.textContent = hasQa ? '✓ Có quần áo' : '+ Chọn quần áo';
+          qaBtn.className = hasQa
+            ? 'w-full h-9 sm:h-10 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.98] transition-all'
+            : 'w-full h-9 sm:h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all';
+        }
         document.getElementById('form-total-qty').textContent = total;
         document.getElementById('form-total-labels').textContent = total > 0 ? total + 2 : 0;
         const estEl = document.getElementById('form-estimated-amt');
@@ -6414,7 +6442,7 @@
 
         const itemsSummary = ITEM_TYPES
           .filter(k => (items[k] || 0) > 0)
-          .map(k => `${k} ×${items[k]}`)
+          .map(k => k === 'Quần áo' ? `Quần áo (${items[k]} tem)` : `${k} ×${items[k]}`)
           .join(', ') || 'Chưa chọn đồ';
         const dueVN = formatDateVN(dueDate);
 
@@ -7318,19 +7346,47 @@
         }
       }
 
-      function calcEstimatedOrderPrice(order) {
-        if (!order || !order.items) return 0;
+      function formatOrderItemText(order, k) {
+        const qty = Number(order && order.items && order.items[k]) || 0;
+        if (qty <= 0) return '';
+        if (k === 'Quần áo') {
+          const kg = Number(order && order.clothesKg) || 0;
+          return kg > 0 ? `Quần áo (${kg} kg • ${qty} tem)` : `Quần áo (${qty} tem • chờ cân kg)`;
+        }
+        return `${k} ×${qty}`;
+      }
+
+      function getEstimatedPriceBreakdown(order) {
+        if (!order || !order.items) return { total: 0, lines: [], hasClothes: false, clothesKg: 0, missingKg: false };
         const prices = (settings && settings.prices) ? settings.prices : DEFAULT_SETTINGS.prices;
-        let calc = 0;
+        const lines = [];
+        let total = 0;
+        const hasClothes = (Number(order.items['Quần áo']) || 0) > 0;
+        const clothesKg = Math.max(0, Number(order.clothesKg) || 0);
         ITEM_TYPES.forEach(k => {
-          calc += (Number(order.items[k]) || 0) * (Number(prices[k]) || 0);
+          const qty = Number(order.items[k]) || 0;
+          if (qty <= 0) return;
+          const unitPrice = Number(prices[k]) || 0;
+          if (k === 'Quần áo') {
+            const subtotal = Math.round(clothesKg * unitPrice);
+            total += subtotal;
+            lines.push({ name: k, isKg: true, qty: clothesKg, unitPrice, subtotal, pendingKg: clothesKg <= 0 });
+          } else {
+            const subtotal = qty * unitPrice;
+            total += subtotal;
+            lines.push({ name: k, isKg: false, qty, unitPrice, subtotal, pendingKg: false });
+          }
         });
-        return calc;
+        return { total, lines, hasClothes, clothesKg, missingKg: hasClothes && clothesKg <= 0 };
+      }
+
+      function calcEstimatedOrderPrice(order) {
+        return getEstimatedPriceBreakdown(order).total;
       }
 
       function renderDeliverOrderCardHtml(o, idx, todayISO, showQuickContact) {
         const isSelected = o.id === selectedOrderId;
-        const itemsSummary = ITEM_TYPES.filter(k => (o.items[k] || 0) > 0).map(k => `${k} ×${o.items[k]}`).join(', ');
+        const itemsSummary = ITEM_TYPES.filter(k => (o.items[k] || 0) > 0).map(k => formatOrderItemText(o, k)).join(', ');
         const urgentSameDay = isOrderSameDayUrgent(o, todayISO);
         const overdueDays = getOrderOverdueDays(o, todayISO);
         const isOverdue = overdueDays > 0;
@@ -7377,7 +7433,8 @@
             </div>`
           : '';
 
-        const estPrice = o.status === 'ready' ? calcEstimatedOrderPrice(o) : 0;
+        const estBd = o.status === 'ready' ? getEstimatedPriceBreakdown(o) : { total: 0, missingKg: false, clothesKg: 0 };
+        const estPrice = estBd.total;
         let priceHtml = '';
         if (o.amount > 0) {
           priceHtml = `<p class="font-extrabold text-sm ${o.paid ? 'text-emerald-600' : 'text-slate-900'}">${formatVND(o.amount)}</p>`;
@@ -7385,13 +7442,21 @@
           priceHtml = `<p class="font-bold text-xs text-slate-400">Chưa nhập tiền</p>`;
         }
 
-        const readyEstimateBarHtml = (o.status === 'ready' && estPrice > 0)
-          ? `<div class="mt-2 px-2.5 py-1.5 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-between gap-2">
-              <div class="text-[11px] font-extrabold text-sky-900 truncate">
-                Đề xuất giá: <span class="text-sky-700">${formatVND(estPrice)}</span>
-              </div>
-              ${o.amount !== estPrice ? `<button type="button" data-apply-est="${o.id}" class="px-2 py-0.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-extrabold shrink-0">Áp dụng</button>` : `<span class="text-[10px] font-bold text-emerald-700 shrink-0">✓ Đã áp dụng</span>`}
-            </div>`
+        const readyEstimateBarHtml = o.status === 'ready'
+          ? (estBd.missingKg
+            ? `<div class="mt-2 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
+                <div class="text-[11px] font-extrabold text-amber-900 truncate">
+                  ⚖️ Bấm vào đơn để nhập số kg quần áo${estPrice > 0 ? ` (khác: ${formatVND(estPrice)})` : ''}
+                </div>
+              </div>`
+            : (estPrice > 0
+              ? `<div class="mt-2 px-2.5 py-1.5 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-between gap-2">
+                  <div class="text-[11px] font-extrabold text-sky-900 truncate">
+                    Đề xuất giá: <span class="text-sky-700">${formatVND(estPrice)}</span>${estBd.clothesKg > 0 ? ` <span class="font-semibold text-slate-500">(${estBd.clothesKg} kg)</span>` : ''}
+                  </div>
+                  ${o.amount !== estPrice ? `<button type="button" data-apply-est="${o.id}" class="px-2 py-0.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-extrabold shrink-0">Áp dụng</button>` : `<span class="text-[10px] font-bold text-emerald-700 shrink-0">✓ Đã áp dụng</span>`}
+                </div>`
+              : ''))
           : '';
 
         // 4 nút đổi trạng thái nhanh ngay bên ngoài (Chưa giặt | Đang giặt | Giặt xong | Đã giao)
@@ -7639,7 +7704,9 @@
 
         document.getElementById('dt-items-list').innerHTML = ITEM_TYPES
           .filter(k => (order.items[k] || 0) > 0)
-          .map(k => `<span class="px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-bold">${escapeHtml(k)}: <span class="text-sky-700 text-sm">${order.items[k]}</span></span>`).join('');
+          .map(k => k === 'Quần áo'
+            ? `<span class="px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-bold">Quần áo: <span class="text-sky-700 text-sm">${Number(order.clothesKg) > 0 ? `${order.clothesKg} kg` : 'Cân sau giặt'}</span> <span class="text-slate-500 font-semibold">(${order.items[k]} tem)</span></span>`
+            : `<span class="px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-bold">${escapeHtml(k)}: <span class="text-sky-700 text-sm">${order.items[k]}</span></span>`).join('');
 
         const noteWrap = document.getElementById('dt-note-wrap');
         if (order.note) { document.getElementById('dt-note').textContent = order.note; noteWrap.classList.remove('hidden'); }
@@ -7681,16 +7748,51 @@
             ? 'w-full py-3.5 px-5 rounded-2xl border-2 cursor-pointer select-none flex items-center justify-center gap-2.5 text-base font-extrabold shadow-md active:scale-[0.99] transition-all bg-emerald-600 border-emerald-700 text-white'
             : 'w-full py-3.5 px-5 rounded-2xl border-2 cursor-pointer select-none flex items-center justify-center gap-2.5 text-base font-extrabold shadow-sm active:scale-[0.99] transition-all bg-amber-50 border-amber-400 text-amber-900';
         }
-        // Tạm tính giá khi đã giặt xong
+        // Tạm tính giá chi tiết từng món + nhập số kg quần áo khi đã giặt xong
         const readyEstBox = document.getElementById('dt-ready-estimate-box');
         const readyEstVal = document.getElementById('dt-ready-estimate-val');
+        const readyEstBreakdown = document.getElementById('dt-ready-estimate-breakdown');
+        const kgRow = document.getElementById('dt-clothes-kg-row');
+        const kgInp = document.getElementById('dt-clothes-kg-input');
         if (readyEstBox && readyEstVal) {
-          const est = calcEstimatedOrderPrice(order);
-          if (order.status === 'ready' && est > 0) {
-            readyEstVal.textContent = formatVND(est);
+          const bd = getEstimatedPriceBreakdown(order);
+          const showEstBox = order.status === 'ready' && (bd.total > 0 || bd.hasClothes);
+          if (showEstBox) {
+            readyEstVal.textContent = bd.total > 0 ? formatVND(bd.total) : 'Chờ nhập kg';
+            if (kgRow && kgInp) {
+              if (bd.hasClothes) {
+                kgRow.classList.remove('hidden');
+                if (document.activeElement !== kgInp) {
+                  kgInp.value = Number(order.clothesKg) > 0 ? String(order.clothesKg) : '';
+                }
+              } else {
+                kgRow.classList.add('hidden');
+              }
+            }
+            if (readyEstBreakdown) {
+              readyEstBreakdown.innerHTML = bd.lines.map(item => {
+                if (item.isKg) {
+                  return item.pendingKg
+                    ? `<div class="flex items-center justify-between gap-2 text-amber-800">
+                        <span class="font-semibold">Quần áo <span class="text-amber-600 font-normal">(${formatVND(item.unitPrice)}/kg)</span></span>
+                        <span class="font-extrabold">Chưa nhập số kg</span>
+                      </div>`
+                    : `<div class="flex items-center justify-between gap-2">
+                        <span class="font-semibold text-slate-700">Quần áo × ${item.qty} kg <span class="text-slate-400 font-normal">(${formatVND(item.unitPrice)}/kg)</span></span>
+                        <span class="font-extrabold text-slate-900">= ${formatVND(item.subtotal)}</span>
+                      </div>`;
+                }
+                return `<div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-slate-700">${escapeHtml(item.name)} ×${item.qty} <span class="text-slate-400 font-normal">(${formatVND(item.unitPrice)})</span></span>
+                  <span class="font-extrabold text-slate-900">= ${formatVND(item.subtotal)}</span>
+                </div>`;
+              }).join('');
+            }
             readyEstBox.classList.remove('hidden');
           } else {
             readyEstBox.classList.add('hidden');
+            if (kgRow) kgRow.classList.add('hidden');
+            if (readyEstBreakdown) readyEstBreakdown.innerHTML = '';
           }
         }
 
@@ -10247,6 +10349,32 @@
           markOrderNotified(o);
           showToast('Đã sao chép nội dung tin nhắn báo khách!', 'success');
         });
+
+        const btnDtExtraPrint = document.getElementById('btn-dt-extra-print');
+        if (btnDtExtraPrint) {
+          btnDtExtraPrint.addEventListener('click', () => {
+            if (!selectedOrderId) return;
+            openExtraPrintModal(selectedOrderId);
+            extraPrintState.itemType = 'Quần áo';
+            if (typeof renderExtraPrintModalUI === 'function') renderExtraPrintModalUI();
+          });
+        }
+
+        const dtClothesKgInp = document.getElementById('dt-clothes-kg-input');
+        if (dtClothesKgInp) {
+          dtClothesKgInp.addEventListener('input', e => {
+            const o = orders.find(x => x.id === selectedOrderId);
+            if (!o) return;
+            const raw = String(e.target.value || '').replace(',', '.');
+            const parsed = parseFloat(raw);
+            o.clothesKg = (!isNaN(parsed) && parsed > 0) ? Math.round(parsed * 100) / 100 : 0;
+            o.updatedAt = new Date().toISOString();
+            safeSetStorage(STORAGE_KEY_ORDERS, orders);
+            renderDeliverDetail();
+            renderDeliverList();
+            scheduleDebouncedSync();
+          });
+        }
 
         document.getElementById('dt-amount-input').addEventListener('input', e => {
           const o = orders.find(x => x.id === selectedOrderId);
