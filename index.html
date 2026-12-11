@@ -48,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v8.7.1';
+      var BASE_VER = 'v8.7.2';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -882,7 +882,7 @@
 
   <!-- APP SHELL (Hidden until authenticated) -->
   <div id="app-shell" class="hidden min-h-screen flex flex-col">
-    <!-- TOP HEADER (v8.7.1: Khung tên tiệm nổi bật ở giữa, gọn gàng không nút thừa) -->
+    <!-- TOP HEADER (v8.7.2: Khung tên tiệm nổi bật ở giữa, gọn gàng không nút thừa) -->
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 shadow-xs ios-header-safe">
       <div class="max-w-[1400px] mx-auto px-3 sm:px-4 py-2 flex flex-col items-center gap-2">
         <!-- Row 1: Khung tên tiệm nổi bật chính giữa -->
@@ -898,7 +898,7 @@
               </svg>
             </div>
             <h1 id="header-shop-name" class="font-extrabold text-white text-base sm:text-lg md:text-xl tracking-tight truncate">Tiệm giặt ủi Ngọc Trí</h1>
-            <span id="app-version-badge" class="hidden">v8.7.1</span>
+            <span id="app-version-badge" class="hidden">v8.7.2</span>
           </div>
 
           <!-- Nút Cài App gọn bên phải (tự ẩn khi đã cài PWA) -->
@@ -2587,13 +2587,13 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
                     Cập nhật phần mềm
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.7.1</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.7.2</span>
                 </div>
 
                 <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
                   <div class="flex justify-between gap-2">
                     <span class="text-slate-500">Phiên bản:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">v8.7.1</strong>
+                    <strong id="ota-status-label" class="text-emerald-700">v8.7.2</strong>
                   </div>
                   <div class="flex justify-between gap-2 items-center">
                     <span class="text-slate-500">GitHub Auto-Push:</span>
@@ -2766,7 +2766,7 @@
       </footer>
     </main>
 
-    <!-- MOBILE BOTTOM NAV (v8.7.1: Quét QR đặt ở trung tâm như app ngân hàng) -->
+    <!-- MOBILE BOTTOM NAV (v8.7.2: Quét QR đặt ở trung tâm như app ngân hàng) -->
     <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 mobile-bottom-nav px-1.5 pt-1">
       <div class="flex items-end justify-around gap-0.5 max-w-md mx-auto">
         <button type="button" data-tab="receive" id="nav-mobile-receive" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[11px] font-semibold transition-all">
@@ -3174,7 +3174,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v8.7.1';
+      const APP_VERSION = 'v8.7.2';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -4069,12 +4069,18 @@
         pill.textContent = st.label;
         pill.className = `px-3 py-1 rounded-full text-xs font-extrabold ${st.cls}`;
 
+        const activeStepCls = {
+          1: 'p-2 rounded-xl text-center border-2 border-amber-500 bg-amber-50 text-amber-900 text-[11px] font-extrabold shadow-xs scale-[1.03] transition-all',
+          2: 'p-2 rounded-xl text-center border-2 border-sky-500 bg-sky-50 text-sky-900 text-[11px] font-extrabold shadow-xs scale-[1.03] transition-all',
+          3: 'p-2 rounded-xl text-center border-2 border-emerald-500 bg-emerald-50 text-emerald-900 text-[11px] font-extrabold shadow-xs scale-[1.03] transition-all'
+        };
         [1, 2, 3].forEach(n => {
           const el = document.getElementById(`track-step-${n}`);
-          if (n <= st.step) {
-            el.className = 'p-2 rounded-xl text-center border-2 border-sky-500 bg-sky-50 text-sky-900 text-[11px] font-extrabold';
+          if (!el) return;
+          if (n === st.step) {
+            el.className = activeStepCls[n];
           } else {
-            el.className = 'p-2 rounded-xl text-center border border-slate-200 bg-white text-slate-400 text-[11px] font-semibold';
+            el.className = 'p-2 rounded-xl text-center border border-slate-200 bg-slate-50/70 text-slate-400 text-[11px] font-semibold opacity-35 grayscale transition-all';
           }
         });
 
@@ -4112,15 +4118,11 @@
           pubFoot.classList.toggle('hidden', activeTrackIsInternalPreview);
         }
 
+        // Trang khách quét QR không hiện mã QR thanh toán (chỉ hiện số tiền)
         const qrBox = document.getElementById('track-vietqr-box');
         const qrImg = document.getElementById('track-vietqr-img');
-        const qrUrl = buildVietQRUrl(order);
-        if (qrUrl && order.amount > 0 && !order.paid) {
-          qrImg.src = qrUrl;
-          qrBox.classList.remove('hidden');
-        } else {
-          qrBox.classList.add('hidden');
-        }
+        if (qrImg) qrImg.src = '';
+        if (qrBox) qrBox.classList.add('hidden');
 
         document.getElementById('track-call-shop').href = `tel:${(settings.shopPhone || '').replace(/\s+/g, '')}`;
         lucide.createIcons();
