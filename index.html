@@ -48,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v8.6.2';
+      var BASE_VER = 'v8.6.3';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -2750,7 +2750,7 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
                     Cập nhật nhanh 1 chạm
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.6.2</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.6.3</span>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed">
                   Chọn file <strong>.ZIP</strong> hoặc <strong>.HTML</strong> mới <strong>1 lần duy nhất</strong>: cập nhật tức thì trên máy này, tự đẩy ngược lên GitHub để các máy khác tự nhận bản mới và giữ nguyên 100% thông tin, ảnh chụp &amp; cài đặt.
@@ -2759,7 +2759,7 @@
                 <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
                   <div class="flex justify-between gap-2">
                     <span class="text-slate-500">Phiên bản đang chạy:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.6.2)</strong>
+                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.6.3)</strong>
                   </div>
                   <div class="flex justify-between gap-2 items-center">
                     <span class="text-slate-500">Tự đẩy lên GitHub:</span>
@@ -2827,8 +2827,15 @@
                           class="w-full h-9 px-2.5 rounded-lg border border-slate-300 text-[11px] font-mono outline-none focus:border-emerald-600" />
                       </div>
                     </div>
+                    <label class="flex items-start gap-2 cursor-pointer select-none pt-0.5">
+                      <input id="rtdb-auto-provision-toggle" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-emerald-600" />
+                      <span class="text-[11px] text-slate-700 leading-snug">
+                        <strong class="text-slate-900">Tự động bật Realtime (&lt;1s) cho mọi thiết bị mới đăng nhập</strong>
+                        <span class="block text-[10px] text-slate-500">Thiết bị mới được cấp quyền chỉ cần đăng nhập là tự đồng bộ ngay, không cần quét QR (cần gắn GitHub Token để phát cấu hình qua máy chủ).</span>
+                      </span>
+                    </label>
                     <div class="grid grid-cols-2 gap-2 pt-0.5">
-                      <button type="button" id="btn-rtdb-save-config" class="py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition-all">Lưu &amp; Bật Realtime</button>
+                      <button type="button" id="btn-rtdb-save-config" class="py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition-all">Lưu &amp; Phát Realtime</button>
                       <button type="button" id="btn-rtdb-test-conn" class="py-2 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-[11px] transition-all">Kiểm tra &amp; Đồng bộ ngay</button>
                     </div>
                     <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80 text-[10px] text-slate-600 space-y-0.5 leading-relaxed">
@@ -3413,7 +3420,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v8.6.2';
+      const APP_VERSION = 'v8.6.3';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -4888,11 +4895,13 @@
       let _rtdbPushInFlight = false;
       let _rtdbInitialHydrated = false;
 
+      let _discoveredRtdbPublic = null;
       const DEFAULT_RTDB_CONFIG = {
         url: '',
         room: 'ngoctri_main',
         auth: '',
-        enabled: true
+        enabled: true,
+        autoProvision: true
       };
 
       function normalizeRtdbUrl(raw) {
@@ -4916,10 +4925,11 @@
       function loadRtdbConfig() {
         const saved = safeGetStorage(STORAGE_KEY_RTDB_CONFIG) || {};
         return {
-          url: normalizeRtdbUrl(saved.url || ''),
+          url: normalizeRtdbUrl(saved.url || DEFAULT_RTDB_CONFIG.url || ''),
           room: sanitizeRtdbRoom(saved.room || DEFAULT_RTDB_CONFIG.room),
           auth: String(saved.auth || '').trim(),
-          enabled: saved.enabled !== false
+          enabled: saved.enabled !== false,
+          autoProvision: saved.autoProvision !== false
         };
       }
 
@@ -4928,7 +4938,8 @@
           url: normalizeRtdbUrl(cfg && cfg.url),
           room: sanitizeRtdbRoom(cfg && cfg.room),
           auth: String((cfg && cfg.auth) || '').trim(),
-          enabled: !cfg || cfg.enabled !== false
+          enabled: !cfg || cfg.enabled !== false,
+          autoProvision: !cfg || cfg.autoProvision !== false
         };
         safeSetStorage(STORAGE_KEY_RTDB_CONFIG, clean);
         _rtdbInitialHydrated = false;
@@ -4949,10 +4960,12 @@
         const urlEl = document.getElementById('rtdb-url-input');
         const roomEl = document.getElementById('rtdb-room-input');
         const authEl = document.getElementById('rtdb-auth-input');
+        const autoProvEl = document.getElementById('rtdb-auto-provision-toggle');
         const pill = document.getElementById('rtdb-status-pill');
         if (urlEl && !urlEl.matches(':focus')) urlEl.value = cfg.url;
         if (roomEl && !roomEl.matches(':focus')) roomEl.value = cfg.room;
         if (authEl && !authEl.matches(':focus')) authEl.value = cfg.auth;
+        if (autoProvEl) autoProvEl.checked = cfg.autoProvision !== false;
         if (pill) {
           if (cfg.url && _rtdbConnected) {
             pill.textContent = '⚡ Live <1s';
@@ -5109,11 +5122,34 @@
         _rtdbConnected = false;
       }
 
+      function applyAutoProvisionedRtdbIfLoggedIn(rtdbPub) {
+        if (rtdbPub && rtdbPub.url) {
+          _discoveredRtdbPublic = {
+            url: normalizeRtdbUrl(rtdbPub.url),
+            room: sanitizeRtdbRoom(rtdbPub.room || DEFAULT_RTDB_CONFIG.room)
+          };
+        }
+        if (!currentSession || !currentSession.email || !_discoveredRtdbPublic || !_discoveredRtdbPublic.url) return false;
+        const cur = loadRtdbConfig();
+        if (!cur.url || (cur.url === _discoveredRtdbPublic.url && cur.room !== _discoveredRtdbPublic.room)) {
+          saveRtdbConfig({
+            url: _discoveredRtdbPublic.url,
+            room: _discoveredRtdbPublic.room,
+            auth: cur.auth || '',
+            enabled: true,
+            autoProvision: true
+          });
+          pullShopSyncFromFirebaseRTDB(true);
+          return true;
+        }
+        return false;
+      }
+
       function startFirebaseRealtimeStream() {
         stopFirebaseRealtimeStream();
         const cfg = loadRtdbConfig();
         const endpoint = buildRtdbEndpoint(cfg);
-        if (!endpoint || typeof EventSource === 'undefined' || !navigator.onLine) {
+        if (!currentSession || !currentSession.email || !endpoint || typeof EventSource === 'undefined' || !navigator.onLine) {
           refreshRtdbStatusUI(cfg);
           return;
         }
@@ -5511,14 +5547,17 @@
           deletedWageIds,
           deletedAccountEmails
         };
+        const rtdbNow = loadRtdbConfig();
+        if (rtdbNow && rtdbNow.url && rtdbNow.enabled && rtdbNow.autoProvision !== false) {
+          payload.rtdbPublic = { url: rtdbNow.url, room: rtdbNow.room };
+        }
         if (!forCloud) {
           const gh = loadGitHubConfig();
           if (gh && gh.token) {
             payload.ghConfig = { repo: gh.repo, branch: gh.branch, token: gh.token, autoPush: gh.autoPush };
           }
-          const rtdb = loadRtdbConfig();
-          if (rtdb && rtdb.url) {
-            payload.rtdbConfig = { url: rtdb.url, room: rtdb.room, auth: rtdb.auth, enabled: rtdb.enabled };
+          if (rtdbNow && rtdbNow.url) {
+            payload.rtdbConfig = { url: rtdbNow.url, room: rtdbNow.room, auth: rtdbNow.auth, enabled: rtdbNow.enabled, autoProvision: rtdbNow.autoProvision };
           }
         }
         return payload;
@@ -5582,6 +5621,10 @@
           }
         }
 
+        if (data.rtdbPublic && data.rtdbPublic.url) {
+          applyAutoProvisionedRtdbIfLoggedIn(data.rtdbPublic);
+        }
+
         if (data.deletedAccountEmails && typeof data.deletedAccountEmails === 'object') {
           deletedAccountEmails = pruneOldDeletedIds({ ...(deletedAccountEmails || {}), ...data.deletedAccountEmails });
           safeSetStorage(STORAGE_KEY_DELETED_ACCOUNTS, deletedAccountEmails);
@@ -5612,6 +5655,18 @@
             staffAccounts = filteredAccs;
             safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
             changed = true;
+          }
+          // Real-time auto-revoke: if current logged-in staff account was deleted by Admin, immediately disconnect & log out!
+          if (currentSession && currentSession.role !== 'admin' && currentSession.email) {
+            const curEmail = currentSession.email.toLowerCase();
+            const isDeleted = Boolean(deletedAccountEmails && deletedAccountEmails[curEmail]);
+            const activeAcc = staffAccounts.find(a => (a.email || '').toLowerCase() === curEmail);
+            if ((isDeleted && !activeAcc) || (activeAcc && activeAcc.active === false)) {
+              stopFirebaseRealtimeStream();
+              logoutCurrentAccount();
+              showToast('Tài khoản nhân viên này đã bị Admin thu hồi quyền truy cập.', 'error');
+              return true;
+            }
           }
         }
 
@@ -6190,6 +6245,16 @@
         updateAuthGate();
         applyRolePermissionsUI();
         applyFeatureFlags();
+        // Auto-activate Firebase Realtime (<1s) on every newly logged-in authorized device!
+        if (!applyAutoProvisionedRtdbIfLoggedIn(_discoveredRtdbPublic)) {
+          const curRtdb = loadRtdbConfig();
+          if (curRtdb.url && curRtdb.enabled) {
+            startFirebaseRealtimeStream();
+            pullShopSyncFromFirebaseRTDB(true);
+          } else {
+            pullCloudShopSyncIfNewer(true);
+          }
+        }
 
         if (role === 'admin') {
           showToast(`Chào Admin ${currentSession.email}!`, 'success');
@@ -6204,6 +6269,7 @@
       }
 
       function logoutCurrentAccount() {
+        stopFirebaseRealtimeStream();
         currentSession = null;
                 safeRemoveStorage(STORAGE_KEY_SESSION);
         try { sessionStorage.removeItem(STORAGE_KEY_SESSION); } catch (e) {}
@@ -10374,12 +10440,16 @@
           const urlVal = document.getElementById('rtdb-url-input')?.value || '';
           const roomVal = document.getElementById('rtdb-room-input')?.value || DEFAULT_RTDB_CONFIG.room;
           const authVal = document.getElementById('rtdb-auth-input')?.value || '';
-          const saved = saveRtdbConfig({ url: urlVal, room: roomVal, auth: authVal, enabled: true });
+          const autoProv = document.getElementById('rtdb-auto-provision-toggle')?.checked !== false;
+          const saved = saveRtdbConfig({ url: urlVal, room: roomVal, auth: authVal, enabled: true, autoProvision: autoProv });
           await flushAllDataToVaultIDB().catch(() => {});
           if (saved.url) {
-            showToast('⚡ Đã lưu & bật đồng bộ Thời Gian Thực (<1 giây)! Đang đồng bộ ngay...', 'info');
+            showToast('⚡ Đã lưu & bật đồng bộ Thời Gian Thực (<1 giây)! Đang phát cấu hình...', 'info');
             await pullShopSyncFromFirebaseRTDB(true);
             await pushShopSyncToFirebaseRTDB(false, false);
+            if (autoProv && loadGitHubConfig().token) {
+              pushShopSyncToGitHub(true).catch(() => {});
+            }
           } else {
             stopFirebaseRealtimeStream();
             showToast('Đã tắt đồng bộ Realtime (URL đang trống).', 'info');
