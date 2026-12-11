@@ -48,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v8.6.0';
+      var BASE_VER = 'v8.6.2';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -2750,7 +2750,7 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
                     Cập nhật nhanh 1 chạm
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.6.0</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.6.2</span>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed">
                   Chọn file <strong>.ZIP</strong> hoặc <strong>.HTML</strong> mới <strong>1 lần duy nhất</strong>: cập nhật tức thì trên máy này, tự đẩy ngược lên GitHub để các máy khác tự nhận bản mới và giữ nguyên 100% thông tin, ảnh chụp &amp; cài đặt.
@@ -2759,7 +2759,7 @@
                 <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
                   <div class="flex justify-between gap-2">
                     <span class="text-slate-500">Phiên bản đang chạy:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.6.0)</strong>
+                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.6.2)</strong>
                   </div>
                   <div class="flex justify-between gap-2 items-center">
                     <span class="text-slate-500">Tự đẩy lên GitHub:</span>
@@ -3413,7 +3413,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v8.6.0';
+      const APP_VERSION = 'v8.6.2';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -3746,7 +3746,10 @@
       if (settings.bankOwner === 'TIEM GIAT UI SACH THOM') settings.bankOwner = DEFAULT_SETTINGS.bankOwner;
 
       function saveSettingsSafe(markUpdated = true) {
-        if (markUpdated) settings._updatedAt = new Date().toISOString();
+        if (markUpdated) {
+          settings._updatedAt = new Date().toISOString();
+          settings._rev = (Number(settings._rev) || 0) + 1;
+        }
         // Always persist to Cookie & IndexedDB FIRST (immune to localStorage photo quota)
         writeShopSettingsCookie(settings);
         saveSettingsToVaultIDB(settings);
@@ -4965,24 +4968,56 @@
         updateSyncConnectionStatusUI();
       }
 
+      function unwrapRtdbPayload(rawObj) {
+        if (!rawObj || typeof rawObj !== 'object') return null;
+        if (typeof rawObj.payloadJson === 'string' && rawObj.payloadJson.trim()) {
+          try {
+            const inner = JSON.parse(rawObj.payloadJson);
+            if (inner && inner.app === 'GiatUiPro') {
+              if (rawObj.senderId && !inner.senderId) inner.senderId = rawObj.senderId;
+              return inner;
+            }
+          } catch (e) {}
+        }
+        return (rawObj.app === 'GiatUiPro') ? rawObj : null;
+      }
+
+      function validateRtdbUrlOrError(urlStr) {
+        if (!urlStr) return 'Chưa nhập Firebase Database URL.';
+        if (/console\.firebase\.google\.com/i.test(urlStr)) {
+          return 'Bạn đang dán nhầm link trang quản trị (console.firebase.google.com)! Hãy copy link Database dạng https://...firebasedatabase.app ở tab Data.';
+        }
+        if (!/(firebasedatabase\.app|firebaseio\.com)/i.test(urlStr)) {
+          return 'Link chưa đúng định dạng Firebase Realtime Database (phải có đuôi .firebasedatabase.app hoặc .firebaseio.com).';
+        }
+        return '';
+      }
+
       async function pullShopSyncFromFirebaseRTDB(silent = true) {
         const cfg = loadRtdbConfig();
+        const urlErr = validateRtdbUrlOrError(cfg.url);
+        if (urlErr) {
+          if (!silent && cfg.url) showToast(urlErr, 'error');
+          return false;
+        }
         const endpoint = buildRtdbEndpoint(cfg);
         if (!endpoint || !navigator.onLine) return false;
         try {
           const sep = endpoint.includes('?') ? '&' : '?';
           const res = await fetchWithTimeout(`${endpoint}${sep}_t=${Date.now()}`, { cache: 'no-store' }, 8000);
           if (!res.ok) {
-            const errTxt = `Firebase HTTP ${res.status}`;
+            const bodyTxt = await res.text().catch(() => '');
+            const errTxt = `Firebase HTTP ${res.status}${bodyTxt ? ' (' + bodyTxt.slice(0, 80) + ')' : ''}`;
             _lastCloudSyncError = res.status === 401 || res.status === 403
-              ? 'Firebase chặn quyền đọc/ghi — hãy bật Rules Test Mode hoặc thêm Mã bảo mật'
-              : errTxt;
+              ? 'Firebase chặn quyền đọc/ghi (401/403) — hãy vào tab Rules mở quyền cho giatui_sync rồi bấm Publish'
+              : (res.status === 404 ? 'Không tìm thấy Database (404) — kiểm tra lại đúng link .firebasedatabase.app' : errTxt);
             refreshRtdbStatusUI(cfg);
             if (!silent) showToast(_lastCloudSyncError, 'error');
             return false;
           }
-          const data = await res.json();
+          const rawData = await res.json();
           _rtdbInitialHydrated = true;
+          const data = unwrapRtdbPayload(rawData);
           if (!data || data.app !== 'GiatUiPro') {
             return false;
           }
@@ -5005,6 +5040,13 @@
 
       async function pushShopSyncToFirebaseRTDB(silent = true, allowKeepalive = false) {
         const cfg = loadRtdbConfig();
+        const urlErr = validateRtdbUrlOrError(cfg.url);
+        if (urlErr) {
+          _lastCloudSyncError = urlErr;
+          refreshRtdbStatusUI(cfg);
+          if (!silent) showToast(urlErr, 'error');
+          return false;
+        }
         const endpoint = buildRtdbEndpoint(cfg);
         if (!endpoint || !navigator.onLine || _rtdbPushInFlight) return false;
         _rtdbPushInFlight = true;
@@ -5015,19 +5057,30 @@
             _rtdbInitialHydrated = true;
           }
           const payload = buildCompactTransferPayload(true);
-          payload.senderId = CLIENT_INSTANCE_ID;
-          const bodyStr = JSON.stringify(payload);
+          // Wrap inside safe envelope (payloadJson string) so Firebase RTDB NEVER rejects keys containing '.', '/', '#', '$', '[', ']' (like email keys in deletedAccountEmails) and NEVER strips empty arrays!
+          const envelope = {
+            app: 'GiatUiPro',
+            version: APP_VERSION,
+            senderId: CLIENT_INSTANCE_ID,
+            syncedAt: payload.syncedAt,
+            orderCount: Array.isArray(payload.orders) ? payload.orders.length : 0,
+            payloadJson: JSON.stringify(payload)
+          };
+          const bodyStr = JSON.stringify(envelope);
           const fetchOpts = {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: bodyStr
           };
           if (allowKeepalive && bodyStr.length < 60000) fetchOpts.keepalive = true;
-          const res = await fetchWithTimeout(endpoint, fetchOpts, 10000);
+          const res = await fetchWithTimeout(endpoint, fetchOpts, 12000);
           if (!res.ok) {
+            const errBody = await res.text().catch(() => '');
             const msg = res.status === 401 || res.status === 403
-              ? 'Firebase chặn quyền ghi (401/403) — kiểm tra Rules Realtime Database!'
-              : `Firebase PUT HTTP ${res.status}`;
+              ? 'Firebase chặn quyền ghi (401/403) — vào Firebase tab Rules mở read/write cho giatui_sync rồi bấm Publish!'
+              : (res.status === 404
+                ? 'Không tìm thấy Database (404) — kiểm tra lại đúng link .firebasedatabase.app!'
+                : `Firebase PUT HTTP ${res.status}${errBody ? ': ' + errBody.slice(0, 100) : ''}`);
             throw new Error(msg);
           }
           _hasPendingRtdbPush = false;
@@ -5079,14 +5132,16 @@
             try {
               if (!ev || !ev.data || ev.data === 'null') return;
               const msg = JSON.parse(ev.data);
-              const payload = msg && msg.path === '/' ? msg.data : (msg && msg.app === 'GiatUiPro' ? msg : null);
+              const rawNode = msg && msg.path === '/' ? msg.data : msg;
+              const payload = unwrapRtdbPayload(rawNode);
               _rtdbConnected = true;
               _rtdbInitialHydrated = true;
               if (!payload || payload.app !== 'GiatUiPro') {
                 refreshRtdbStatusUI(cfg);
                 return;
               }
-              if (payload.senderId && payload.senderId === CLIENT_INSTANCE_ID) {
+              const sender = (rawNode && rawNode.senderId) || payload.senderId;
+              if (sender && sender === CLIENT_INSTANCE_ID) {
                 refreshRtdbStatusUI(cfg);
                 return;
               }
@@ -5497,11 +5552,14 @@
         let changed = false;
 
         if (data.settings && typeof data.settings === 'object') {
+          const localRev = Number(settings._rev) || 0;
+          const inRev = Number(data.settings._rev) || 0;
           const localTs = Date.parse(settings._updatedAt || 0) || 0;
           const inTs = Date.parse(data.settings._updatedAt || data.syncedAt || 0) || 0;
           const shouldApplySettings = (!isCustomizedShopSettings(settings) && isCustomizedShopSettings(data.settings))
-            || (inTs > localTs)
-            || (!silent && inTs >= localTs);
+            || (inRev > localRev)
+            || (inRev === localRev && inTs > localTs)
+            || (!silent && inRev >= localRev && inTs >= localTs);
           if (shouldApplySettings) {
             const nextSettings = {
               ...DEFAULT_SETTINGS,
@@ -5996,7 +6054,7 @@
         setOtaStepState(1, 'active');
         setOtaProgress(true, 'Bước 1/3: Đang sao lưu & bảo toàn 100% dữ liệu + cài đặt tiệm...');
         try {
-          saveSettingsSafe(true);
+          saveSettingsSafe(false);
           safeSetStorage(STORAGE_KEY_ORDERS, orders);
           safeSetStorage(STORAGE_KEY_ACCOUNTS, staffAccounts);
           safeSetStorage(STORAGE_KEY_WAGES, wageLogs);
@@ -10019,6 +10077,7 @@
               settings.smsTemplate = document.getElementById('set-sms-template')?.value.trim() || settings.smsTemplate;
               saveSettingsSafe(true);
               applyShopBranding();
+              maybeAutoSyncDrive();
             }, 600);
           };
           shopFormEl.addEventListener('input', triggerShopAutoSave);
@@ -10296,8 +10355,9 @@
           };
           saveSettingsSafe(true);
           applyShopBranding();
-          pushDatabaseToDrive(true);
-          showToast('Đã lưu cài đặt cửa tiệm, VietQR & định dạng mã đơn!', 'success');
+          maybeAutoSyncDrive();
+          if (loadRtdbConfig().url) pushShopSyncToFirebaseRTDB(true, false);
+          showToast('Đã lưu & đồng bộ cài đặt cửa tiệm, VietQR & định dạng mã đơn!', 'success');
           if (loadGitHubConfig().token) pushShopSyncToGitHub(true);
         });
 
