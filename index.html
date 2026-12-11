@@ -48,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v8.7.2';
+      var BASE_VER = 'v8.7.5';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -882,7 +882,7 @@
 
   <!-- APP SHELL (Hidden until authenticated) -->
   <div id="app-shell" class="hidden min-h-screen flex flex-col">
-    <!-- TOP HEADER (v8.7.2: Khung tên tiệm nổi bật ở giữa, gọn gàng không nút thừa) -->
+    <!-- TOP HEADER (v8.7.5: Khung tên tiệm nổi bật ở giữa, gọn gàng không nút thừa) -->
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 shadow-xs ios-header-safe">
       <div class="max-w-[1400px] mx-auto px-3 sm:px-4 py-2 flex flex-col items-center gap-2">
         <!-- Row 1: Khung tên tiệm nổi bật chính giữa -->
@@ -898,7 +898,7 @@
               </svg>
             </div>
             <h1 id="header-shop-name" class="font-extrabold text-white text-base sm:text-lg md:text-xl tracking-tight truncate">Tiệm giặt ủi Ngọc Trí</h1>
-            <span id="app-version-badge" class="hidden">v8.7.2</span>
+            <span id="app-version-badge" class="hidden">v8.7.5</span>
           </div>
 
           <!-- Nút Cài App gọn bên phải (tự ẩn khi đã cài PWA) -->
@@ -1161,10 +1161,18 @@
                   </label>
                   <input id="inp-due-date" type="date" required
                     class="w-full h-12 px-4 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none text-base bg-white" />
-                  <div class="flex gap-1.5 mt-2">
-                    <button type="button" data-quick-days="0" class="quick-date-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Hôm nay</button>
-                    <button type="button" data-quick-days="1" class="quick-date-btn text-xs px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold">Ngày mai</button>
-                    <button type="button" data-quick-days="2" class="quick-date-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">+2 ngày</button>
+                  <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+                    <div class="flex gap-1.5">
+                      <button type="button" data-quick-days="0" class="quick-date-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Hôm nay</button>
+                      <button type="button" data-quick-days="1" class="quick-date-btn text-xs px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold">Ngày mai</button>
+                      <button type="button" data-quick-days="2" class="quick-date-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">+2 ngày</button>
+                    </div>
+                    <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg gap-0.5">
+                      <input type="hidden" id="inp-due-period" value="afternoon" />
+                      <button type="button" data-due-period="morning" class="due-period-btn text-xs px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 font-semibold transition-all">Sáng</button>
+                      <button type="button" data-due-period="afternoon" class="due-period-btn text-xs px-2.5 py-1 rounded-md bg-sky-600 text-white font-bold shadow-2xs transition-all">Chiều</button>
+                      <button type="button" data-due-period="evening" class="due-period-btn text-xs px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 font-semibold transition-all">Tối</button>
+                    </div>
                   </div>
                 </div>
                 <div>
@@ -1245,41 +1253,62 @@
           <button type="button" id="btn-sticky-print-receipt"></button>
         </div>
 
-        <!-- Quick Status Summary Bar -->
-        <div class="grid grid-cols-4 gap-2 sm:gap-3">
-          <button type="button" data-filter="all" class="deliver-stat-card bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 p-2.5 sm:p-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between text-center sm:text-left hover:border-slate-400 transition-all">
+        <!-- Thông báo ưu tiên đơn lấy trong hôm nay -->
+        <div id="deliver-urgent-banner" class="hidden rounded-2xl border-2 border-rose-400 bg-rose-50 px-4 py-3 flex items-center justify-between gap-3 shadow-xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 font-extrabold text-base shadow-xs">🔥</span>
+            <div class="min-w-0">
+              <p id="deliver-urgent-title" class="text-xs sm:text-sm font-extrabold text-rose-900">Ưu tiên giặt trước: Có đơn lấy trong hôm nay!</p>
+              <p id="deliver-urgent-sub" class="text-[11px] font-semibold text-rose-700 truncate"></p>
+            </div>
+          </div>
+          <span id="deliver-urgent-count" class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-extrabold shrink-0">0</span>
+        </div>
+
+        <!-- Quick Status Summary Bar (5 cột: Tổng | Chưa giặt | Đang giặt | Giặt xong | Đã giao) -->
+        <div class="grid grid-cols-5 gap-1.5 sm:gap-3">
+          <button type="button" data-filter="all" class="deliver-stat-card bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 p-2 sm:p-3 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between text-center sm:text-left hover:border-slate-400 transition-all">
             <div>
               <p class="text-[10px] sm:text-[11px] text-slate-500 font-bold uppercase truncate">Tổng</p>
-              <p id="stat-total" class="text-lg sm:text-xl font-extrabold text-slate-900">0</p>
+              <p id="stat-total" class="text-base sm:text-xl font-extrabold text-slate-900">0</p>
             </div>
-            <div class="hidden sm:flex w-9 h-9 rounded-xl bg-slate-100 text-slate-600 items-center justify-center">
+            <div class="hidden md:flex w-8 h-8 rounded-xl bg-slate-100 text-slate-600 items-center justify-center">
               <i data-lucide="clipboard-list" class="w-4 h-4"></i>
             </div>
           </button>
-          <button type="button" data-filter="washing" class="deliver-stat-card bg-white rounded-xl sm:rounded-2xl border border-amber-200/80 p-2.5 sm:p-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between text-center sm:text-left hover:border-amber-400 transition-all">
+          <button type="button" data-filter="pending" class="deliver-stat-card bg-white rounded-xl sm:rounded-2xl border border-slate-300/90 p-2 sm:p-3 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between text-center sm:text-left hover:border-slate-500 transition-all">
+            <div>
+              <p class="text-[10px] sm:text-[11px] text-slate-700 font-bold uppercase truncate">Chưa giặt</p>
+              <p id="stat-pending" class="text-base sm:text-xl font-extrabold text-slate-700">0</p>
+            </div>
+            <div class="hidden md:flex w-8 h-8 rounded-xl bg-slate-100 text-slate-700 items-center justify-center">
+              <i data-lucide="clock" class="w-4 h-4"></i>
+            </div>
+          </button>
+          <button type="button" data-filter="washing" class="deliver-stat-card bg-white rounded-xl sm:rounded-2xl border border-amber-200/80 p-2 sm:p-3 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between text-center sm:text-left hover:border-amber-400 transition-all">
             <div>
               <p class="text-[10px] sm:text-[11px] text-amber-700 font-bold uppercase truncate">Đang giặt</p>
-              <p id="stat-washing" class="text-lg sm:text-xl font-extrabold text-amber-600">0</p>
+              <p id="stat-washing" class="text-base sm:text-xl font-extrabold text-amber-600">0</p>
             </div>
-            <div class="hidden sm:flex w-9 h-9 rounded-xl bg-amber-50 text-amber-600 items-center justify-center">
+            <div class="hidden md:flex w-8 h-8 rounded-xl bg-amber-50 text-amber-600 items-center justify-center">
               <i data-lucide="loader-2" class="w-4 h-4"></i>
             </div>
           </button>
-          <button type="button" data-filter="ready" class="deliver-stat-card bg-white rounded-xl sm:rounded-2xl border border-sky-200/80 p-2.5 sm:p-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between text-center sm:text-left hover:border-sky-400 transition-all">
+          <button type="button" data-filter="ready" class="deliver-stat-card bg-white rounded-xl sm:rounded-2xl border border-sky-200/80 p-2 sm:p-3 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between text-center sm:text-left hover:border-sky-400 transition-all">
             <div>
               <p class="text-[10px] sm:text-[11px] text-sky-700 font-bold uppercase truncate">Giặt xong</p>
-              <p id="stat-ready" class="text-lg sm:text-xl font-extrabold text-sky-600">0</p>
+              <p id="stat-ready" class="text-base sm:text-xl font-extrabold text-sky-600">0</p>
             </div>
-            <div class="hidden sm:flex w-9 h-9 rounded-xl bg-sky-50 text-sky-600 items-center justify-center">
+            <div class="hidden md:flex w-8 h-8 rounded-xl bg-sky-50 text-sky-600 items-center justify-center">
               <i data-lucide="sparkles" class="w-4 h-4"></i>
             </div>
           </button>
-          <button type="button" data-filter="delivered" class="deliver-stat-card bg-white rounded-xl sm:rounded-2xl border border-emerald-200/80 p-2.5 sm:p-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between text-center sm:text-left hover:border-emerald-400 transition-all">
+          <button type="button" data-filter="delivered" class="deliver-stat-card bg-white rounded-xl sm:rounded-2xl border border-emerald-200/80 p-2 sm:p-3 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between text-center sm:text-left hover:border-emerald-400 transition-all">
             <div>
               <p class="text-[10px] sm:text-[11px] text-emerald-700 font-bold uppercase truncate">Đã giao</p>
-              <p id="stat-delivered" class="text-lg sm:text-xl font-extrabold text-emerald-600">0</p>
+              <p id="stat-delivered" class="text-base sm:text-xl font-extrabold text-emerald-600">0</p>
             </div>
-            <div class="hidden sm:flex w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 items-center justify-center">
+            <div class="hidden md:flex w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 items-center justify-center">
               <i data-lucide="check-circle-2" class="w-4 h-4"></i>
             </div>
           </button>
@@ -1298,6 +1327,7 @@
               <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
                 <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
                   <button type="button" data-filter="all" class="deliver-filter-btn px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Bảng trạng thái</button>
+                  <button type="button" data-filter="pending" class="deliver-filter-btn px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Chưa giặt</button>
                   <button type="button" data-filter="washing" class="deliver-filter-btn px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Đang giặt</button>
                   <button type="button" data-filter="ready" class="deliver-filter-btn px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Giặt xong</button>
                   <button type="button" data-filter="delivered" class="deliver-filter-btn px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">Đã giao</button>
@@ -1343,7 +1373,11 @@
                 <div class="p-4 sm:p-5 space-y-4">
                   <div>
                     <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Trạng thái xử lý</p>
-                    <div class="grid grid-cols-3 gap-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      <button type="button" data-set-status="pending" class="status-step-btn py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all">
+                        <i data-lucide="clock" class="w-4 h-4"></i>
+                        <span>Chưa giặt</span>
+                      </button>
                       <button type="button" data-set-status="washing" class="status-step-btn py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all">
                         <i data-lucide="loader-2" class="w-4 h-4"></i>
                         <span>Đang giặt</span>
@@ -1771,6 +1805,7 @@
                 <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <select id="db-status-filter" class="h-9 px-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 outline-none focus:border-sky-500">
                     <option value="all">Tất cả trạng thái</option>
+                    <option value="pending">Chưa giặt</option>
                     <option value="washing">Đang giặt</option>
                     <option value="ready">Đã giặt xong</option>
                     <option value="delivered">Đã giao khách</option>
@@ -2587,13 +2622,13 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
                     Cập nhật phần mềm
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.7.2</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.7.5</span>
                 </div>
 
                 <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
                   <div class="flex justify-between gap-2">
                     <span class="text-slate-500">Phiên bản:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">v8.7.2</strong>
+                    <strong id="ota-status-label" class="text-emerald-700">v8.7.5</strong>
                   </div>
                   <div class="flex justify-between gap-2 items-center">
                     <span class="text-slate-500">GitHub Auto-Push:</span>
@@ -2621,7 +2656,16 @@
                   <input id="inp-ota-file" type="file" accept=".zip,.html,application/zip,text/html" class="hidden" />
                 </label>
 
-                <button type="button" id="btn-gh-push-current" class="hidden"></button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" id="btn-check-remote-update" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>Kiểm tra bản mới</span>
+                  </button>
+                  <button type="button" id="btn-gh-push-current" class="py-2.5 px-3 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    <span>Đẩy lên mọi máy</span>
+                  </button>
+                </div>
                 <button type="button" id="btn-ota-reset" class="hidden"></button>
 
                 <!-- Cấu hình Realtime (thu gọn vì đã tự động) -->
@@ -2766,7 +2810,7 @@
       </footer>
     </main>
 
-    <!-- MOBILE BOTTOM NAV (v8.7.2: Quét QR đặt ở trung tâm như app ngân hàng) -->
+    <!-- MOBILE BOTTOM NAV (v8.7.5: Quét QR đặt ở trung tâm như app ngân hàng) -->
     <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 mobile-bottom-nav px-1.5 pt-1">
       <div class="flex items-end justify-around gap-0.5 max-w-md mx-auto">
         <button type="button" data-tab="receive" id="nav-mobile-receive" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[11px] font-semibold transition-all">
@@ -3174,7 +3218,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v8.7.2';
+      const APP_VERSION = 'v8.7.5';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -4059,7 +4103,9 @@
         notFoundEl.classList.add('hidden');
         contentEl.classList.remove('hidden');
 
+        // Khách quét QR không thấy "Chưa giặt" (pending & washing đều hiện chung là "Đang giặt")
         const statusMap = {
+          pending: { label: 'Đang giặt', cls: 'bg-amber-100 text-amber-800', step: 1 },
           washing: { label: 'Đang giặt', cls: 'bg-amber-100 text-amber-800', step: 1 },
           ready: { label: 'Đã giặt xong — Sẵn sàng lấy', cls: 'bg-sky-100 text-sky-800', step: 2 },
           delivered: { label: 'Đã giao khách', cls: 'bg-emerald-100 text-emerald-800', step: 3 }
@@ -4089,7 +4135,7 @@
         document.getElementById('track-customer-phone').textContent = order.customerPhone;
         document.getElementById('track-items').textContent = `${itemsStr} (Tổng ${order.totalQty} món)`;
         document.getElementById('track-received-at').textContent = formatDateTimeVN(order.receivedAt);
-        document.getElementById('track-due-date').textContent = formatDateVN(order.dueDate);
+        document.getElementById('track-due-date').textContent = formatDueDateTimeVN(order);
 
         const noteRow = document.getElementById('track-note-row');
         if (order.note) {
@@ -5360,6 +5406,17 @@
         if (!data || typeof data !== 'object') return false;
         let changed = false;
 
+        // Instant cross-device version sync: if another device is running a newer version, immediately watch & auto-update
+        if (data.version && typeof data.version === 'string') {
+          const inVer = data.version.trim();
+          const vCmp = (typeof window.__giatUiCompareVer === 'function')
+            ? window.__giatUiCompareVer(inVer, APP_VERSION)
+            : (inVer && inVer !== APP_VERSION ? 1 : 0);
+          if (vCmp > 0) {
+            startFastRemoteUpdateWatch(inVer);
+          }
+        }
+
         if (data.settings && typeof data.settings === 'object') {
           const localRev = Number(settings._rev) || 0;
           const inRev = Number(data.settings._rev) || 0;
@@ -5559,13 +5616,47 @@
 
 
       let versionCheckInFlight = false;
+      let _fastUpdateWatchTimer = null;
+      let _fastUpdateWatchTarget = '';
+      let _fastUpdateWatchTries = 0;
+
+      function startFastRemoteUpdateWatch(targetVer) {
+        if (!targetVer || !/^https?:$/i.test(window.location.protocol)) return;
+        const cmp = (typeof window.__giatUiCompareVer === 'function')
+          ? window.__giatUiCompareVer(targetVer, APP_VERSION)
+          : (targetVer !== APP_VERSION ? 1 : 0);
+        if (cmp <= 0) return;
+        if (_fastUpdateWatchTimer && _fastUpdateWatchTarget === targetVer) return;
+        if (_fastUpdateWatchTimer) { clearInterval(_fastUpdateWatchTimer); _fastUpdateWatchTimer = null; }
+        _fastUpdateWatchTarget = targetVer;
+        _fastUpdateWatchTries = 0;
+        checkRemoteVersionAndAutoUpdate(false);
+        _fastUpdateWatchTimer = setInterval(() => {
+          _fastUpdateWatchTries++;
+          if (_fastUpdateWatchTries > 18) {
+            clearInterval(_fastUpdateWatchTimer);
+            _fastUpdateWatchTimer = null;
+            return;
+          }
+          if (navigator.onLine) checkRemoteVersionAndAutoUpdate(false);
+        }, 8000);
+      }
+
       async function checkRemoteVersionAndAutoUpdate(manual = false) {
-        if (versionCheckInFlight || !/^https?:$/i.test(window.location.protocol)) return false;
+        if (versionCheckInFlight || !/^https?:$/i.test(window.location.protocol)) {
+          if (manual && !/^https?:$/i.test(window.location.protocol)) {
+            showToast('Chức năng tự cập nhật chỉ chạy khi mở trên web (Cloudflare Pages).', 'info');
+          }
+          return false;
+        }
         versionCheckInFlight = true;
         try {
           if (vaultHydrationPromise) { try { await vaultHydrationPromise; } catch (e) {} }
           const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
-          if (!res.ok) return false;
+          if (!res.ok) {
+            if (manual) showToast('Không kiểm tra được phiên bản từ máy chủ.', 'error');
+            return false;
+          }
           const ct = (res.headers.get('content-type') || '').toLowerCase();
           if (ct && !ct.includes('json') && !ct.includes('text/plain')) return false;
           const info = await res.json();
@@ -5575,16 +5666,48 @@
             ? window.__giatUiCompareVer(remoteVer, APP_VERSION)
             : (remoteVer !== APP_VERSION ? 1 : 0);
           if (cmp > 0) {
-            const guardKey = 'giatui_auto_upgraded_' + remoteVer;
-            if (!manual && sessionStorage.getItem(guardKey)) return false;
-            sessionStorage.setItem(guardKey, '1');
+            // Smart cooldown instead of permanent lockout so CDN propagation delay never traps a device on old version
+            const guardKey = 'giatui_auto_upgraded_meta_' + remoteVer;
+            let meta = { tries: 0, lastAt: 0 };
+            try { meta = JSON.parse(sessionStorage.getItem(guardKey) || '{}') || meta; } catch (e) {}
+            const now = Date.now();
+            if (!manual && (meta.tries >= 3 || (now - (meta.lastAt || 0)) < 12000)) return false;
+
+            // Fetch fresh index.html first and verify it actually contains the new version (prevents stale CDN reload loop)
+            const baseUrl = window.location.origin + window.location.pathname;
+            let freshHtml = '';
+            try {
+              const htmlRes = await fetch(`${baseUrl}?v=${encodeURIComponent(remoteVer)}&t=${now}`, { cache: 'no-store' });
+              if (htmlRes && htmlRes.ok) {
+                const txt = await htmlRes.text();
+                const vm = txt.match(/const APP_VERSION\s*=\s*'([^']+)'/);
+                const fetchedVer = vm ? vm[1].trim() : '';
+                const fCmp = fetchedVer && typeof window.__giatUiCompareVer === 'function'
+                  ? window.__giatUiCompareVer(fetchedVer, APP_VERSION)
+                  : (fetchedVer && fetchedVer !== APP_VERSION ? 1 : 0);
+                if (fCmp > 0 && /<\/html>/i.test(txt)) {
+                  freshHtml = txt;
+                } else if (!manual) {
+                  // Cloudflare Pages is still deploying index.html — wait for next poll without burning retries
+                  startFastRemoteUpdateWatch(remoteVer);
+                  return false;
+                }
+              }
+            } catch (e) {}
+
+            sessionStorage.setItem(guardKey, JSON.stringify({ tries: (meta.tries || 0) + 1, lastAt: now }));
+            if (_fastUpdateWatchTimer) { clearInterval(_fastUpdateWatchTimer); _fastUpdateWatchTimer = null; }
             showToast(`Phát hiện bản mới ${remoteVer} — đang bảo toàn dữ liệu & tự động cập nhật...`, 'info');
             saveSettingsSafe(false);
             await flushAllDataToVaultIDB();
             try {
-              const otaRec = await getOtaBundleLocal();
-              if (otaRec && otaRec.version && typeof window.__giatUiCompareVer === 'function' && window.__giatUiCompareVer(otaRec.version, remoteVer) <= 0) {
-                await clearOtaBundleLocal();
+              if (freshHtml) {
+                await saveOtaBundleLocal(remoteVer, freshHtml, `auto-${remoteVer}.html`);
+              } else {
+                const otaRec = await getOtaBundleLocal();
+                if (otaRec && otaRec.version && typeof window.__giatUiCompareVer === 'function' && window.__giatUiCompareVer(otaRec.version, remoteVer) <= 0) {
+                  await clearOtaBundleLocal();
+                }
               }
             } catch (e) {}
             try {
@@ -5600,12 +5723,15 @@
                 }
               }
             } catch (e) {}
-            const baseUrl = window.location.origin + window.location.pathname;
             window.location.replace(`${baseUrl}?v=${encodeURIComponent(remoteVer)}&t=${Date.now()}${window.location.hash || ''}`);
             return true;
           }
+          if (manual) {
+            showToast(`Thiết bị đang dùng bản mới nhất (${APP_VERSION}).`, 'success');
+          }
           return false;
         } catch (e) {
+          if (manual) showToast('Lỗi kiểm tra bản mới: ' + (e && e.message ? e.message : 'mất mạng'), 'error');
           return false;
         } finally {
           versionCheckInFlight = false;
@@ -5946,7 +6072,13 @@
           if (ghCfg.token && ghCfg.autoPush && navigator.onLine) {
             try {
               await pushBundleToGitHub({ 'index.html': htmlContent, 'version.json': JSON.stringify({ version: detectedVer, build: Date.now() }, null, 2), ...extraGitHubFiles }, detectedVer);
-              showToast(`Đã cập nhật ${detectedVer} & đẩy ngược lên GitHub thành công!`, 'success');
+              try {
+                const rtdbCfg = loadRtdbConfig();
+                if (rtdbCfg.url && rtdbCfg.enabled) {
+                  await pushShopSyncToFirebaseRTDB(true, false);
+                }
+              } catch (e) {}
+              showToast(`Đã cập nhật ${detectedVer} & phát tín hiệu tự cập nhật tới mọi thiết bị!`, 'success');
             } catch (ghErr) {
               showToast(`Đã cập nhật máy này lên ${detectedVer} (GitHub lỗi: ${ghErr.message})`, 'info');
             }
@@ -6072,7 +6204,7 @@
           // Live clickable URL when hosted on Cloudflare Pages / GitHub Pages / Vercel so iPhone Camera opens live status immediately!
           return trackUrl;
         }
-        const statusMap = { washing: 'Dang giat', ready: 'Da giat xong', delivered: 'Da giao' };
+        const statusMap = { pending: 'Dang giat', washing: 'Dang giat', ready: 'Da giat xong', delivered: 'Da giao' };
         const itemsText = ITEM_TYPES
           .filter(k => (order.items[k] || 0) > 0)
           .map(k => `${k}:${order.items[k]}`)
@@ -6276,7 +6408,8 @@
         document.getElementById('live-label-qty').textContent = total;
         document.getElementById('live-label-total').textContent = Math.max(1, total);
         const dueFullVN = formatDueDateWithWeekday(dueDate);
-        document.getElementById('live-label-due').textContent = dueFullVN;
+        const duePeriodLbl = getDuePeriodLabel(document.getElementById('inp-due-period')?.value || 'afternoon');
+        document.getElementById('live-label-due').textContent = duePeriodLbl ? `${duePeriodLbl} ${dueFullVN}` : dueFullVN;
         const createdEl = document.getElementById('live-label-created');
         if (createdEl) createdEl.textContent = 'Tạo: ' + formatCompactCreatedVN(new Date().toISOString());
         const headerDueEl = document.getElementById('header-due-date-badge');
@@ -6346,6 +6479,7 @@
         document.getElementById('inp-phone').value = '';
         document.getElementById('inp-note').value = '';
         document.getElementById('inp-due-date').value = getTodayISO(1);
+        setReceiveDuePeriodUI('afternoon');
         document.querySelectorAll('.qty-input').forEach(inp => { inp.value = inp.dataset.key === 'Quần áo' ? 1 : 0; });
         pendingPhotos = [];
         renderPendingPhotos();
@@ -6393,7 +6527,7 @@
         let matched = orders.filter(o => o.status !== 'delivered');
         if (q) {
           matched = matched.filter(o => {
-            const hay = removeVietnameseTones(`${o.id} ${o.customerName} ${o.customerPhone || ''} ${formatDateVN(o.dueDate)}`).toLowerCase();
+            const hay = removeVietnameseTones(`${o.id} ${o.customerName} ${o.customerPhone || ''} ${formatDueDateTimeVN(o)}`).toLowerCase();
             return hay.includes(q);
           });
         }
@@ -6410,7 +6544,7 @@
                 <span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(o.customerName)}</span>
                 ${getStatusBadgeHtml(o.status)}
               </div>
-              <p class="text-xs text-slate-500 mt-0.5 truncate">${o.id} • SL: <strong>${o.totalQty}</strong> • Lấy: ${formatDateVN(o.dueDate)}</p>
+              <p class="text-xs text-slate-500 mt-0.5 truncate">${o.id} • SL: <strong>${o.totalQty}</strong> • Lấy: ${formatDueDateTimeVN(o)}</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               ${o.status !== 'delivered' ? `<button type="button" data-extra-print="${o.id}" class="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1" title="In thêm tem">
@@ -6536,7 +6670,7 @@
       function getExtraLabelDefinitions(order, itemCount, itemsSummary) {
         const tpl = settings.labelTemplates || DEFAULT_SETTINGS.labelTemplates;
         const createdShort = formatCompactCreatedVN(order.receivedAt);
-        const dueFull = formatDueDateWithWeekday(order.dueDate);
+        const dueFull = formatDueDateWithWeekdayAndPeriod(order);
         const itemsLine = `${itemsSummary || 'Đồ giặt'} (SL:${itemCount})`;
         const shopFooter = order.note
           ? `GC: ${order.note} • ${settings.shopName}`
@@ -6626,7 +6760,7 @@
               <div class="print-label-name">${escapeHtml(order.customerName)}</div>
               <div class="print-label-item">${escapeHtml(entry.typeName)} (${entry.typeIndex}/${entry.typeTotal})</div>
               <div class="print-label-qty">SL: ${itemCount} (Tem ${i}/${itemCount})</div>
-              <div class="print-label-due">Giao: ${escapeHtml(formatDueDateWithWeekday(order.dueDate))}</div>
+              <div class="print-label-due">Giao: ${escapeHtml(formatDueDateWithWeekdayAndPeriod(order))}</div>
               <div style="font-size:6.2pt;color:#222;">Nhận: ${escapeHtml(formatCompactCreatedVN(order.receivedAt))}</div>
             </div>
             <div id="${qrWrapId}" class="print-label-qr"></div>
@@ -6929,7 +7063,7 @@
               <div class="print-label-name">${escapeHtml(order.customerName)}</div>
               <div class="print-label-item">${escapeHtml(extraPrintState.itemType)} • ${tagLabel}</div>
               <div class="print-label-qty">${escapeHtml(seqText)}</div>
-              <div class="print-label-due">Giao: ${escapeHtml(formatDueDateWithWeekday(order.dueDate))}</div>
+              <div class="print-label-due">Giao: ${escapeHtml(formatDueDateWithWeekdayAndPeriod(order))}</div>
               <div style="font-size:6.2pt;color:#222;">Nhận: ${escapeHtml(formatCompactCreatedVN(order.receivedAt))}</div>
             </div>
             <div id="${qrWrapId}" class="print-label-qr"></div>
@@ -6979,17 +7113,103 @@
       // ============================================================
       // 12. PART 2: DELIVER TAB (GROUPED BY DAY + QUICK CONTACT)
       // ============================================================
+      function getDuePeriodLabel(period) {
+        if (period === 'morning') return 'Sáng';
+        if (period === 'afternoon') return 'Chiều';
+        if (period === 'evening') return 'Tối';
+        return '';
+      }
+
+      function getDuePeriodRank(period) {
+        if (period === 'morning') return 1;
+        if (period === 'afternoon') return 2;
+        if (period === 'evening') return 3;
+        return 2;
+      }
+
+      function formatDueDateTimeVN(orderOrDate, explicitPeriod) {
+        let dStr = '', per = '';
+        if (orderOrDate && typeof orderOrDate === 'object') {
+          dStr = orderOrDate.dueDate || '';
+          per = orderOrDate.duePeriod || '';
+        } else {
+          dStr = orderOrDate || '';
+          per = explicitPeriod || '';
+        }
+        const datePart = formatDateVN(dStr);
+        const pLabel = getDuePeriodLabel(per);
+        return pLabel ? `${pLabel} ${datePart}` : datePart;
+      }
+
+      function formatDueDateWithWeekdayAndPeriod(order) {
+        if (!order) return '';
+        const base = formatDueDateWithWeekday(order.dueDate);
+        const pLabel = getDuePeriodLabel(order.duePeriod);
+        return pLabel ? `${pLabel} ${base}` : base;
+      }
+
+      function isOrderSameDayUrgent(order, todayISO) {
+        if (!order) return false;
+        if (order.status !== 'pending' && order.status !== 'washing') return false;
+        const d = getISODateOnly(order.dueDate);
+        return Boolean(d && d <= todayISO);
+      }
+
+      function setReceiveDuePeriodUI(period) {
+        const val = (period === 'morning' || period === 'evening') ? period : 'afternoon';
+        const inp = document.getElementById('inp-due-period');
+        if (inp) inp.value = val;
+        document.querySelectorAll('.due-period-btn').forEach(btn => {
+          const active = btn.dataset.duePeriod === val;
+          btn.className = active
+            ? 'due-period-btn text-xs px-2.5 py-1 rounded-md bg-sky-600 text-white font-bold shadow-2xs transition-all'
+            : 'due-period-btn text-xs px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 font-semibold transition-all';
+        });
+      }
+
       function getStatusBadgeHtml(status) {
+        if (status === 'pending') return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-800 shrink-0">Chưa giặt</span>`;
         if (status === 'washing') return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 shrink-0">Đang giặt</span>`;
         if (status === 'ready') return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 shrink-0">Giặt xong</span>`;
         return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 shrink-0">Đã giao</span>`;
       }
 
       function renderDeliverStats() {
-        document.getElementById('stat-total').textContent = orders.length;
-        document.getElementById('stat-washing').textContent = orders.filter(o => o.status === 'washing').length;
-        document.getElementById('stat-ready').textContent = orders.filter(o => o.status === 'ready').length;
-        document.getElementById('stat-delivered').textContent = orders.filter(o => o.status === 'delivered').length;
+        const todayISO = getTodayISO(0);
+        const pendingOrders = orders.filter(o => o.status === 'pending');
+        const washingOrders = orders.filter(o => o.status === 'washing');
+        const readyOrders = orders.filter(o => o.status === 'ready');
+        const deliveredOrders = orders.filter(o => o.status === 'delivered');
+
+        const elTot = document.getElementById('stat-total');
+        const elPen = document.getElementById('stat-pending');
+        const elWas = document.getElementById('stat-washing');
+        const elRdy = document.getElementById('stat-ready');
+        const elDel = document.getElementById('stat-delivered');
+        if (elTot) elTot.textContent = orders.length;
+        if (elPen) elPen.textContent = pendingOrders.length;
+        if (elWas) elWas.textContent = washingOrders.length;
+        if (elRdy) elRdy.textContent = readyOrders.length;
+        if (elDel) elDel.textContent = deliveredOrders.length;
+
+        // Cập nhật thông báo ưu tiên đơn lấy trong hôm nay
+        const urgPending = pendingOrders.filter(o => isOrderSameDayUrgent(o, todayISO));
+        const urgWashing = washingOrders.filter(o => isOrderSameDayUrgent(o, todayISO));
+        const urgTotal = urgPending.length + urgWashing.length;
+        const urgBanner = document.getElementById('deliver-urgent-banner');
+        const urgTitle = document.getElementById('deliver-urgent-title');
+        const urgSub = document.getElementById('deliver-urgent-sub');
+        const urgCount = document.getElementById('deliver-urgent-count');
+        if (urgBanner) {
+          if (urgTotal > 0) {
+            urgBanner.classList.remove('hidden');
+            if (urgTitle) urgTitle.textContent = `Ưu tiên giặt trước: Có ${urgTotal} đơn cần lấy trong hôm nay!`;
+            if (urgSub) urgSub.textContent = `${urgPending.length} đơn Chưa giặt • ${urgWashing.length} đơn Đang giặt (đã tô đỏ nổi bật)`;
+            if (urgCount) urgCount.textContent = String(urgTotal);
+          } else {
+            urgBanner.classList.add('hidden');
+          }
+        }
       }
 
       let deliverDraggingOrderId = null;
@@ -7024,6 +7244,8 @@
           showToast(est > 0 ? `Đã chuyển "Giặt xong" • Đề xuất: ${formatVND(est)}` : 'Đã chuyển sang "Giặt xong"', 'info');
         } else if (o.status === 'delivered') {
           showToast(releasedLabel ? `Đã giao & thu tiền • Giải phóng ${releasedLabel}` : `Đã giao & đánh dấu Đã thanh toán (${o.customerName})`, 'success');
+        } else if (o.status === 'pending') {
+          showToast(`Đã chuyển "${o.customerName}" sang Chưa giặt`, 'info');
         } else {
           showToast(`Đã chuyển "${o.customerName}" sang Đang giặt`, 'info');
         }
@@ -7042,9 +7264,29 @@
       function renderDeliverOrderCardHtml(o, idx, todayISO, showQuickContact) {
         const isSelected = o.id === selectedOrderId;
         const itemsSummary = ITEM_TYPES.filter(k => (o.items[k] || 0) > 0).map(k => `${k} ×${o.items[k]}`).join(', ');
-        const accentCls = o.status === 'delivered'
-          ? 'border-l-emerald-500'
-          : (o.status === 'ready' ? 'border-l-sky-500' : 'border-l-amber-500');
+        const urgentSameDay = isOrderSameDayUrgent(o, todayISO);
+        const isOverdue = urgentSameDay && getISODateOnly(o.dueDate) < todayISO;
+
+        const accentCls = urgentSameDay
+          ? 'border-l-rose-600'
+          : (o.status === 'delivered'
+            ? 'border-l-emerald-500'
+            : (o.status === 'ready'
+              ? 'border-l-sky-500'
+              : (o.status === 'pending' ? 'border-l-slate-600' : 'border-l-amber-500')));
+
+        const cardSurfaceCls = urgentSameDay
+          ? 'bg-rose-50/95 hover:bg-rose-100/80 border-rose-500 ring-1 ring-rose-300 shadow-sm'
+          : (isSelected
+            ? 'bg-sky-50/95 border-sky-500 shadow-md'
+            : 'bg-white hover:bg-slate-50/80 border-slate-200/90 shadow-xs');
+
+        const urgentBannerHtml = urgentSameDay
+          ? `<div class="mb-2 px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-between gap-1">
+              <span>🔥 ${isOverdue ? 'QUÁ HẠN — GIẶT GẤP' : 'LẤY TRONG HÔM NAY — GIẶT TRƯỚC'}</span>
+              <span>${escapeHtml(formatDueDateTimeVN(o))}</span>
+            </div>`
+          : '';
 
         const allPhotos = [
           ...(Array.isArray(o.afterPhotos) ? o.afterPhotos : []),
@@ -7065,7 +7307,6 @@
           priceHtml = `<p class="font-bold text-xs text-slate-400">Chưa nhập tiền</p>`;
         }
 
-        // Hiện tạm tính đề xuất giá nổi bật khi đã giặt xong
         const readyEstimateBarHtml = (o.status === 'ready' && estPrice > 0)
           ? `<div class="mt-2 px-2.5 py-1.5 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-between gap-2">
               <div class="text-[11px] font-extrabold text-sky-900 truncate">
@@ -7075,9 +7316,10 @@
             </div>`
           : '';
 
-        // Nút đổi trạng thái nhanh ngay bên ngoài (không cần bấm vào trong)
+        // 4 nút đổi trạng thái nhanh ngay bên ngoài (Chưa giặt | Đang giặt | Giặt xong | Đã giao)
         const quickStatusBtnsHtml = `
-          <div class="mt-2 grid grid-cols-3 gap-1">
+          <div class="mt-2 grid grid-cols-4 gap-1">
+            <button type="button" data-quick-status="pending" data-order-id="${o.id}" class="py-1.5 px-1 rounded-lg text-[10px] font-extrabold transition-all ${o.status === 'pending' ? 'bg-slate-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'}">Chưa giặt</button>
             <button type="button" data-quick-status="washing" data-order-id="${o.id}" class="py-1.5 px-1 rounded-lg text-[10px] font-extrabold transition-all ${o.status === 'washing' ? 'bg-amber-500 text-white shadow-2xs' : 'bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-800'}">Đang giặt</button>
             <button type="button" data-quick-status="ready" data-order-id="${o.id}" class="py-1.5 px-1 rounded-lg text-[10px] font-extrabold transition-all ${o.status === 'ready' ? 'bg-sky-600 text-white shadow-2xs' : 'bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-800'}">Giặt xong</button>
             <button type="button" data-quick-status="delivered" data-order-id="${o.id}" class="py-1.5 px-1 rounded-lg text-[10px] font-extrabold transition-all ${o.status === 'delivered' ? 'bg-emerald-600 text-white shadow-2xs' : 'bg-slate-100 hover:bg-emerald-100 text-slate-600 hover:text-emerald-800'}">Đã giao</button>
@@ -7085,12 +7327,13 @@
         `;
 
         return `
-          <div draggable="true" data-deliver-drag-id="${o.id}" data-select-order="${o.id}" class="rounded-2xl p-3 cursor-pointer transition-all border-2 border-l-[5px] ${accentCls} ${isSelected ? 'bg-sky-50/95 border-sky-500 shadow-md' : 'bg-white hover:bg-slate-50/80 border-slate-200/90 shadow-xs'}">
-            <div class="flex items-start justify-between gap-2 pb-2 border-b border-slate-100">
+          <div draggable="true" data-deliver-drag-id="${o.id}" data-select-order="${o.id}" class="rounded-2xl p-3 cursor-pointer transition-all border-2 border-l-[5px] ${accentCls} ${cardSurfaceCls}">
+            ${urgentBannerHtml}
+            <div class="flex items-start justify-between gap-2 pb-2 border-b ${urgentSameDay ? 'border-rose-200' : 'border-slate-100'}">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1 rounded-md bg-slate-900 text-white text-[10px] font-extrabold">#${idx + 1}</span>
-                  <span class="font-extrabold text-slate-900 text-sm truncate">${escapeHtml(o.customerName)}</span>
+                  <span class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1 rounded-md ${urgentSameDay ? 'bg-rose-600' : 'bg-slate-900'} text-white text-[10px] font-extrabold">#${idx + 1}</span>
+                  <span class="font-extrabold ${urgentSameDay ? 'text-rose-950' : 'text-slate-900'} text-sm truncate">${escapeHtml(o.customerName)}</span>
                   ${o.shelfLocation && o.shelfLocation.shelfId ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10px] font-extrabold">📍 ${escapeHtml(getOrderShelfLabel(o))}</span>` : ''}
                 </div>
                 <p class="text-[11px] text-slate-500 mt-0.5 font-mono truncate">${o.id} • ${escapeHtml(o.customerPhone)}</p>
@@ -7101,12 +7344,12 @@
               </div>
             </div>
 
-            <div class="mt-2 grid grid-cols-2 gap-1 text-[11px] bg-slate-50/90 rounded-lg px-2 py-1.5 border border-slate-200/60">
+            <div class="mt-2 grid grid-cols-2 gap-1 text-[11px] ${urgentSameDay ? 'bg-white/90 border-rose-200' : 'bg-slate-50/90 border-slate-200/60'} rounded-lg px-2 py-1.5 border">
               <div class="text-slate-600 truncate">
                 <span class="text-slate-400">Giặt:</span> <strong class="text-slate-800">${formatShortTimeVN(o.receivedAt)}</strong>
               </div>
               <div class="text-slate-600 text-right truncate">
-                <span class="text-slate-400">Lấy:</span> <strong class="${o.dueDate <= todayISO && o.status !== 'delivered' ? 'text-rose-600' : 'text-sky-700'}">${formatDateVN(o.dueDate)}</strong>
+                <span class="text-slate-400">Lấy:</span> <strong class="${o.dueDate <= todayISO && o.status !== 'delivered' ? 'text-rose-600' : 'text-sky-700'}">${escapeHtml(formatDueDateTimeVN(o))}</strong>
               </div>
               <div class="col-span-2 text-slate-600 truncate border-t border-slate-200/60 pt-1 mt-0.5">
                 ${escapeHtml(itemsSummary)} <strong class="text-slate-800">(${o.totalQty} món)</strong>
@@ -7160,7 +7403,7 @@
           if (deliverFilter !== 'all' && o.status !== deliverFilter) return false;
           if (!q) return true;
           const shelfTxt = getOrderShelfLabel(o);
-          const hay = removeVietnameseTones(`${o.id} ${o.customerName} ${o.customerPhone} ${formatDateVN(o.dueDate)} ${shelfTxt}`).toLowerCase();
+          const hay = removeVietnameseTones(`${o.id} ${o.customerName} ${o.customerPhone} ${formatDueDateTimeVN(o)} ${shelfTxt}`).toLowerCase();
           return hay.includes(q);
         });
 
@@ -7169,24 +7412,35 @@
           return;
         }
 
-        // Sắp xếp tăng dần: người lấy sớm hơn hiện từ trên xuống dưới
+        // Sắp xếp tăng dần theo thời gian lấy (ngày lấy sớm -> buổi Sáng/Chiều/Tối -> giờ nhận sớm)
         const sortOrders = arr => [...arr].sort((a, b) => {
-          const ka = deliverGroupMode === 'dueDate' ? (getISODateOnly(a.dueDate) || '9999-99-99') : (getISODateOnly(a.receivedAt) || '9999-99-99');
-          const kb = deliverGroupMode === 'dueDate' ? (getISODateOnly(b.dueDate) || '9999-99-99') : (getISODateOnly(b.receivedAt) || '9999-99-99');
-          return ka.localeCompare(kb) || String(a.receivedAt || '').localeCompare(String(b.receivedAt || ''));
+          if (deliverGroupMode === 'dueDate') {
+            const da = getISODateOnly(a.dueDate) || '9999-99-99';
+            const db = getISODateOnly(b.dueDate) || '9999-99-99';
+            const cmpDate = da.localeCompare(db);
+            if (cmpDate !== 0) return cmpDate;
+            const cmpPeriod = getDuePeriodRank(a.duePeriod) - getDuePeriodRank(b.duePeriod);
+            if (cmpPeriod !== 0) return cmpPeriod;
+            return String(a.receivedAt || '').localeCompare(String(b.receivedAt || ''));
+          } else {
+            const ra = getISODateOnly(a.receivedAt) || '9999-99-99';
+            const rb = getISODateOnly(b.receivedAt) || '9999-99-99';
+            return ra.localeCompare(rb) || String(a.receivedAt || '').localeCompare(String(b.receivedAt || ''));
+          }
         });
 
         const showQuickContact = settings.features ? settings.features.quickContact !== false : true;
         const todayISO = getTodayISO(0);
 
         if (deliverFilter === 'all') {
-          // Bảng trạng thái 3 cột (hỗ trợ kéo thả trên máy tính)
+          // Bảng trạng thái 4 cột: Chưa giặt | Đang giặt | Giặt xong | Đã giao
           const cols = [
+            { key: 'pending', title: 'Chưa giặt', hdr: 'bg-slate-700 text-white', border: 'border-slate-300', bg: 'bg-slate-100/70' },
             { key: 'washing', title: 'Đang giặt', hdr: 'bg-amber-500 text-white', border: 'border-amber-200', bg: 'bg-amber-50/40' },
             { key: 'ready', title: 'Giặt xong', hdr: 'bg-sky-600 text-white', border: 'border-sky-200', bg: 'bg-sky-50/40' },
             { key: 'delivered', title: 'Đã giao', hdr: 'bg-emerald-600 text-white', border: 'border-emerald-200', bg: 'bg-emerald-50/40' }
           ];
-          listEl.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-start">` + cols.map(col => {
+          listEl.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start">` + cols.map(col => {
             const colOrders = sortOrders(filtered.filter(o => o.status === col.key));
             return `
               <div data-deliver-drop-status="${col.key}" class="rounded-2xl border-2 ${col.border} ${col.bg} overflow-hidden transition-all">
@@ -7204,7 +7458,7 @@
           }).join('') + `</div>`;
         } else {
           const sorted = sortOrders(filtered);
-          listEl.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${sorted.map((o, idx) => renderDeliverOrderCardHtml(o, idx, todayISO, showQuickContact)).join('')}</div>`;
+          listEl.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">${sorted.map((o, idx) => renderDeliverOrderCardHtml(o, idx, todayISO, showQuickContact)).join('')}</div>`;
         }
         lucide.createIcons();
       }
@@ -7262,7 +7516,7 @@
         document.getElementById('dt-order-id').textContent = order.id;
         document.getElementById('dt-shop-name').textContent = settings.shopName;
         document.getElementById('dt-shop-info').textContent = `${settings.shopAddress} • Hotline: ${settings.shopPhone}`;
-        const statusLabels = { washing: 'Đang giặt', ready: 'Giặt xong', delivered: 'Đã giao' };
+        const statusLabels = { pending: 'Chưa giặt', washing: 'Đang giặt', ready: 'Giặt xong', delivered: 'Đã giao' };
         document.getElementById('dt-status-badge').textContent = statusLabels[order.status] || order.status;
 
         // Update Internal Warehouse Shelf Location Box (Admin & Staff ONLY)
@@ -7287,6 +7541,7 @@
           const st = btn.dataset.setStatus;
           const active = st === order.status;
           let activeCls = 'bg-sky-600 text-white border-sky-600 shadow-xs';
+          if (st === 'pending') activeCls = 'bg-slate-700 text-white border-slate-700 shadow-xs';
           if (st === 'washing') activeCls = 'bg-amber-500 text-white border-amber-500 shadow-xs';
           if (st === 'delivered') activeCls = 'bg-emerald-600 text-white border-emerald-600 shadow-xs';
           btn.className = active
@@ -7297,7 +7552,7 @@
         document.getElementById('dt-customer-name').textContent = order.customerName;
         document.getElementById('dt-customer-phone').textContent = order.customerPhone;
         document.getElementById('dt-received-at').textContent = formatDateTimeVN(order.receivedAt);
-        document.getElementById('dt-due-date').textContent = formatDateVN(order.dueDate);
+        document.getElementById('dt-due-date').textContent = formatDueDateTimeVN(order);
         document.getElementById('dt-created-by').textContent = order.createdBy || SUPER_ADMIN_EMAIL;
         document.getElementById('dt-total-qty').textContent = order.totalQty;
 
@@ -7377,7 +7632,9 @@
             ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800'
             : (order.status === 'ready'
               ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-100 text-sky-800'
-              : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800');
+              : (order.status === 'pending'
+                ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-200 text-slate-800'
+                : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800'));
         }
         const dsSub = document.getElementById('deliver-sticky-sub');
         if (dsSub) dsSub.textContent = `${order.customerName} • SĐT: ${order.customerPhone}`;
@@ -7391,7 +7648,7 @@
           dsItems.textContent = `${sumStr} (SL:${order.totalQty})`;
         }
         const dsDue = document.getElementById('ds-due');
-        if (dsDue) dsDue.textContent = formatDateVN(order.dueDate);
+        if (dsDue) dsDue.textContent = formatDueDateTimeVN(order);
         const dsAmt = document.getElementById('ds-amount');
         if (dsAmt) dsAmt.textContent = order.amount > 0 ? formatVND(order.amount) : 'Chưa nhập tiền';
         const dsQr = document.getElementById('deliver-sticky-qr');
@@ -7424,7 +7681,7 @@
           .replace(/\{chi_tiet_do\}/g, itemsDetail || `${order.totalQty || 0} món`)
           .replace(/\{so_tien\}/g, amtText)
           .replace(/\{ngay_nhan\}/g, formatDateTimeVN(order.receivedAt))
-          .replace(/\{ngay_giao\}/g, formatDateVN(order.dueDate))
+          .replace(/\{ngay_giao\}/g, formatDueDateTimeVN(order))
           .replace(/\{trang_thai\}/g, getOrderStatusLabelVN(order.status))
           .replace(/\{link_tra_cuu\}/g, trackUrl);
       }
@@ -7482,7 +7739,7 @@
             <div><strong>Khách hàng:</strong> ${escapeHtml(order.customerName)}</div>
             <div><strong>SĐT:</strong> ${escapeHtml(order.customerPhone)}</div>
             <div><strong>Ngày giặt:</strong> ${formatDateTimeVN(order.receivedAt)}</div>
-            <div><strong>Ngày lấy:</strong> ${formatDateVN(order.dueDate)}</div>
+            <div><strong>Ngày lấy:</strong> ${formatDueDateTimeVN(order)}</div>
             <div class="divider"></div>
             <div style="font-weight:700;margin-bottom:1mm;">CHI TIẾT ĐỒ GIẶT (Tổng: ${order.totalQty} món):</div>
             ${itemsHtml}
@@ -7613,7 +7870,7 @@
         const q = removeVietnameseTones(adminTableQuery).toLowerCase();
         const list = orders.filter(o => {
           if (!q) return true;
-          const hay = removeVietnameseTones(`${o.id} ${o.customerName} ${o.customerPhone} ${o.createdBy || ''} ${formatDateVN(o.dueDate)}`).toLowerCase();
+          const hay = removeVietnameseTones(`${o.id} ${o.customerName} ${o.customerPhone} ${o.createdBy || ''} ${formatDueDateTimeVN(o)}`).toLowerCase();
           return hay.includes(q);
         });
 
@@ -7634,7 +7891,7 @@
               <td class="py-3 px-4 text-slate-700">${escapeHtml(itemsStr)} <strong class="text-slate-900">(${o.totalQty})</strong></td>
               <td class="py-3 px-4 whitespace-nowrap text-xs">
                 <div class="text-slate-600">Giặt: ${formatShortTimeVN(o.receivedAt)}</div>
-                <div class="text-sky-700 font-semibold">Lấy: ${formatDateVN(o.dueDate)}</div>
+                <div class="text-sky-700 font-semibold">Lấy: ${formatDueDateTimeVN(o)}</div>
               </td>
               <td class="py-3 px-4 text-[11px] font-mono text-slate-600 whitespace-nowrap">${escapeHtml((o.createdBy || SUPER_ADMIN_EMAIL).split('@')[0])}</td>
               <td class="py-3 px-4 whitespace-nowrap">
@@ -7692,6 +7949,7 @@
       }
 
       function getOrderStatusLabelVN(st) {
+        if (st === 'pending') return 'Chưa giặt';
         if (st === 'ready') return 'Đã giặt xong';
         if (st === 'delivered') return 'Đã giao khách';
         return 'Đang giặt';
@@ -7710,7 +7968,7 @@
         const rows = orders.map(o => [
           o.id, o.customerName, o.customerPhone, getOrderShelfLabel(o) || 'Chưa xếp kệ',
           o.items['Quần áo'] || 0, o.items['Mền'] || 0, o.items['Ga gối'] || 0, o.items['Mùng'] || 0,
-          o.totalQty, formatDateTimeVN(o.receivedAt), formatDateVN(o.dueDate),
+          o.totalQty, formatDateTimeVN(o.receivedAt), formatDueDateTimeVN(o),
           o.createdBy || SUPER_ADMIN_EMAIL,
           getOrderStatusLabelVN(o.status), o.amount || 0, o.paid ? 'Đã thanh toán' : 'Chưa thanh toán', (o.note || '').replace(/,/g, ';')
         ]);
@@ -7882,7 +8140,7 @@
         const waitingOrders = orders.filter(o => {
           if (o.status === 'delivered') return false;
           if (o.shelfLocation && validShelfIds.has(o.shelfLocation.shelfId)) return false;
-          return includeWashing ? (o.status === 'ready' || o.status === 'washing') : o.status === 'ready';
+          return includeWashing ? (o.status === 'ready' || o.status === 'washing' || o.status === 'pending') : o.status === 'ready';
         });
 
         // KPI counts
@@ -7920,13 +8178,16 @@
           trayEl.innerHTML = waitingOrders.map(o => {
             const isSel = whSelectedOrderId === o.id;
             const isFound = whHighlightedOrderId === o.id || matchesOrder(o);
+            const isPending = o.status === 'pending';
             const isWashing = o.status === 'washing';
+            const chipTone = isPending ? 'bg-slate-100 border-slate-300' : (isWashing ? 'bg-amber-50 border-amber-200' : 'bg-sky-50 border-sky-200 hover:border-sky-400');
+            const iconTone = isPending ? 'bg-slate-600' : (isWashing ? 'bg-amber-500' : 'bg-sky-600');
             return `
               <div ${isSuperAdmin() ? 'draggable="true"' : ''} data-wh-order-id="${o.id}" data-wh-chip-id="${o.id}"
-                class="wh-order-chip flex items-center gap-2 px-3 py-2 rounded-xl border-2 ${isFound ? 'wh-chip-found' : (isWashing ? 'bg-amber-50 border-amber-200' : 'bg-sky-50 border-sky-200 hover:border-sky-400')} ${isSel && isSuperAdmin() ? 'wh-selected-chip' : ''} shadow-2xs">
+                class="wh-order-chip flex items-center gap-2 px-3 py-2 rounded-xl border-2 ${isFound ? 'wh-chip-found' : chipTone} ${isSel && isSuperAdmin() ? 'wh-selected-chip' : ''} shadow-2xs">
                 ${(Array.isArray(o.afterPhotos) && o.afterPhotos.length)
                   ? `<img src="${escapeHtml(o.afterPhotos[0])}" data-wh-zoom="${escapeHtml(o.afterPhotos[0])}" alt="Ảnh sau giặt" class="w-8 h-8 rounded-lg object-cover border border-sky-300 cursor-pointer shrink-0" title="Xem ảnh" />`
-                  : `<div class="w-7 h-7 rounded-lg ${isWashing ? 'bg-amber-500' : 'bg-sky-600'} text-white flex items-center justify-center shrink-0"><i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i></div>`}
+                  : `<div class="w-7 h-7 rounded-lg ${iconTone} text-white flex items-center justify-center shrink-0"><i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i></div>`}
                 <div class="min-w-0 leading-tight">
                   <p class="text-xs font-extrabold text-slate-900 truncate max-w-[140px]">${escapeHtml(o.customerName)}</p>
                   <p class="text-[10px] font-mono text-slate-500">${escapeHtml(o.id)} • ${o.totalQty} món</p>
@@ -8125,7 +8386,7 @@
                       <td class="py-2.5 px-3 text-center">${(o.items && o.items['Mùng']) || 0}</td>
                       <td class="py-2.5 px-3 text-center font-bold">${o.totalQty || 0}</td>
                       <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${escapeHtml(formatDateTimeVN(o.receivedAt))}</td>
-                      <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${o.status === 'delivered' ? 'bg-slate-100 text-slate-700' : o.status === 'ready' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${getOrderStatusLabelVN(o.status)}</span></td>
+                      <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${o.status === 'delivered' ? 'bg-emerald-100 text-emerald-800' : o.status === 'ready' ? 'bg-sky-100 text-sky-800' : o.status === 'pending' ? 'bg-slate-200 text-slate-800' : 'bg-amber-100 text-amber-800'}">${getOrderStatusLabelVN(o.status)}</span></td>
                       <td class="py-2.5 px-3 text-right font-bold whitespace-nowrap">${formatVND(o.amount || 0)}</td>
                       <td class="py-2.5 px-3 whitespace-nowrap">${o.paid ? '<span class="text-emerald-700 font-bold">Đã thanh toán</span>' : '<span class="text-rose-600 font-semibold">Chưa thanh toán</span>'}</td>
                       <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${escapeHtml((o.createdBy || SUPER_ADMIN_EMAIL).split('@')[0])}</td>
@@ -8138,7 +8399,7 @@
         } else if (currentDbView === 'stats') {
           const byDay = {};
           orders.forEach(o => {
-            const d = String(o.receivedAt || '').slice(0, 10) || 'Khác';
+            const d = o.receivedAt ? getISODateOnly(o.receivedAt) : 'Khác';
             if (!byDay[d]) byDay[d] = { count: 0, qty: 0, total: 0, paid: 0, unpaid: 0 };
             byDay[d].count += 1;
             byDay[d].qty += Number(o.totalQty) || 0;
@@ -8237,7 +8498,7 @@
           'Số Ảnh Nhận': Array.isArray(o.photos) ? o.photos.length : 0,
           'Số Ảnh Sau Giặt': Array.isArray(o.afterPhotos) ? o.afterPhotos.length : 0,
           'Ngày Nhận': formatDateTimeVN(o.receivedAt),
-          'Ngày Hẹn Trả': formatDateVN(o.dueDate),
+          'Ngày Hẹn Trả': formatDueDateTimeVN(o),
           'NV Tiếp Nhận': o.createdBy || SUPER_ADMIN_EMAIL,
           'Trạng Thái': getOrderStatusLabelVN(o.status),
           'Vị Trí Kệ': getOrderShelfLabel(o) || '',
@@ -8251,7 +8512,7 @@
         // Sheet 2: Thống Kê Ngày
         const byDay = {};
         orders.forEach(o => {
-          const d = String(o.receivedAt || '').slice(0, 10) || 'Khác';
+          const d = o.receivedAt ? getISODateOnly(o.receivedAt) : 'Khác';
           if (!byDay[d]) byDay[d] = { count: 0, qty: 0, total: 0, paid: 0, unpaid: 0 };
           byDay[d].count += 1;
           byDay[d].qty += Number(o.totalQty) || 0;
@@ -9593,6 +9854,12 @@
         });
         document.getElementById('inp-phone').addEventListener('input', updateLiveLabelPreview);
         document.getElementById('inp-due-date').addEventListener('change', updateLiveLabelPreview);
+        document.querySelectorAll('.due-period-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setReceiveDuePeriodUI(btn.dataset.duePeriod);
+            updateLiveLabelPreview();
+          });
+        });
         document.getElementById('inp-note').addEventListener('input', updateLiveLabelPreview);
 
         document.querySelectorAll('.quick-date-btn').forEach(btn => {
@@ -9643,9 +9910,10 @@
             receivedAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
             dueDate: dueDate || getTodayISO(1),
+            duePeriod: document.getElementById('inp-due-period')?.value || 'afternoon',
             note,
             photos: pendingPhotos.slice(),
-            status: 'washing',
+            status: 'pending',
             amount: 0,
             paid: false,
             notifiedAt: null,
@@ -9893,6 +10161,8 @@
           if (!o) return;
           o.amount = Math.max(0, parseInt(e.target.value, 10) || 0);
           o.updatedAt = new Date().toISOString();
+          const dsAmt = document.getElementById('ds-amount');
+          if (dsAmt) dsAmt.textContent = o.amount > 0 ? formatVND(o.amount) : 'Chưa nhập tiền';
           safeSetStorage(STORAGE_KEY_ORDERS, orders);
           updatePaymentQRDisplay(o);
           renderDeliverList();
@@ -9905,6 +10175,8 @@
             o.amount = (Number(o.amount) || 0) + (parseInt(btn.dataset.addAmount, 10) || 0);
             o.updatedAt = new Date().toISOString();
             document.getElementById('dt-amount-input').value = o.amount;
+            const dsAmt = document.getElementById('ds-amount');
+            if (dsAmt) dsAmt.textContent = o.amount > 0 ? formatVND(o.amount) : 'Chưa nhập tiền';
             safeSetStorage(STORAGE_KEY_ORDERS, orders);
             updatePaymentQRDisplay(o);
             renderDeliverList();
@@ -10481,6 +10753,8 @@
         }
         const btnGhTest = document.getElementById('btn-gh-test-conn');
         if (btnGhTest) btnGhTest.addEventListener('click', testGitHubConnection);
+        const btnCheckRemoteUpd = document.getElementById('btn-check-remote-update');
+        if (btnCheckRemoteUpd) btnCheckRemoteUpd.addEventListener('click', () => checkRemoteVersionAndAutoUpdate(true));
         const btnGhPushCurrent = document.getElementById('btn-gh-push-current');
         if (btnGhPushCurrent) btnGhPushCurrent.addEventListener('click', pushCurrentRunningAppToGitHub);
         const btnOtaReset = document.getElementById('btn-ota-reset');
