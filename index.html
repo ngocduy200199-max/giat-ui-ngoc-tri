@@ -48,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v8.5.3';
+      var BASE_VER = 'v8.6.0';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -951,6 +951,7 @@
           <button type="button" id="btn-header-sync-now" title="Đồng bộ dữ liệu 2 chiều ngay (iPhone / iPad / PC)" class="px-2.5 py-2 rounded-xl border border-indigo-200 hover:border-indigo-400 bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all">
             <i data-lucide="refresh-cw" id="header-sync-icon" class="w-3.5 h-3.5 text-indigo-600"></i>
             <span id="header-sync-label" class="hidden sm:inline">Đồng bộ</span>
+            <span id="header-sync-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0" title="Trạng thái ghép nối 2 chiều"></span>
           </button>
           <button type="button" id="btn-header-install-app" title="Cài đặt thành App trên iPhone, iPad hoặc Windows" class="px-2.5 py-2 rounded-xl border border-sky-200 hover:border-sky-400 bg-sky-50 hover:bg-sky-100 active:scale-95 text-sky-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all">
             <i data-lucide="smartphone" class="w-3.5 h-3.5 text-sky-600"></i>
@@ -2749,7 +2750,7 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
                     Cập nhật nhanh 1 chạm
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.5.3</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.6.0</span>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed">
                   Chọn file <strong>.ZIP</strong> hoặc <strong>.HTML</strong> mới <strong>1 lần duy nhất</strong>: cập nhật tức thì trên máy này, tự đẩy ngược lên GitHub để các máy khác tự nhận bản mới và giữ nguyên 100% thông tin, ảnh chụp &amp; cài đặt.
@@ -2758,7 +2759,7 @@
                 <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
                   <div class="flex justify-between gap-2">
                     <span class="text-slate-500">Phiên bản đang chạy:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.5.3)</strong>
+                    <strong id="ota-status-label" class="text-emerald-700">Bản chuẩn (v8.6.0)</strong>
                   </div>
                   <div class="flex justify-between gap-2 items-center">
                     <span class="text-slate-500">Tự đẩy lên GitHub:</span>
@@ -2791,6 +2792,53 @@
                   <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
                   <span>Đẩy bản đang chạy lên GitHub ngay</span>
                 </button>
+
+                <!-- Cấu hình Đồng bộ Thời Gian Thực < 1 giây (Firebase Realtime Database) -->
+                <details id="rtdb-config-details" class="rounded-xl border-2 border-emerald-300/90 bg-emerald-50/40 overflow-hidden" open>
+                  <summary class="px-3.5 py-2.5 text-xs font-extrabold text-emerald-950 cursor-pointer select-none flex items-center justify-between hover:bg-emerald-50/80">
+                    <span class="flex items-center gap-1.5">
+                      <i data-lucide="zap" class="w-4 h-4 text-emerald-600"></i>
+                      <span>Đồng bộ Thời Gian Thực &lt; 1 giây (Realtime)</span>
+                    </span>
+                    <span id="rtdb-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Chưa bật</span>
+                  </summary>
+                  <div class="p-3.5 pt-2.5 space-y-2.5 border-t border-emerald-200/80 text-xs bg-white/95">
+                    <p class="text-[11px] text-slate-600 leading-relaxed">
+                      Dùng <strong>Firebase Realtime Database (miễn phí)</strong> để đồng bộ PC ↔ App iPhone tức thì <strong>0.3–0.8 giây</strong>. Thiết lập 1 lần trên máy tính rồi mở <strong>Cài App → Quét QR Ghép Nối</strong> trên iPhone.
+                    </p>
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-1">
+                        <label for="rtdb-url-input" class="text-[11px] font-bold text-slate-700">Firebase Database URL</label>
+                        <a href="https://console.firebase.google.com/" target="_blank" rel="noopener"
+                          class="text-[11px] font-bold text-emerald-700 hover:underline">Mở Firebase Console ↗</a>
+                      </div>
+                      <input id="rtdb-url-input" type="url" autocomplete="off" placeholder="https://ten-du-an-default-rtdb.asia-southeast1.firebasedatabase.app"
+                        class="w-full h-9 px-2.5 rounded-lg border border-slate-300 text-[11px] font-mono outline-none focus:border-emerald-600" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <div>
+                        <label for="rtdb-room-input" class="block text-[11px] font-bold text-slate-700 mb-1">Mã phòng tiệm (Room)</label>
+                        <input id="rtdb-room-input" type="text" placeholder="ngoctri_main"
+                          class="w-full h-9 px-2.5 rounded-lg border border-slate-300 text-[11px] font-mono outline-none focus:border-emerald-600" />
+                      </div>
+                      <div>
+                        <label for="rtdb-auth-input" class="block text-[11px] font-bold text-slate-700 mb-1">Mã bảo mật (tùy chọn)</label>
+                        <input id="rtdb-auth-input" type="password" autocomplete="off" placeholder="Để trống nếu Rules mở"
+                          class="w-full h-9 px-2.5 rounded-lg border border-slate-300 text-[11px] font-mono outline-none focus:border-emerald-600" />
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-0.5">
+                      <button type="button" id="btn-rtdb-save-config" class="py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition-all">Lưu &amp; Bật Realtime</button>
+                      <button type="button" id="btn-rtdb-test-conn" class="py-2 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-[11px] transition-all">Kiểm tra &amp; Đồng bộ ngay</button>
+                    </div>
+                    <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80 text-[10px] text-slate-600 space-y-0.5 leading-relaxed">
+                      <p class="font-bold text-slate-700">Cách lấy link Firebase miễn phí (60 giây):</p>
+                      <p>1. Vào <strong>Firebase Console</strong> → Tạo dự án → Chọn <strong>Build → Realtime Database → Create Database</strong> (chọn vùng Singapore <code>asia-southeast1</code>, chế độ <strong>Test mode</strong> hoặc mở Rules read/write cho nhánh <code>giatui_sync</code>).</p>
+                      <p>2. Copy đường link dạng <code>https://...firebasedatabase.app</code> dán vào ô trên rồi bấm <strong>Lưu &amp; Bật Realtime</strong>.</p>
+                      <p>3. Mở <strong>Cài App</strong> trên PC và dùng App iPhone bấm <strong>Quét QR Ghép Nối</strong> là xong!</p>
+                    </div>
+                  </div>
+                </details>
 
                 <!-- Cấu hình GitHub Auto-Push -->
                 <details class="rounded-xl border border-emerald-200/90 bg-white/90 overflow-hidden">
@@ -3273,22 +3321,40 @@
             </ol>
           </div>
 
-          <div class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 space-y-2">
-            <p class="font-extrabold text-indigo-950 text-xs flex items-center gap-1.5">
-              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-indigo-600"></i>
-              <span>Đồng bộ dữ liệu &amp; thông tin tiệm cho App iPhone</span>
-            </p>
-            <p class="text-[11px] text-indigo-900/80 leading-relaxed">
-              iPhone tách riêng bộ nhớ giữa Safari và App ngoài màn hình chính. Trước khi tạo App (hoặc sau khi đổi thông tin tiệm), dùng 1 trong các nút dưới để đồng bộ ngay:
-            </p>
+          <div class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-extrabold text-indigo-950 text-xs flex items-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span>Đồng bộ 2 chiều (PC ↔ App iPhone)</span>
+              </p>
+              <span id="iphone-sync-conn-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">Chưa ghép nối</span>
+            </div>
+
+            <div id="iphone-sync-connection-status" class="p-2.5 rounded-lg bg-white border border-indigo-100 text-[11px] text-slate-700 leading-relaxed">
+              Đang kiểm tra trạng thái kết nối máy chủ...
+            </div>
+
+            <!-- QR Ghép nối nhanh (chỉ hiện khi máy này đã có Token) -->
+            <div id="iphone-pair-qr-section" class="hidden p-2.5 rounded-xl bg-white border border-emerald-200 flex items-center gap-3">
+              <div id="iphone-pair-qr-box" class="w-[92px] h-[92px] shrink-0 bg-white p-1 rounded-lg border border-slate-200 flex items-center justify-center"></div>
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <p class="font-extrabold text-emerald-900 text-[11px]">Quét QR này bằng App iPhone (1 lần duy nhất)</p>
+                <p class="text-[10px] text-slate-600 leading-snug">Mở App trên iPhone → bấm <strong>Quét QR Ghép Nối</strong> để tự động đồng bộ 2 chiều tức thì (0 giây).</p>
+                <button type="button" id="btn-copy-pair-code" class="w-full py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center justify-center gap-1">
+                  <i data-lucide="key-round" class="w-3 h-3"></i>
+                  <span>Chép Mã Ghép Nối Ngắn</span>
+                </button>
+              </div>
+            </div>
+
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="btn-copy-iphone-sync-code" class="py-2 px-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs">
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                <span>Chép Mã Chuyển</span>
+              <button type="button" id="btn-scan-pair-qr" class="py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs">
+                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                <span>Quét QR Ghép Nối</span>
               </button>
               <button type="button" id="btn-paste-iphone-sync-code" class="py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs">
                 <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
-                <span>Dán vào App iPhone</span>
+                <span>Dán Mã vào iPhone</span>
               </button>
               <button type="button" id="btn-cloud-push-sync" class="py-2 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs">
                 <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
@@ -3299,8 +3365,12 @@
                 <span>Tải từ máy chủ</span>
               </button>
             </div>
+            <button type="button" id="btn-copy-iphone-sync-code" class="w-full py-1.5 px-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-bold flex items-center justify-center gap-1.5">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Chép toàn bộ dữ liệu offline (GIATUI-SYNC)</span>
+            </button>
             <div id="iphone-sync-paste-box" class="hidden pt-1 space-y-1.5">
-              <textarea id="inp-iphone-sync-code" rows="2" placeholder="Dán mã GIATUI-SYNC:... vào đây rồi bấm Áp dụng" class="w-full p-2 rounded-lg border border-indigo-300 bg-white text-[11px] font-mono outline-none focus:border-indigo-500"></textarea>
+              <textarea id="inp-iphone-sync-code" rows="2" placeholder="Dán mã GIATUI-PAIR:... hoặc GIATUI-SYNC:... vào đây rồi bấm Áp dụng" class="w-full p-2 rounded-lg border border-indigo-300 bg-white text-[11px] font-mono outline-none focus:border-indigo-500"></textarea>
               <button type="button" id="btn-apply-iphone-sync-code" class="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Áp dụng dữ liệu ngay</button>
             </div>
             <button type="button" id="btn-pwa-force-refresh" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5">
@@ -3343,7 +3413,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v8.5.3';
+      const APP_VERSION = 'v8.6.0';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -3360,6 +3430,7 @@
       const STORAGE_KEY_DELETED_WAGES = 'giatui_pro_deleted_wages_v8';
       const STORAGE_KEY_DELETED_ACCOUNTS = 'giatui_pro_deleted_accounts_v8';
       const STORAGE_KEY_GH_CONFIG = 'giatui_pro_gh_config_v7';
+      const STORAGE_KEY_RTDB_CONFIG = 'giatui_pro_rtdb_config_v8';
       const ITEM_TYPES = ['Quần áo', 'Mền', 'Ga gối', 'Mùng'];
 
       const BANK_NAMES = {
@@ -3450,7 +3521,8 @@
         STORAGE_KEY_DELETED_IDS,
         STORAGE_KEY_DELETED_WAGES,
         STORAGE_KEY_DELETED_ACCOUNTS,
-        STORAGE_KEY_GH_CONFIG
+        STORAGE_KEY_GH_CONFIG,
+        STORAGE_KEY_RTDB_CONFIG
       ]);
 
       let _vaultDbPromise = null;
@@ -3547,6 +3619,10 @@
         const ghSaved = safeGetStorage(STORAGE_KEY_GH_CONFIG);
         if (ghSaved && ghSaved.token) {
           jobs.push(putVaultKeyIDB(STORAGE_KEY_GH_CONFIG, ghSaved));
+        }
+        const rtdbSaved = safeGetStorage(STORAGE_KEY_RTDB_CONFIG);
+        if (rtdbSaved && rtdbSaved.url) {
+          jobs.push(putVaultKeyIDB(STORAGE_KEY_RTDB_CONFIG, rtdbSaved));
         }
         await Promise.all(jobs);
         await _vaultWriteChain;
@@ -3687,7 +3763,7 @@
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 
         let anyRestored = false;
-        const [idbSt1, idbSt2, idbOrders, idbAccounts, idbWages, idbDel, idbDelW, idbDelA, idbGh] = await Promise.all([
+        const [idbSt1, idbSt2, idbOrders, idbAccounts, idbWages, idbDel, idbDelW, idbDelA, idbGh, idbRtdb] = await Promise.all([
           getVaultKeyIDB('shop_settings'),
           getVaultKeyIDB(STORAGE_KEY_SETTINGS),
           getVaultKeyIDB(STORAGE_KEY_ORDERS),
@@ -3696,7 +3772,8 @@
           getVaultKeyIDB(STORAGE_KEY_DELETED_IDS),
           getVaultKeyIDB(STORAGE_KEY_DELETED_WAGES),
           getVaultKeyIDB(STORAGE_KEY_DELETED_ACCOUNTS),
-          getVaultKeyIDB(STORAGE_KEY_GH_CONFIG)
+          getVaultKeyIDB(STORAGE_KEY_GH_CONFIG),
+          getVaultKeyIDB(STORAGE_KEY_RTDB_CONFIG)
         ]);
 
         // 0. Restore/merge Deleted Order Tombstones first so deleted orders never resurrect
@@ -3728,6 +3805,14 @@
           refreshGitHubStatusUI();
         } else if (localGh && localGh.token) {
           putVaultKeyIDB(STORAGE_KEY_GH_CONFIG, localGh);
+        }
+        // 0c. Restore Firebase Realtime config (<1s sync) if localStorage was cleared
+        const localRtdb = safeGetStorage(STORAGE_KEY_RTDB_CONFIG);
+        if ((!localRtdb || !localRtdb.url) && idbRtdb && idbRtdb.url) {
+          safeSetStorage(STORAGE_KEY_RTDB_CONFIG, idbRtdb, { skipVault: true });
+          refreshRtdbStatusUI();
+        } else if (localRtdb && localRtdb.url) {
+          putVaultKeyIDB(STORAGE_KEY_RTDB_CONFIG, localRtdb);
         }
 
         // 1. Restore/merge Settings
@@ -4293,6 +4378,14 @@
 
       function checkHashTrackingRoute() {
         const h = window.location.hash || '';
+        const pm = h.match(/^#pair=([^&]+)/i);
+        if (pm && pm[1]) {
+          let pairRaw = pm[1];
+          try { pairRaw = decodeURIComponent(pairRaw); } catch (e) {}
+          try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+          decodeAndApplyIphoneSyncCode('GIATUI-PAIR:' + pairRaw);
+          return true;
+        }
         const m = h.match(/^#track=([^&]+)/i);
         if (m && m[1]) {
           openCustomerTrackingView(decodeURIComponent(m[1]));
@@ -4777,9 +4870,293 @@
           .sort((a, b) => new Date(b.receivedAt || 0) - new Date(a.receivedAt || 0));
       }
 
+      const CLIENT_INSTANCE_ID = 'dev_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
       let _autoCloudPushTimer = null;
-      function scheduleAutoCloudSync(delayMs = 4500) {
+      let _autoRtdbPushTimer = null;
+      let _hasPendingCloudPush = false;
+      let _hasPendingRtdbPush = false;
+      let _lastCloudSyncAt = '';
+      let _lastCloudSyncSource = '';
+      let _lastCloudSyncError = '';
+      let _rtdbEventSource = null;
+      let _rtdbReconnectTimer = null;
+      let _rtdbReconnectAttempt = 0;
+      let _rtdbConnected = false;
+      let _rtdbPushInFlight = false;
+      let _rtdbInitialHydrated = false;
+
+      const DEFAULT_RTDB_CONFIG = {
+        url: '',
+        room: 'ngoctri_main',
+        auth: '',
+        enabled: true
+      };
+
+      function normalizeRtdbUrl(raw) {
+        let u = String(raw || '').trim();
+        if (!u) return '';
+        if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+        u = u.replace(/\.json(\?.*)?$/i, '').replace(/\/+$/, '');
         try {
+          const parsed = new URL(u);
+          return parsed.origin;
+        } catch (e) {
+          return u;
+        }
+      }
+
+      function sanitizeRtdbRoom(raw) {
+        const s = String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+        return s || DEFAULT_RTDB_CONFIG.room;
+      }
+
+      function loadRtdbConfig() {
+        const saved = safeGetStorage(STORAGE_KEY_RTDB_CONFIG) || {};
+        return {
+          url: normalizeRtdbUrl(saved.url || ''),
+          room: sanitizeRtdbRoom(saved.room || DEFAULT_RTDB_CONFIG.room),
+          auth: String(saved.auth || '').trim(),
+          enabled: saved.enabled !== false
+        };
+      }
+
+      function saveRtdbConfig(cfg) {
+        const clean = {
+          url: normalizeRtdbUrl(cfg && cfg.url),
+          room: sanitizeRtdbRoom(cfg && cfg.room),
+          auth: String((cfg && cfg.auth) || '').trim(),
+          enabled: !cfg || cfg.enabled !== false
+        };
+        safeSetStorage(STORAGE_KEY_RTDB_CONFIG, clean);
+        _rtdbInitialHydrated = false;
+        refreshRtdbStatusUI(clean);
+        restartFirebaseRealtimeStream();
+        return clean;
+      }
+
+      function buildRtdbEndpoint(cfg) {
+        const c = cfg || loadRtdbConfig();
+        if (!c || !c.url || !c.enabled) return '';
+        const base = `${c.url}/giatui_sync/${encodeURIComponent(c.room || 'ngoctri_main')}.json`;
+        return c.auth ? `${base}?auth=${encodeURIComponent(c.auth)}` : base;
+      }
+
+      function refreshRtdbStatusUI(cfgOverride) {
+        const cfg = cfgOverride || loadRtdbConfig();
+        const urlEl = document.getElementById('rtdb-url-input');
+        const roomEl = document.getElementById('rtdb-room-input');
+        const authEl = document.getElementById('rtdb-auth-input');
+        const pill = document.getElementById('rtdb-status-pill');
+        if (urlEl && !urlEl.matches(':focus')) urlEl.value = cfg.url;
+        if (roomEl && !roomEl.matches(':focus')) roomEl.value = cfg.room;
+        if (authEl && !authEl.matches(':focus')) authEl.value = cfg.auth;
+        if (pill) {
+          if (cfg.url && _rtdbConnected) {
+            pill.textContent = '⚡ Live <1s';
+            pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white';
+          } else if (cfg.url) {
+            pill.textContent = 'Đang kết nối...';
+            pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800';
+          } else {
+            pill.textContent = 'Chưa bật';
+            pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+          }
+        }
+        updateSyncConnectionStatusUI();
+      }
+
+      async function pullShopSyncFromFirebaseRTDB(silent = true) {
+        const cfg = loadRtdbConfig();
+        const endpoint = buildRtdbEndpoint(cfg);
+        if (!endpoint || !navigator.onLine) return false;
+        try {
+          const sep = endpoint.includes('?') ? '&' : '?';
+          const res = await fetchWithTimeout(`${endpoint}${sep}_t=${Date.now()}`, { cache: 'no-store' }, 8000);
+          if (!res.ok) {
+            const errTxt = `Firebase HTTP ${res.status}`;
+            _lastCloudSyncError = res.status === 401 || res.status === 403
+              ? 'Firebase chặn quyền đọc/ghi — hãy bật Rules Test Mode hoặc thêm Mã bảo mật'
+              : errTxt;
+            refreshRtdbStatusUI(cfg);
+            if (!silent) showToast(_lastCloudSyncError, 'error');
+            return false;
+          }
+          const data = await res.json();
+          _rtdbInitialHydrated = true;
+          if (!data || data.app !== 'GiatUiPro') {
+            return false;
+          }
+          const applied = applyIncomingSyncPayload(data, silent);
+          _lastCloudSyncAt = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          _lastCloudSyncSource = 'Firebase Realtime (<1s)';
+          _lastCloudSyncError = '';
+          refreshRtdbStatusUI(cfg);
+          if (!silent) {
+            showToast(applied ? `⚡ Đã đồng bộ Realtime (${orders.length} đơn)!` : `⚡ Dữ liệu Realtime đã mới nhất (${orders.length} đơn).`, 'success');
+          }
+          return applied;
+        } catch (e) {
+          _lastCloudSyncError = 'Không kết nối được Firebase: ' + (e && e.message ? e.message : 'Lỗi mạng');
+          refreshRtdbStatusUI(cfg);
+          if (!silent) showToast(_lastCloudSyncError, 'error');
+          return false;
+        }
+      }
+
+      async function pushShopSyncToFirebaseRTDB(silent = true, allowKeepalive = false) {
+        const cfg = loadRtdbConfig();
+        const endpoint = buildRtdbEndpoint(cfg);
+        if (!endpoint || !navigator.onLine || _rtdbPushInFlight) return false;
+        _rtdbPushInFlight = true;
+        try {
+          // On first push of a session, pull-merge first so a fresh device never overwrites existing cloud orders
+          if (!_rtdbInitialHydrated) {
+            await pullShopSyncFromFirebaseRTDB(true).catch(() => {});
+            _rtdbInitialHydrated = true;
+          }
+          const payload = buildCompactTransferPayload(true);
+          payload.senderId = CLIENT_INSTANCE_ID;
+          const bodyStr = JSON.stringify(payload);
+          const fetchOpts = {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: bodyStr
+          };
+          if (allowKeepalive && bodyStr.length < 60000) fetchOpts.keepalive = true;
+          const res = await fetchWithTimeout(endpoint, fetchOpts, 10000);
+          if (!res.ok) {
+            const msg = res.status === 401 || res.status === 403
+              ? 'Firebase chặn quyền ghi (401/403) — kiểm tra Rules Realtime Database!'
+              : `Firebase PUT HTTP ${res.status}`;
+            throw new Error(msg);
+          }
+          _hasPendingRtdbPush = false;
+          _lastCloudSyncAt = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          _lastCloudSyncSource = 'Firebase Realtime (<1s)';
+          _lastCloudSyncError = '';
+          refreshRtdbStatusUI(cfg);
+          if (!silent) showToast(`⚡ Đã đẩy Realtime (<1s) thành công (${orders.length} đơn)!`, 'success');
+          return true;
+        } catch (err) {
+          _lastCloudSyncError = err.message || 'Lỗi đẩy Firebase';
+          refreshRtdbStatusUI(cfg);
+          if (!silent) showToast('Lỗi đẩy Realtime: ' + err.message, 'error');
+          return false;
+        } finally {
+          _rtdbPushInFlight = false;
+        }
+      }
+
+      function stopFirebaseRealtimeStream() {
+        if (_rtdbReconnectTimer) { clearTimeout(_rtdbReconnectTimer); _rtdbReconnectTimer = null; }
+        if (_rtdbEventSource) {
+          try { _rtdbEventSource.close(); } catch (e) {}
+          _rtdbEventSource = null;
+        }
+        _rtdbConnected = false;
+      }
+
+      function startFirebaseRealtimeStream() {
+        stopFirebaseRealtimeStream();
+        const cfg = loadRtdbConfig();
+        const endpoint = buildRtdbEndpoint(cfg);
+        if (!endpoint || typeof EventSource === 'undefined' || !navigator.onLine) {
+          refreshRtdbStatusUI(cfg);
+          return;
+        }
+        try {
+          const es = new EventSource(endpoint);
+          _rtdbEventSource = es;
+
+          es.onopen = () => {
+            _rtdbConnected = true;
+            _rtdbReconnectAttempt = 0;
+            _lastCloudSyncError = '';
+            refreshRtdbStatusUI(cfg);
+          };
+
+          const handleIncomingStreamEvent = (ev) => {
+            try {
+              if (!ev || !ev.data || ev.data === 'null') return;
+              const msg = JSON.parse(ev.data);
+              const payload = msg && msg.path === '/' ? msg.data : (msg && msg.app === 'GiatUiPro' ? msg : null);
+              _rtdbConnected = true;
+              _rtdbInitialHydrated = true;
+              if (!payload || payload.app !== 'GiatUiPro') {
+                refreshRtdbStatusUI(cfg);
+                return;
+              }
+              if (payload.senderId && payload.senderId === CLIENT_INSTANCE_ID) {
+                refreshRtdbStatusUI(cfg);
+                return;
+              }
+              const applied = applyIncomingSyncPayload(payload, true);
+              _lastCloudSyncAt = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+              _lastCloudSyncSource = 'Firebase Realtime (<1s)';
+              _lastCloudSyncError = '';
+              refreshRtdbStatusUI(cfg);
+              if (applied) {
+                setHeaderSyncSpinning(true);
+                setTimeout(() => setHeaderSyncSpinning(false), 600);
+              }
+            } catch (e) {}
+          };
+
+          es.addEventListener('put', handleIncomingStreamEvent);
+          es.addEventListener('patch', () => { pullShopSyncFromFirebaseRTDB(true); });
+          es.addEventListener('keep-alive', () => {
+            if (!_rtdbConnected) { _rtdbConnected = true; refreshRtdbStatusUI(cfg); }
+          });
+          es.addEventListener('cancel', () => {
+            _rtdbConnected = false;
+            _lastCloudSyncError = 'Firebase ngắt luồng (kiểm tra Rules read)';
+            refreshRtdbStatusUI(cfg);
+          });
+          es.addEventListener('auth_revoked', () => {
+            _rtdbConnected = false;
+            _lastCloudSyncError = 'Mã bảo mật Firebase đã hết hạn';
+            refreshRtdbStatusUI(cfg);
+          });
+          es.onerror = () => {
+            _rtdbConnected = false;
+            refreshRtdbStatusUI(cfg);
+            try { es.close(); } catch (e) {}
+            if (_rtdbEventSource === es) _rtdbEventSource = null;
+            if (document.visibilityState === 'visible' && navigator.onLine) {
+              _rtdbReconnectAttempt = Math.min(_rtdbReconnectAttempt + 1, 5);
+              const delay = _rtdbReconnectAttempt <= 1 ? 1500 : (_rtdbReconnectAttempt <= 3 ? 4000 : 10000);
+              clearTimeout(_rtdbReconnectTimer);
+              _rtdbReconnectTimer = setTimeout(() => {
+                if (document.visibilityState === 'visible' && navigator.onLine) startFirebaseRealtimeStream();
+              }, delay);
+            }
+          };
+        } catch (e) {
+          _rtdbConnected = false;
+          refreshRtdbStatusUI(cfg);
+        }
+      }
+
+      function restartFirebaseRealtimeStream() {
+        if (document.visibilityState === 'hidden') return;
+        startFirebaseRealtimeStream();
+      }
+
+      function scheduleAutoRtdbPush(delayMs = 150) {
+        try {
+          const cfg = loadRtdbConfig();
+          if (!cfg.url || !cfg.enabled || !navigator.onLine) return;
+          _hasPendingRtdbPush = true;
+          clearTimeout(_autoRtdbPushTimer);
+          _autoRtdbPushTimer = setTimeout(() => {
+            pushShopSyncToFirebaseRTDB(true, false).catch(() => {});
+          }, delayMs);
+        } catch (e) {}
+      }
+
+      function scheduleAutoCloudSync(delayMs = 800) {
+        try {
+          _hasPendingCloudPush = true;
           const cfg = loadGitHubConfig();
           if (!cfg.token || !cfg.repo || !cfg.autoPush || !navigator.onLine) return;
           clearTimeout(_autoCloudPushTimer);
@@ -4791,7 +5168,21 @@
       function maybeAutoSyncDrive() {
         saveEmergencyBackupSnapshot();
         broadcastLocalChange();
-        scheduleAutoCloudSync(4500);
+        scheduleAutoRtdbPush(150);
+        scheduleAutoCloudSync(800);
+      }
+      function flushPendingCloudPushOnBackground() {
+        try {
+          if (_hasPendingRtdbPush && !_rtdbPushInFlight) {
+            clearTimeout(_autoRtdbPushTimer);
+            pushShopSyncToFirebaseRTDB(true, true).catch(() => {});
+          }
+          if (!_hasPendingCloudPush || shopSyncPushInFlight) return;
+          const cfg = loadGitHubConfig();
+          if (!cfg.token || !cfg.repo || !cfg.autoPush || !navigator.onLine) return;
+          clearTimeout(_autoCloudPushTimer);
+          pushShopSyncToGitHub(true).catch(() => {});
+        } catch (e) {}
       }
       function scheduleDebouncedSync() { maybeAutoSyncDrive(); }
       function getCloudApiUrl() { return ''; }
@@ -4897,6 +5288,80 @@
             pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600';
           }
         }
+        updateSyncConnectionStatusUI(cfg);
+      }
+
+      function updateSyncConnectionStatusUI(cfgOverride) {
+        const cfg = cfgOverride || loadGitHubConfig();
+        const rtdb = loadRtdbConfig();
+        const hasRtdb = Boolean(rtdb && rtdb.url && rtdb.enabled);
+        const hasGh = Boolean(cfg && cfg.token && cfg.repo);
+        const isLinked = hasRtdb || hasGh;
+        const hdrBtn = document.getElementById('btn-header-sync-now');
+        const hdrDot = document.getElementById('header-sync-dot');
+        const hdrLbl = document.getElementById('header-sync-label');
+        if (hdrBtn && hdrDot) {
+          if (hasRtdb && _rtdbConnected) {
+            hdrBtn.className = 'px-2.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all';
+            hdrDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0';
+            if (hdrLbl) hdrLbl.textContent = 'Live';
+            hdrBtn.title = `⚡ Đang kết nối Thời Gian Thực <1 giây (${rtdb.room}) — Bấm để đồng bộ ngay`;
+          } else if (isLinked) {
+            hdrBtn.className = 'px-2.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all';
+            hdrDot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+            if (hdrLbl) hdrLbl.textContent = 'Đồng bộ';
+            hdrBtn.title = `Đã ghép nối 2 chiều — Bấm để đồng bộ ngay`;
+          } else {
+            hdrBtn.className = 'px-2.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all';
+            hdrDot.className = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
+            if (hdrLbl) hdrLbl.textContent = 'Đồng bộ';
+            hdrBtn.title = 'Chưa ghép nối 2 chiều — Bấm để tải từ máy chủ hoặc ghép nối';
+          }
+        }
+
+        const badge = document.getElementById('iphone-sync-conn-badge');
+        const statusBox = document.getElementById('iphone-sync-connection-status');
+        const qrSec = document.getElementById('iphone-pair-qr-section');
+        if (badge) {
+          if (hasRtdb && _rtdbConnected) {
+            badge.textContent = '⚡ Realtime <1 giây';
+            badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white';
+          } else if (isLinked) {
+            badge.textContent = 'Đã ghép nối 2 chiều';
+            badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800';
+          } else {
+            badge.textContent = 'Chưa ghép nối';
+            badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800';
+          }
+        }
+        if (statusBox) {
+          const lastSyncTxt = _lastCloudSyncAt ? ` • Gần nhất: <strong>${escapeHtml(_lastCloudSyncAt)}</strong> (${escapeHtml(_lastCloudSyncSource || 'Cloud')})` : '';
+          const errTxt = _lastCloudSyncError ? `<div class="mt-1 text-rose-600 font-semibold">Lỗi gần nhất: ${escapeHtml(_lastCloudSyncError)}</div>` : '';
+          if (hasRtdb) {
+            const liveState = _rtdbConnected ? '⚡ Đang kết nối Realtime (&lt;1 giây)' : '⏳ Đang nối lại luồng Realtime...';
+            statusBox.innerHTML = `<span class="text-emerald-800 font-bold">${liveState}</span> • Phòng: <code>${escapeHtml(rtdb.room)}</code>${hasGh ? ' + sao lưu GitHub' : ''} • Hiện có <strong>${orders.length}</strong> đơn${lastSyncTxt}.${errTxt}`;
+          } else if (hasGh) {
+            statusBox.innerHTML = `<span class="text-emerald-800 font-bold">✅ Đã ghép nối 2 chiều GitHub (5 giây)</span> với <code>${escapeHtml(cfg.repo)}</code> • Hiện có <strong>${orders.length}</strong> đơn${lastSyncTxt}.${errTxt}`;
+          } else {
+            statusBox.innerHTML = `<span class="text-amber-800 font-bold">⚠️ Máy này chưa ghép nối 2 chiều.</span> Hãy bấm <strong>Quét QR Ghép Nối</strong> hoặc <strong>Dán Mã</strong> từ máy Admin (chỉ làm 1 lần). • Hiện có <strong>${orders.length}</strong> đơn${lastSyncTxt}.${errTxt}`;
+          }
+        }
+        if (qrSec) {
+          if (isLinked) {
+            qrSec.classList.remove('hidden');
+            const qrBox = document.getElementById('iphone-pair-qr-box');
+            const pairKey = `${rtdb.url}|${rtdb.room}|${rtdb.auth}|${cfg.token}`;
+            if (qrBox && qrBox.dataset.renderedKey !== pairKey) {
+              const pairCode = buildPairingCode();
+              if (pairCode) {
+                renderQRIntoElement(qrBox, pairCode, 160);
+                qrBox.dataset.renderedKey = pairKey;
+              }
+            }
+          } else {
+            qrSec.classList.add('hidden');
+          }
+        }
       }
 
       function utf8ToBase64(str) {
@@ -4935,10 +5400,15 @@
         const putRes = await fetchWithTimeout(apiUrl, {
           method: 'PUT',
           headers,
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          keepalive: contentText.length < 60000
         }, 25000);
         const putData = await putRes.json().catch(() => ({}));
-        if (!putRes.ok) throw new Error((putData && putData.message) || `GitHub HTTP ${putRes.status}`);
+        if (!putRes.ok) {
+          const err = new Error((putData && putData.message) || `GitHub HTTP ${putRes.status}`);
+          err.status = putRes.status;
+          throw err;
+        }
         return putData;
       }
 
@@ -4990,6 +5460,10 @@
           const gh = loadGitHubConfig();
           if (gh && gh.token) {
             payload.ghConfig = { repo: gh.repo, branch: gh.branch, token: gh.token, autoPush: gh.autoPush };
+          }
+          const rtdb = loadRtdbConfig();
+          if (rtdb && rtdb.url) {
+            payload.rtdbConfig = { url: rtdb.url, room: rtdb.room, auth: rtdb.auth, enabled: rtdb.enabled };
           }
         }
         return payload;
@@ -5086,9 +5560,9 @@
         const hasIncomingOrders = Array.isArray(data.orders) && data.orders.length > 0;
         const hasIncomingDeleted = data.deletedOrderIds && typeof data.deletedOrderIds === 'object' && Object.keys(data.deletedOrderIds).length > 0;
         if (hasIncomingOrders || hasIncomingDeleted) {
-          const prevSig = orders.map(o => `${o.id}|${o.updatedAt || ''}|${o.status || ''}|${o.amount || 0}|${o.paid ? 1 : 0}|${o.shelfLocation ? o.shelfLocation.shelfId + ':' + o.shelfLocation.level : ''}`).join('||');
+          const prevSig = orders.map(o => `${o.id}|${o.updatedAt || ''}|${o.status || ''}|${o.totalQty || 0}|${o.customerName || ''}|${o.customerPhone || ''}|${o.dueDate || ''}|${o.amount || 0}|${o.paid ? 1 : 0}|${o.notifiedAt || ''}|${o.note || ''}|${o.shelfLocation ? o.shelfLocation.shelfId + ':' + o.shelfLocation.level : ''}`).join('||');
           const mergedOrders = mergeOrdersList(orders, data.orders || [], data.deletedOrderIds || {});
-          const nextSig = mergedOrders.map(o => `${o.id}|${o.updatedAt || ''}|${o.status || ''}|${o.amount || 0}|${o.paid ? 1 : 0}|${o.shelfLocation ? o.shelfLocation.shelfId + ':' + o.shelfLocation.level : ''}`).join('||');
+          const nextSig = mergedOrders.map(o => `${o.id}|${o.updatedAt || ''}|${o.status || ''}|${o.totalQty || 0}|${o.customerName || ''}|${o.customerPhone || ''}|${o.dueDate || ''}|${o.amount || 0}|${o.paid ? 1 : 0}|${o.notifiedAt || ''}|${o.note || ''}|${o.shelfLocation ? o.shelfLocation.shelfId + ':' + o.shelfLocation.level : ''}`).join('||');
           if (nextSig !== prevSig) {
             orders = mergedOrders;
             safeSetStorage(STORAGE_KEY_ORDERS, orders);
@@ -5131,33 +5605,72 @@
         return changed;
       }
 
+      function buildPairingCode() {
+        const cfg = loadGitHubConfig();
+        const rtdb = loadRtdbConfig();
+        const hasGh = Boolean(cfg && cfg.token && cfg.repo);
+        const hasRtdb = Boolean(rtdb && rtdb.url && rtdb.enabled);
+        if (!hasGh && !hasRtdb) return '';
+        const pairObj = { app: 'GiatUiProPair' };
+        if (hasRtdb) {
+          pairObj.rtdbUrl = rtdb.url;
+          pairObj.rtdbRoom = rtdb.room;
+          if (rtdb.auth) pairObj.rtdbAuth = rtdb.auth;
+        }
+        if (hasGh) {
+          pairObj.repo = cfg.repo;
+          pairObj.branch = cfg.branch || 'main';
+          pairObj.token = cfg.token;
+        }
+        return 'GIATUI-PAIR:' + utf8ToBase64(JSON.stringify(pairObj));
+      }
+
       let shopSyncPushInFlight = false;
       async function pushShopSyncToGitHub(silent = false) {
         if (shopSyncPushInFlight) return false;
         const cfg = loadGitHubConfig();
         if (!cfg.token || !cfg.repo) {
-          if (!silent) showToast('Để tự đồng bộ qua máy chủ cho iPhone, hãy dán GitHub Token trong Admin → Cửa tiệm & Cập nhật, hoặc dùng nút "Chép Mã Chuyển" ở trên!', 'info');
+          if (!silent) showToast('Máy này chưa ghép nối Token ghi máy chủ. Hãy bấm "Quét QR Ghép Nối" hoặc dán mã từ máy Admin!', 'info');
           return false;
         }
         shopSyncPushInFlight = true;
+        setHeaderSyncSpinning(true);
         try {
           if (!silent) showToast('Đang gộp dữ liệu máy chủ & đẩy lên GitHub...', 'info');
-          // Pull-before-push merge so pushing from 1 device NEVER overwrites newer orders from another device!
+          const attemptMergeAndPush = async () => {
+            try {
+              const remoteData = await fetchShopSyncFromGitHubAPI(cfg);
+              if (remoteData && remoteData.app === 'GiatUiPro') {
+                applyIncomingSyncPayload(remoteData, true);
+              }
+            } catch (e) {}
+            const payload = buildCompactTransferPayload(true);
+            await pushSingleFileToGitHub(cfg, 'shop-sync.json', JSON.stringify(payload), `Sync shop config & data (${APP_VERSION})`);
+          };
           try {
-            const remoteData = await fetchShopSyncFromGitHubAPI(cfg);
-            if (remoteData && remoteData.app === 'GiatUiPro') {
-              applyIncomingSyncPayload(remoteData, true);
+            await attemptMergeAndPush();
+          } catch (err) {
+            if (err && (err.status === 409 || err.status === 422 || /sha/i.test(err.message || ''))) {
+              await attemptMergeAndPush();
+            } else {
+              throw err;
             }
-          } catch (e) {}
-          const payload = buildCompactTransferPayload(true);
-          await pushSingleFileToGitHub(cfg, 'shop-sync.json', JSON.stringify(payload), `Sync shop config & data (${APP_VERSION})`);
-          if (!silent) showToast('Đã gộp & đẩy xong! Mở App trên iPhone và đợi ~30 giây là tự cập nhật.', 'success');
+          }
+          _hasPendingCloudPush = false;
+          _lastCloudSyncAt = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          _lastCloudSyncSource = 'Đẩy 2 chiều GitHub';
+          _lastCloudSyncError = '';
+          updateSyncConnectionStatusUI(cfg);
+          if (!silent) showToast(`Đã đồng bộ 2 chiều xong (${orders.length} đơn hàng)!`, 'success');
           return true;
         } catch (err) {
+          _lastCloudSyncError = err.message || 'Lỗi đẩy dữ liệu';
+          updateSyncConnectionStatusUI(cfg);
           if (!silent) showToast('Lỗi đẩy dữ liệu máy chủ: ' + err.message, 'error');
           return false;
         } finally {
           shopSyncPushInFlight = false;
+          setHeaderSyncSpinning(false);
         }
       }
 
@@ -5221,14 +5734,31 @@
         if (ic) ic.classList.toggle('animate-spin', Boolean(spinning));
       }
 
-      async function fetchJsonSafely(url, timeoutMs = 10000) {
+      async function fetchJsonSafely(url, timeoutMs = 10000, headers = null) {
         try {
-          const res = await fetchWithTimeout(url, { cache: 'no-store' }, timeoutMs);
+          const opts = { cache: 'no-store' };
+          if (headers) opts.headers = headers;
+          const res = await fetchWithTimeout(url, opts, timeoutMs);
           if (!res.ok) return null;
           const ct = (res.headers.get('content-type') || '').toLowerCase();
           if (ct.includes('text/html')) return null;
           const d = await res.json();
           return (d && d.app === 'GiatUiPro') ? d : null;
+        } catch (e) { return null; }
+      }
+
+      async function fetchPublicGitHubApiShopSync(repo, branch) {
+        try {
+          const apiUrl = `https://api.github.com/repos/${repo}/contents/shop-sync.json?ref=${encodeURIComponent(branch || 'main')}&_t=${Date.now()}`;
+          const res = await fetchWithTimeout(apiUrl, {
+            cache: 'no-store',
+            headers: { 'Accept': 'application/vnd.github+json' }
+          }, 9000);
+          if (!res.ok) return null;
+          const meta = await res.json();
+          if (!meta || !meta.content) return null;
+          const parsed = JSON.parse(decodeBase64Utf8(meta.content));
+          return (parsed && parsed.app === 'GiatUiPro') ? parsed : null;
         } catch (e) { return null; }
       }
 
@@ -5240,36 +5770,55 @@
         try {
           if (vaultHydrationPromise) { try { await vaultHydrationPromise; } catch (e) {} }
           let data = null;
+          let srcLabel = 'Cloud';
           const ghCfg = loadGitHubConfig();
-          // 1. If GitHub Token is configured on this device, read directly from GitHub API (0s delay, works for private repos too!)
-          if (ghCfg.token && ghCfg.repo) {
-            try { data = await fetchShopSyncFromGitHubAPI(ghCfg); } catch (e) {}
+          const repo = ghCfg.repo || DEFAULT_GH_CONFIG.repo;
+          const branch = ghCfg.branch || DEFAULT_GH_CONFIG.branch || 'main';
+          // 1. If GitHub Token is configured on this device, read directly from GitHub API (0s CDN delay, works for private repos too!)
+          if (ghCfg.token && repo) {
+            try {
+              data = await fetchShopSyncFromGitHubAPI({ ...ghCfg, repo, branch });
+              if (data) srcLabel = 'GitHub API (0s)';
+            } catch (e) {}
           }
-          // 2. Otherwise fetch BOTH Cloudflare Pages ./shop-sync.json AND GitHub Raw in parallel, picking whichever is newer!
+          // 2. Otherwise race Public GitHub API (0s delay) + GitHub Raw + Pages ./shop-sync.json, picking whichever has newest syncedAt!
           if (!data) {
-            const rawUrl = `https://raw.githubusercontent.com/${ghCfg.repo || DEFAULT_GH_CONFIG.repo}/${encodeURIComponent(ghCfg.branch || 'main')}/shop-sync.json?t=${Date.now()}`;
-            const [localHostData, rawGhData] = await Promise.all([
+            const rawUrl = `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(branch)}/shop-sync.json?t=${Date.now()}`;
+            const [pubApiData, localHostData, rawGhData] = await Promise.all([
+              fetchPublicGitHubApiShopSync(repo, branch),
               fetchJsonSafely(`./shop-sync.json?t=${Date.now()}`, 9000),
               fetchJsonSafely(rawUrl, 9000)
             ]);
-            if (localHostData && rawGhData) {
-              const t1 = Date.parse(localHostData.syncedAt || 0) || 0;
-              const t2 = Date.parse(rawGhData.syncedAt || 0) || 0;
-              data = t2 > t1 ? rawGhData : localHostData;
-            } else {
-              data = rawGhData || localHostData;
+            const candidates = [
+              pubApiData ? { d: pubApiData, src: 'GitHub API công khai (0s)' } : null,
+              rawGhData ? { d: rawGhData, src: 'GitHub Raw' } : null,
+              localHostData ? { d: localHostData, src: 'Pages CDN' } : null
+            ].filter(Boolean);
+            if (candidates.length) {
+              candidates.sort((a, b) => (Date.parse(b.d.syncedAt || 0) || 0) - (Date.parse(a.d.syncedAt || 0) || 0));
+              data = candidates[0].d;
+              srcLabel = candidates[0].src;
             }
           }
           if (!data || data.app !== 'GiatUiPro') {
-            if (!silent) showToast('Chưa có dữ liệu trên máy chủ — hãy bấm "Đẩy lên máy chủ" từ máy Admin trước, hoặc dùng Mã Chuyển / gói .ZIP.', 'info');
+            _lastCloudSyncError = 'Chưa tải được shop-sync.json (repo riêng tư hoặc chưa đẩy từ Admin)';
+            updateSyncConnectionStatusUI(ghCfg);
+            if (!silent) showToast('Chưa tải được dữ liệu từ máy chủ — hãy bấm "Quét QR Ghép Nối" từ máy Admin (hoặc Đẩy lên máy chủ từ Admin).', 'info');
             return false;
           }
           const applied = applyIncomingSyncPayload(data, silent);
+          _lastCloudSyncAt = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          _lastCloudSyncSource = srcLabel;
+          _lastCloudSyncError = '';
+          updateSyncConnectionStatusUI(ghCfg);
           if (!silent) {
-            showToast(applied ? 'Đã tải & cập nhật thông tin tiệm và dữ liệu mới nhất!' : 'Dữ liệu trên máy đã là bản mới nhất.', 'success');
+            const pairHint = !ghCfg.token ? ' (Lưu ý: iPhone chưa ghép nối Token nên chưa tự đẩy đơn lên PC)' : '';
+            showToast((applied ? `Đã tải & gộp dữ liệu mới nhất (${orders.length} đơn)!` : `Dữ liệu trên máy đã mới nhất (${orders.length} đơn).`) + pairHint, applied ? 'success' : 'info');
           }
           return applied;
         } catch (e) {
+          _lastCloudSyncError = (e && e.message) || 'Lỗi kết nối máy chủ';
+          updateSyncConnectionStatusUI();
           if (!silent) showToast('Không thể kết nối máy chủ để tải dữ liệu.', 'error');
           return false;
         } finally {
@@ -5278,12 +5827,9 @@
         }
       }
 
-      function decodeAndApplyIphoneSyncCode(raw) {
-        const rawStr = String(raw || '').trim();
-        if (!rawStr) { showToast('Mã chuyển dữ liệu đang trống.', 'error'); return false; }
-        // Extract GIATUI-SYNC:... even if pasted with surrounding chat text or iOS line breaks
-        const idx = rawStr.search(/GIATUI-SYNC:/i);
-        let candidate = idx >= 0 ? rawStr.slice(idx).replace(/^GIATUI-SYNC:\s*/i, '') : rawStr;
+      function extractBase64PayloadAfterPrefix(rawStr, prefixRegex) {
+        const idx = rawStr.search(prefixRegex);
+        let candidate = idx >= 0 ? rawStr.slice(idx).replace(prefixRegex, '').trim() : rawStr.trim();
         const b64Lines = [];
         for (const line of candidate.split(/[\r\n]+/)) {
           const t = line.trim();
@@ -5291,7 +5837,54 @@
           if (/^[A-Za-z0-9+/=]+$/.test(t)) b64Lines.push(t);
           else break;
         }
-        const b64 = b64Lines.join('');
+        return b64Lines.join('');
+      }
+
+      async function decodeAndApplyIphoneSyncCode(raw) {
+        const rawStr = String(raw || '').trim();
+        if (!rawStr) { showToast('Mã ghép nối / chuyển dữ liệu đang trống.', 'error'); return false; }
+
+        // A. Short Pairing Code: GIATUI-PAIR:<b64> or #pair=<b64>
+        const isPair = /GIATUI-PAIR:|#pair=/i.test(rawStr);
+        if (isPair) {
+          const b64 = extractBase64PayloadAfterPrefix(rawStr, /(?:GIATUI-PAIR:|#pair=)\s*/i);
+          if (!b64) { showToast('Mã ghép nối đang trống.', 'error'); return false; }
+          try {
+            const pairData = JSON.parse(decodeBase64Utf8(b64));
+            if (!pairData || pairData.app !== 'GiatUiProPair' || (!pairData.token && !pairData.rtdbUrl)) throw new Error('Mã ghép nối không hợp lệ');
+            if (pairData.rtdbUrl) {
+              saveRtdbConfig({
+                url: pairData.rtdbUrl,
+                room: pairData.rtdbRoom || DEFAULT_RTDB_CONFIG.room,
+                auth: pairData.rtdbAuth || '',
+                enabled: true
+              });
+            }
+            if (pairData.token) {
+              saveGitHubConfig({
+                repo: pairData.repo || DEFAULT_GH_CONFIG.repo,
+                branch: pairData.branch || 'main',
+                token: pairData.token,
+                autoPush: true
+              });
+            }
+            await flushAllDataToVaultIDB().catch(() => {});
+            const box = document.getElementById('iphone-sync-paste-box');
+            if (box) box.classList.add('hidden');
+            const modal = document.getElementById('modal-install-app');
+            if (modal) modal.classList.add('hidden');
+            showToast(pairData.rtdbUrl ? '⚡ Đã ghép nối Realtime (<1 giây)! Đang tải dữ liệu...' : 'Đã ghép nối 2 chiều thành công! Đang tải dữ liệu...', 'info');
+            if (pairData.rtdbUrl) await pullShopSyncFromFirebaseRTDB(false);
+            if (pairData.token) await pullCloudShopSyncIfNewer(true);
+            return true;
+          } catch (err) {
+            showToast('Mã ghép nối không đúng định dạng.', 'error');
+            return false;
+          }
+        }
+
+        // B. Full Offline Transfer Code: GIATUI-SYNC:<b64>
+        const b64 = extractBase64PayloadAfterPrefix(rawStr, /GIATUI-SYNC:\s*/i);
         if (!b64) { showToast('Mã chuyển dữ liệu đang trống.', 'error'); return false; }
         try {
           const jsonStr = decodeBase64Utf8(b64);
@@ -5299,6 +5892,9 @@
           if (!data || data.app !== 'GiatUiPro') throw new Error('Mã không hợp lệ');
           if (data.ghConfig && data.ghConfig.token) {
             saveGitHubConfig(data.ghConfig);
+          }
+          if (data.rtdbConfig && data.rtdbConfig.url) {
+            saveRtdbConfig(data.rtdbConfig);
           }
           applyIncomingSyncPayload(data, false);
           flushAllDataToVaultIDB().catch(() => {});
@@ -5310,7 +5906,7 @@
           if (modal) modal.classList.add('hidden');
           return true;
         } catch (err) {
-          showToast('Mã chuyển không đúng định dạng — hãy bấm "Chép Mã Chuyển" lại bên Safari.', 'error');
+          showToast('Mã chuyển không đúng định dạng — hãy dùng "Chép Mã Ghép Nối Ngắn" hoặc quét QR từ máy Admin.', 'error');
           return false;
         }
       }
@@ -5388,6 +5984,7 @@
         const rec = await getOtaBundleLocal();
         const statusEl = document.getElementById('ota-status-label');
         refreshGitHubStatusUI();
+        refreshRtdbStatusUI();
         if (statusEl) {
           statusEl.textContent = rec ? `Bản nâng cấp OTA (${rec.version})` : `Bản chuẩn (${APP_VERSION})`;
         }
@@ -8286,6 +8883,11 @@
 
       function handleScannedQRData(rawText) {
         let text = String(rawText || '').trim();
+        if (/GIATUI-PAIR:|GIATUI-SYNC:|#pair=/i.test(text)) {
+          closeScannerModal();
+          decodeAndApplyIphoneSyncCode(text);
+          return;
+        }
         try { text = decodeURIComponent(text); } catch (e) {}
         let extractedId = text;
         const trackMatch = text.match(/#track=([^&\s]+)/i);
@@ -9708,6 +10310,33 @@
             e.target.value = '';
           });
         }
+        document.getElementById('btn-rtdb-save-config')?.addEventListener('click', async () => {
+          const urlVal = document.getElementById('rtdb-url-input')?.value || '';
+          const roomVal = document.getElementById('rtdb-room-input')?.value || DEFAULT_RTDB_CONFIG.room;
+          const authVal = document.getElementById('rtdb-auth-input')?.value || '';
+          const saved = saveRtdbConfig({ url: urlVal, room: roomVal, auth: authVal, enabled: true });
+          await flushAllDataToVaultIDB().catch(() => {});
+          if (saved.url) {
+            showToast('⚡ Đã lưu & bật đồng bộ Thời Gian Thực (<1 giây)! Đang đồng bộ ngay...', 'info');
+            await pullShopSyncFromFirebaseRTDB(true);
+            await pushShopSyncToFirebaseRTDB(false, false);
+          } else {
+            stopFirebaseRealtimeStream();
+            showToast('Đã tắt đồng bộ Realtime (URL đang trống).', 'info');
+          }
+        });
+        document.getElementById('btn-rtdb-test-conn')?.addEventListener('click', async () => {
+          const urlVal = document.getElementById('rtdb-url-input')?.value || '';
+          const roomVal = document.getElementById('rtdb-room-input')?.value || DEFAULT_RTDB_CONFIG.room;
+          const authVal = document.getElementById('rtdb-auth-input')?.value || '';
+          if (!urlVal.trim()) { showToast('Vui lòng dán Firebase Database URL trước!', 'error'); return; }
+          saveRtdbConfig({ url: urlVal, room: roomVal, auth: authVal, enabled: true });
+          showToast('Đang kiểm tra kết nối Firebase Realtime...', 'info');
+          await pullShopSyncFromFirebaseRTDB(true);
+          const ok = await pushShopSyncToFirebaseRTDB(false, false);
+          if (ok) startFirebaseRealtimeStream();
+        });
+
         const btnGhSave = document.getElementById('btn-gh-save-config');
         if (btnGhSave) {
           btnGhSave.addEventListener('click', () => {
@@ -9848,6 +10477,7 @@
         applyRolePermissionsUI();
         applyFeatureFlags();
         wireEvents();
+        updateSyncConnectionStatusUI();
         switchTab('receive');
         checkHashTrackingRoute();
         loadGISScript().catch(() => {});
@@ -9874,29 +10504,52 @@
           });
         }
 
-        // Auto-check version.json + pull cloud shop-sync.json ONLY AFTER IndexedDB Vault hydration finishes
+        // Auto-check version.json + start Firebase Realtime (<1s) + pull cloud shop-sync.json AFTER Vault hydration finishes
         vaultHydrationPromise.finally(() => {
+          refreshRtdbStatusUI();
+          startFirebaseRealtimeStream();
+          pullShopSyncFromFirebaseRTDB(true);
           checkRemoteVersionAndAutoUpdate(false);
           pullCloudShopSyncIfNewer(true);
         });
-        // Live 30s background sync polling while app stays open on counter PC & iPhone
+        window.addEventListener('online', () => {
+          startFirebaseRealtimeStream();
+          pullShopSyncFromFirebaseRTDB(true);
+          if (_hasPendingRtdbPush) pushShopSyncToFirebaseRTDB(true, false).catch(() => {});
+        });
+        // Live instant background sync polling: 5s when 2-way Token is linked (5,000 req/hr limit), 15s otherwise, plus 30s version auto-check
+        let _bgPollTick = 0;
         setInterval(() => {
-          if (document.visibilityState === 'visible' && navigator.onLine && !shopSyncPushInFlight && !shopSyncPullInFlight) {
+          if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+          _bgPollTick++;
+          const hasTok = Boolean(loadGitHubConfig().token);
+          if ((hasTok || _bgPollTick % 3 === 0) && !shopSyncPushInFlight && !shopSyncPullInFlight && !_hasPendingCloudPush) {
             pullCloudShopSyncIfNewer(true);
           }
-        }, 30000);
+          if (_bgPollTick % 6 === 0) {
+            if (swRegRef) swRegRef.update().catch(() => {});
+            checkRemoteVersionAndAutoUpdate(false);
+          }
+        }, 5000);
         let lastResumeCheckAt = Date.now();
         const onAppResume = () => {
           const now = Date.now();
-          if (now - lastResumeCheckAt < 15000) return;
+          if (now - lastResumeCheckAt < 1500) return;
           lastResumeCheckAt = now;
           if (swRegRef) swRegRef.update().catch(() => {});
           checkRemoteVersionAndAutoUpdate(false);
-          pullCloudShopSyncIfNewer(true);
+          const rtdb = loadRtdbConfig();
+          if (rtdb.url && rtdb.enabled) {
+            if (!_rtdbEventSource || _rtdbEventSource.readyState !== 1) startFirebaseRealtimeStream();
+            if (!_hasPendingRtdbPush) pullShopSyncFromFirebaseRTDB(true);
+          }
+          if (!_hasPendingCloudPush) pullCloudShopSyncIfNewer(true);
         };
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') onAppResume();
+          else if (document.visibilityState === 'hidden') flushPendingCloudPushOnBackground();
         });
+        window.addEventListener('pagehide', flushPendingCloudPushOnBackground);
         window.addEventListener('pageshow', (ev) => { if (ev.persisted) onAppResume(); });
         window.addEventListener('focus', onAppResume);
 
@@ -9928,6 +10581,7 @@
 
         if (btnInstallHeader) {
           btnInstallHeader.addEventListener('click', () => {
+            updateSyncConnectionStatusUI();
             if (installModal) installModal.classList.remove('hidden');
             lucide.createIcons();
           });
@@ -9972,24 +10626,59 @@
             showToast('Không thể tạo mã chuyển: ' + e.message, 'error');
           }
         };
+        const handleCopyPairCode = async () => {
+          const code = buildPairingCode();
+          if (!code) {
+            showToast('Máy này chưa có GitHub Token — hãy dán Token trong Admin → Cửa tiệm & Cập nhật trước.', 'info');
+            return;
+          }
+          const copied = await copyToClipboard(code);
+          if (copied) {
+            showToast('Đã chép Mã Ghép Nối Ngắn! Mở App iPhone → bấm "Dán Mã vào iPhone".', 'success');
+          } else {
+            const pasteBox = document.getElementById('iphone-sync-paste-box');
+            const pasteInp = document.getElementById('inp-iphone-sync-code');
+            if (installModal) installModal.classList.remove('hidden');
+            if (pasteBox) pasteBox.classList.remove('hidden');
+            if (pasteInp) {
+              pasteInp.value = code;
+              pasteInp.focus();
+              pasteInp.select();
+              try { pasteInp.setSelectionRange(0, code.length); } catch (e2) {}
+            }
+            showToast('Hãy bấm "Sao chép" đoạn mã ngắn đã bôi đen bên dưới!', 'info');
+          }
+        };
+
         const handlePasteSyncCode = async () => {
           const pasteBox = document.getElementById('iphone-sync-paste-box');
           const pasteInp = document.getElementById('inp-iphone-sync-code');
           if (navigator.clipboard && navigator.clipboard.readText) {
             try {
               const clip = await navigator.clipboard.readText();
-              if (clip && clip.trim().startsWith('GIATUI-SYNC:')) {
-                decodeAndApplyIphoneSyncCode(clip);
+              if (clip && /GIATUI-PAIR:|GIATUI-SYNC:|#pair=/i.test(clip)) {
+                await decodeAndApplyIphoneSyncCode(clip);
                 return;
               }
             } catch (e) {}
           }
+          updateSyncConnectionStatusUI();
           if (installModal) installModal.classList.remove('hidden');
           if (pasteBox) pasteBox.classList.remove('hidden');
           if (pasteInp) pasteInp.focus();
-          showToast('Hãy dán mã GIATUI-SYNC:... vào ô rồi bấm "Áp dụng dữ liệu ngay".', 'info');
+          showToast('Hãy dán mã GIATUI-PAIR:... (hoặc GIATUI-SYNC:...) vào ô rồi bấm "Áp dụng dữ liệu ngay".', 'info');
         };
 
+        const btnCopyPairCode = document.getElementById('btn-copy-pair-code');
+        if (btnCopyPairCode) btnCopyPairCode.addEventListener('click', handleCopyPairCode);
+        const btnScanPairQr = document.getElementById('btn-scan-pair-qr');
+        if (btnScanPairQr) {
+          btnScanPairQr.addEventListener('click', () => {
+            if (installModal) installModal.classList.add('hidden');
+            openScannerModal('pair');
+            setTimeout(() => { try { startCameraScanner(); } catch (e) {} }, 120);
+          });
+        }
         const btnCopyCode = document.getElementById('btn-copy-iphone-sync-code');
         if (btnCopyCode) btnCopyCode.addEventListener('click', handleCopySyncCode);
         const btnPasteCode = document.getElementById('btn-paste-iphone-sync-code');
@@ -10024,17 +10713,26 @@
         const btnCloudPull = document.getElementById('btn-cloud-pull-sync');
         if (btnCloudPull) btnCloudPull.addEventListener('click', () => pullCloudShopSyncIfNewer(false));
 
-        // 1-tap Header Sync button (2-way push+pull if Token exists, else instant pull from server)
+        // 1-tap Header Sync button (prioritizes Firebase Realtime <1s, plus GitHub 2-way if configured)
         const btnHeaderSync = document.getElementById('btn-header-sync-now');
         if (btnHeaderSync) {
           btnHeaderSync.addEventListener('click', async () => {
+            const rtdb = loadRtdbConfig();
             const cfg = loadGitHubConfig();
-            if (cfg.token && cfg.repo) {
-              setHeaderSyncSpinning(true);
-              await pushShopSyncToGitHub(false);
+            setHeaderSyncSpinning(true);
+            try {
+              if (rtdb.url && rtdb.enabled) {
+                if (!_rtdbEventSource || _rtdbEventSource.readyState !== 1) startFirebaseRealtimeStream();
+                await pullShopSyncFromFirebaseRTDB(true);
+                await pushShopSyncToFirebaseRTDB(false, false);
+                if (cfg.token && cfg.repo) pushShopSyncToGitHub(true).catch(() => {});
+              } else if (cfg.token && cfg.repo) {
+                await pushShopSyncToGitHub(false);
+              } else {
+                await pullCloudShopSyncIfNewer(false);
+              }
+            } finally {
               setHeaderSyncSpinning(false);
-            } else {
-              await pullCloudShopSyncIfNewer(false);
             }
           });
         }
