@@ -48,7 +48,7 @@
         try { indexedDB.deleteDatabase('GiatUiPro_OTA_DB'); } catch (e) {}
         return;
       }
-      var BASE_VER = 'v8.7.0';
+      var BASE_VER = 'v8.7.1';
       try {
         var req = indexedDB.open('GiatUiPro_OTA_DB', 1);
         req.onupgradeneeded = function (ev) {
@@ -771,18 +771,9 @@
             </button>
           </div>
 
-          <div class="pt-2 border-t border-slate-100 space-y-2">
-            <p class="text-[11px] font-bold text-slate-500 text-center">App iPhone mới cài? Đồng bộ dữ liệu ngay:</p>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="btn-gate-pull-cloud" class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5">
-                <i data-lucide="cloud-download" class="w-3.5 h-3.5 text-sky-600"></i>
-                <span>Tải từ máy chủ</span>
-              </button>
-              <button type="button" id="btn-gate-paste-code" class="py-2 px-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-bold flex items-center justify-center gap-1.5">
-                <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-sky-600"></i>
-                <span>Dán Mã Chuyển</span>
-              </button>
-            </div>
+          <div class="hidden">
+            <button type="button" id="btn-gate-pull-cloud"></button>
+            <button type="button" id="btn-gate-paste-code"></button>
           </div>
         </div>
 
@@ -891,7 +882,7 @@
 
   <!-- APP SHELL (Hidden until authenticated) -->
   <div id="app-shell" class="hidden min-h-screen flex flex-col">
-    <!-- TOP HEADER (v8.7.0: Khung tên tiệm nổi bật ở giữa, gọn gàng không nút thừa) -->
+    <!-- TOP HEADER (v8.7.1: Khung tên tiệm nổi bật ở giữa, gọn gàng không nút thừa) -->
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 shadow-xs ios-header-safe">
       <div class="max-w-[1400px] mx-auto px-3 sm:px-4 py-2 flex flex-col items-center gap-2">
         <!-- Row 1: Khung tên tiệm nổi bật chính giữa -->
@@ -907,7 +898,7 @@
               </svg>
             </div>
             <h1 id="header-shop-name" class="font-extrabold text-white text-base sm:text-lg md:text-xl tracking-tight truncate">Tiệm giặt ủi Ngọc Trí</h1>
-            <span id="app-version-badge" class="hidden">v8.7.0</span>
+            <span id="app-version-badge" class="hidden">v8.7.1</span>
           </div>
 
           <!-- Nút Cài App gọn bên phải (tự ẩn khi đã cài PWA) -->
@@ -958,36 +949,11 @@
     <main class="flex-1 max-w-[1400px] w-full mx-auto px-3 sm:px-4 lg:px-6 py-3 sm:py-5 main-content-pad">
 
       <!-- ==================== TAB 1: NHẬN ĐỒ GIẶT ==================== -->
-      <!-- BANNER ĐỒNG BỘ NHANH CHO APP IPHONE MỚI TẠO (iOS tách bộ nhớ Safari & App Màn hình chính) -->
-      <div id="iphone-empty-sync-banner" class="hidden mb-4 rounded-2xl border-2 border-sky-300 bg-gradient-to-r from-sky-50 to-indigo-50 p-4 shadow-xs space-y-2.5">
-        <div class="flex items-start justify-between gap-2">
-          <div class="flex items-start gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
-              <i data-lucide="smartphone" class="w-5 h-5"></i>
-            </div>
-            <div>
-              <p class="text-sm font-extrabold text-slate-900">App iPhone mới tạo cần đồng bộ dữ liệu từ Safari</p>
-              <p class="text-xs text-slate-600 mt-0.5">Do iOS tách riêng bộ nhớ giữa Safari và App ngoài màn hình chính, hãy chọn 1 cách bên dưới để nhận ngay thông tin tiệm &amp; đơn hàng:</p>
-            </div>
-          </div>
-          <button type="button" id="btn-dismiss-iphone-sync-banner" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" id="btn-banner-paste-sync-code" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs">
-            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
-            <span>Dán Mã Chuyển từ Safari</span>
-          </button>
-          <button type="button" id="btn-banner-import-zip" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs">
-            <i data-lucide="folder-up" class="w-3.5 h-3.5"></i>
-            <span>Nạp gói .ZIP (kèm ảnh)</span>
-          </button>
-          <button type="button" id="btn-banner-pull-cloud" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5">
-            <i data-lucide="cloud-download" class="w-3.5 h-3.5 text-sky-600"></i>
-            <span>Tải từ máy chủ</span>
-          </button>
-        </div>
+      <div id="iphone-empty-sync-banner" class="hidden">
+        <button type="button" id="btn-dismiss-iphone-sync-banner"></button>
+        <button type="button" id="btn-banner-paste-sync-code"></button>
+        <button type="button" id="btn-banner-import-zip"></button>
+        <button type="button" id="btn-banner-pull-cloud"></button>
       </div>
 
       <section id="tab-receive" class="tab-section space-y-4">
@@ -1507,7 +1473,7 @@
                   </h4>
                   <!-- Tạm tính giá khi đơn đã giặt xong -->
                   <div id="dt-ready-estimate-box" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-extrabold">
-                    <span>Tạm tính: <span id="dt-ready-estimate-val">0 đ</span></span>
+                    <span>Đề xuất giá (Tạm tính): <span id="dt-ready-estimate-val">0 đ</span></span>
                     <button type="button" id="btn-apply-ready-estimate" class="px-2 py-0.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold">Áp dụng</button>
                   </div>
                 </div>
@@ -2621,13 +2587,13 @@
                     <i data-lucide="rocket" class="w-5 h-5 text-emerald-600"></i>
                     Cập nhật phần mềm
                   </h3>
-                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.7.0</span>
+                  <span id="ota-current-ver-badge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">v8.7.1</span>
                 </div>
 
                 <div class="p-3 rounded-xl bg-white/90 border border-emerald-200/80 text-[11px] space-y-1.5">
                   <div class="flex justify-between gap-2">
                     <span class="text-slate-500">Phiên bản:</span>
-                    <strong id="ota-status-label" class="text-emerald-700">v8.7.0</strong>
+                    <strong id="ota-status-label" class="text-emerald-700">v8.7.1</strong>
                   </div>
                   <div class="flex justify-between gap-2 items-center">
                     <span class="text-slate-500">GitHub Auto-Push:</span>
@@ -2659,7 +2625,7 @@
                 <button type="button" id="btn-ota-reset" class="hidden"></button>
 
                 <!-- Cấu hình Realtime (thu gọn vì đã tự động) -->
-                <details id="rtdb-config-details" class="rounded-xl border border-emerald-200 bg-emerald-50/40 overflow-hidden">
+                <details id="rtdb-config-details" class="hidden">
                   <summary class="px-3.5 py-2.5 text-xs font-extrabold text-emerald-950 cursor-pointer select-none flex items-center justify-between hover:bg-emerald-50/80">
                     <span class="flex items-center gap-1.5">
                       <i data-lucide="zap" class="w-4 h-4 text-emerald-600"></i>
@@ -2800,7 +2766,7 @@
       </footer>
     </main>
 
-    <!-- MOBILE BOTTOM NAV (v8.7.0: Quét QR đặt ở trung tâm như app ngân hàng) -->
+    <!-- MOBILE BOTTOM NAV (v8.7.1: Quét QR đặt ở trung tâm như app ngân hàng) -->
     <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 mobile-bottom-nav px-1.5 pt-1">
       <div class="flex items-end justify-around gap-0.5 max-w-md mx-auto">
         <button type="button" data-tab="receive" id="nav-mobile-receive" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[11px] font-semibold transition-all">
@@ -3138,10 +3104,7 @@
         </button>
       </div>
       <div class="p-5 space-y-4 text-xs sm:text-sm text-slate-700 max-h-[82vh] overflow-y-auto">
-        <div id="install-status-banner" class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold flex items-center gap-2">
-          <i data-lucide="refresh-cw" class="w-4 h-4 text-sky-600 shrink-0"></i>
-          <span>Tất cả thiết bị (iPhone, iPad, Windows &amp; Web) có thể đồng bộ nhanh qua gói .ZIP kèm ảnh trong Kho Dữ Liệu.</span>
-        </div>
+<div id="install-status-banner" class="hidden"></div>
 
         <button type="button" id="btn-trigger-native-install" class="hidden w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition-all">
           <i data-lucide="download" class="w-4 h-4"></i>
@@ -3160,63 +3123,22 @@
             </ol>
           </div>
 
-          <div class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <p class="font-extrabold text-indigo-950 text-xs flex items-center gap-1.5">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-indigo-600"></i>
-                <span>Đồng bộ 2 chiều (PC ↔ App iPhone)</span>
-              </p>
-              <span id="iphone-sync-conn-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">Chưa ghép nối</span>
-            </div>
-
-            <div id="iphone-sync-connection-status" class="p-2.5 rounded-lg bg-white border border-indigo-100 text-[11px] text-slate-700 leading-relaxed">
-              Đang kiểm tra trạng thái kết nối máy chủ...
-            </div>
-
-            <!-- QR Ghép nối nhanh (chỉ hiện khi máy này đã có Token) -->
-            <div id="iphone-pair-qr-section" class="hidden p-2.5 rounded-xl bg-white border border-emerald-200 flex items-center gap-3">
-              <div id="iphone-pair-qr-box" class="w-[92px] h-[92px] shrink-0 bg-white p-1 rounded-lg border border-slate-200 flex items-center justify-center"></div>
-              <div class="flex-1 min-w-0 space-y-1.5">
-                <p class="font-extrabold text-emerald-900 text-[11px]">Quét QR này bằng App iPhone (1 lần duy nhất)</p>
-                <p class="text-[10px] text-slate-600 leading-snug">Mở App trên iPhone → bấm <strong>Quét QR Ghép Nối</strong> để tự động đồng bộ 2 chiều tức thì (0 giây).</p>
-                <button type="button" id="btn-copy-pair-code" class="w-full py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center justify-center gap-1">
-                  <i data-lucide="key-round" class="w-3 h-3"></i>
-                  <span>Chép Mã Ghép Nối Ngắn</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="btn-scan-pair-qr" class="py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs">
-                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
-                <span>Quét QR Ghép Nối</span>
-              </button>
-              <button type="button" id="btn-paste-iphone-sync-code" class="py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs">
-                <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
-                <span>Dán Mã vào iPhone</span>
-              </button>
-              <button type="button" id="btn-cloud-push-sync" class="py-2 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs">
-                <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
-                <span>Đẩy lên máy chủ</span>
-              </button>
-              <button type="button" id="btn-cloud-pull-sync" class="py-2 px-2.5 rounded-xl bg-white hover:bg-slate-100 border border-indigo-300 text-indigo-800 text-[11px] font-bold flex items-center justify-center gap-1.5">
-                <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
-                <span>Tải từ máy chủ</span>
-              </button>
-            </div>
-            <button type="button" id="btn-copy-iphone-sync-code" class="w-full py-1.5 px-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-bold flex items-center justify-center gap-1.5">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-              <span>Chép toàn bộ dữ liệu offline (GIATUI-SYNC)</span>
-            </button>
-            <div id="iphone-sync-paste-box" class="hidden pt-1 space-y-1.5">
-              <textarea id="inp-iphone-sync-code" rows="2" placeholder="Dán mã GIATUI-PAIR:... hoặc GIATUI-SYNC:... vào đây rồi bấm Áp dụng" class="w-full p-2 rounded-lg border border-indigo-300 bg-white text-[11px] font-mono outline-none focus:border-indigo-500"></textarea>
-              <button type="button" id="btn-apply-iphone-sync-code" class="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Áp dụng dữ liệu ngay</button>
-            </div>
-            <button type="button" id="btn-pwa-force-refresh" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5">
-              <i data-lucide="rotate-cw" class="w-3.5 h-3.5 text-sky-600"></i>
-              <span>Làm mới phiên bản App &amp; dữ liệu (không mất dữ liệu)</span>
-            </button>
+          <!-- Manual pairing removed (auto-synced via Realtime); keep hidden stubs for JS compatibility -->
+          <div class="hidden">
+            <span id="iphone-sync-conn-badge"></span>
+            <div id="iphone-sync-connection-status"></div>
+            <div id="iphone-pair-qr-section"><div id="iphone-pair-qr-box"></div><button type="button" id="btn-copy-pair-code"></button></div>
+            <button type="button" id="btn-scan-pair-qr"></button>
+            <button type="button" id="btn-paste-iphone-sync-code"></button>
+            <button type="button" id="btn-cloud-push-sync"></button>
+            <button type="button" id="btn-cloud-pull-sync"></button>
+            <button type="button" id="btn-copy-iphone-sync-code"></button>
+            <div id="iphone-sync-paste-box"><textarea id="inp-iphone-sync-code"></textarea><button type="button" id="btn-apply-iphone-sync-code"></button></div>
           </div>
+          <button type="button" id="btn-pwa-force-refresh" class="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5">
+            <i data-lucide="rotate-cw" class="w-3.5 h-3.5 text-sky-600"></i>
+            <span>Làm mới ứng dụng</span>
+          </button>
 
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
             <p class="font-extrabold text-slate-900 text-xs flex items-center gap-1.5">
@@ -3252,7 +3174,7 @@
       // ============================================================
       // 1. CONSTANTS, SUPER ADMIN & DEFAULTS
       // ============================================================
-      const APP_VERSION = 'v8.7.0';
+      const APP_VERSION = 'v8.7.1';
       const SUPER_ADMIN_EMAIL = 'ngocduy200199@gmail.com';
       const DEFAULT_CLOUD_API_URL = ''; // Tự động điền khi Admin bấm "Tải index.html gắn sẵn Cloud"
       const DEFAULT_GOOGLE_CLIENT_ID = '857683148680-bsm7slq2a3t9q3ho0e8qhq2kfqfvd555.apps.googleusercontent.com';
@@ -6465,9 +6387,10 @@
         const clearBtn = document.getElementById('btn-clear-recent-search');
         if (clearBtn) clearBtn.classList.toggle('hidden', !q);
 
-        let matched = orders;
+        // Đơn đã giao tự động ẩn khỏi phần Nhận đồ (không cho in thêm tem)
+        let matched = orders.filter(o => o.status !== 'delivered');
         if (q) {
-          matched = orders.filter(o => {
+          matched = matched.filter(o => {
             const hay = removeVietnameseTones(`${o.id} ${o.customerName} ${o.customerPhone || ''} ${formatDateVN(o.dueDate)}`).toLowerCase();
             return hay.includes(q);
           });
@@ -7067,6 +6990,43 @@
         document.getElementById('stat-delivered').textContent = orders.filter(o => o.status === 'delivered').length;
       }
 
+      let deliverDraggingOrderId = null;
+
+      function updateOrderStatusQuick(orderId, newStatus) {
+        const o = orders.find(x => x.id === orderId);
+        if (!o || o.status === newStatus) return;
+        o.status = newStatus;
+        const nowIso = new Date().toISOString();
+        o.updatedAt = nowIso;
+        if (o.status === 'delivered') {
+          o.deliveredAt = nowIso;
+          o.paid = true;
+        } else {
+          delete o.deliveredAt;
+        }
+        let releasedLabel = '';
+        if (o.status === 'delivered' && o.shelfLocation && o.shelfLocation.shelfId) {
+          releasedLabel = getOrderShelfLabel(o);
+          o.lastShelfLocation = { ...o.shelfLocation, releasedAt: nowIso };
+          delete o.shelfLocation;
+        }
+        safeSetStorage(STORAGE_KEY_ORDERS, orders);
+        updateActiveBadges();
+        renderDeliverTab();
+        renderRecentReceived();
+        renderAdminWarehouseTab();
+        if (currentTab === 'warehouse' && currentWarehouseHubTab === 'database') renderAdminDatabaseTab();
+        maybeAutoSyncDrive();
+        if (o.status === 'ready') {
+          const est = calcEstimatedOrderPrice(o);
+          showToast(est > 0 ? `Đã chuyển "Giặt xong" • Đề xuất: ${formatVND(est)}` : 'Đã chuyển sang "Giặt xong"', 'info');
+        } else if (o.status === 'delivered') {
+          showToast(releasedLabel ? `Đã giao & thu tiền • Giải phóng ${releasedLabel}` : `Đã giao & đánh dấu Đã thanh toán (${o.customerName})`, 'success');
+        } else {
+          showToast(`Đã chuyển "${o.customerName}" sang Đang giặt`, 'info');
+        }
+      }
+
       function calcEstimatedOrderPrice(order) {
         if (!order || !order.items) return 0;
         const prices = (settings && settings.prices) ? settings.prices : DEFAULT_SETTINGS.prices;
@@ -7099,14 +7059,31 @@
         let priceHtml = '';
         if (o.amount > 0) {
           priceHtml = `<p class="font-extrabold text-sm ${o.paid ? 'text-emerald-600' : 'text-slate-900'}">${formatVND(o.amount)}</p>`;
-        } else if (o.status === 'ready' && estPrice > 0) {
-          priceHtml = `<p class="font-extrabold text-xs text-sky-700">Tạm tính: ${formatVND(estPrice)}</p>`;
         } else {
           priceHtml = `<p class="font-bold text-xs text-slate-400">Chưa nhập tiền</p>`;
         }
 
+        // Hiện tạm tính đề xuất giá nổi bật khi đã giặt xong
+        const readyEstimateBarHtml = (o.status === 'ready' && estPrice > 0)
+          ? `<div class="mt-2 px-2.5 py-1.5 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-between gap-2">
+              <div class="text-[11px] font-extrabold text-sky-900 truncate">
+                Đề xuất giá: <span class="text-sky-700">${formatVND(estPrice)}</span>
+              </div>
+              ${o.amount !== estPrice ? `<button type="button" data-apply-est="${o.id}" class="px-2 py-0.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-extrabold shrink-0">Áp dụng</button>` : `<span class="text-[10px] font-bold text-emerald-700 shrink-0">✓ Đã áp dụng</span>`}
+            </div>`
+          : '';
+
+        // Nút đổi trạng thái nhanh ngay bên ngoài (không cần bấm vào trong)
+        const quickStatusBtnsHtml = `
+          <div class="mt-2 grid grid-cols-3 gap-1">
+            <button type="button" data-quick-status="washing" data-order-id="${o.id}" class="py-1.5 px-1 rounded-lg text-[10px] font-extrabold transition-all ${o.status === 'washing' ? 'bg-amber-500 text-white shadow-2xs' : 'bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-800'}">Đang giặt</button>
+            <button type="button" data-quick-status="ready" data-order-id="${o.id}" class="py-1.5 px-1 rounded-lg text-[10px] font-extrabold transition-all ${o.status === 'ready' ? 'bg-sky-600 text-white shadow-2xs' : 'bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-800'}">Giặt xong</button>
+            <button type="button" data-quick-status="delivered" data-order-id="${o.id}" class="py-1.5 px-1 rounded-lg text-[10px] font-extrabold transition-all ${o.status === 'delivered' ? 'bg-emerald-600 text-white shadow-2xs' : 'bg-slate-100 hover:bg-emerald-100 text-slate-600 hover:text-emerald-800'}">Đã giao</button>
+          </div>
+        `;
+
         return `
-          <div data-select-order="${o.id}" class="rounded-2xl p-3 cursor-pointer transition-all border-2 border-l-[5px] ${accentCls} ${isSelected ? 'bg-sky-50/95 border-sky-500 shadow-md' : 'bg-white hover:bg-slate-50/80 border-slate-200/90 shadow-xs'}">
+          <div draggable="true" data-deliver-drag-id="${o.id}" data-select-order="${o.id}" class="rounded-2xl p-3 cursor-pointer transition-all border-2 border-l-[5px] ${accentCls} ${isSelected ? 'bg-sky-50/95 border-sky-500 shadow-md' : 'bg-white hover:bg-slate-50/80 border-slate-200/90 shadow-xs'}">
             <div class="flex items-start justify-between gap-2 pb-2 border-b border-slate-100">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -7134,10 +7111,12 @@
               </div>
             </div>
 
+            ${readyEstimateBarHtml}
             ${photosStripHtml}
+            ${quickStatusBtnsHtml}
 
             ${showQuickContact ? `
-              <div class="mt-2.5 flex items-center gap-1.5">
+              <div class="mt-2 flex items-center gap-1.5">
                 <button type="button" data-card-call="${o.id}" class="flex-1 py-1.5 px-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-700 text-[11px] font-bold flex items-center justify-center gap-1 transition-all">
                   <i data-lucide="phone-call" class="w-3 h-3"></i>
                   <span>Gọi</span>
@@ -7188,17 +7167,18 @@
           return;
         }
 
+        // Sắp xếp tăng dần: người lấy sớm hơn hiện từ trên xuống dưới
         const sortOrders = arr => [...arr].sort((a, b) => {
-          const ka = deliverGroupMode === 'dueDate' ? getISODateOnly(a.dueDate) : getISODateOnly(a.receivedAt);
-          const kb = deliverGroupMode === 'dueDate' ? getISODateOnly(b.dueDate) : getISODateOnly(b.receivedAt);
-          return kb.localeCompare(ka) || String(b.receivedAt || '').localeCompare(String(a.receivedAt || ''));
+          const ka = deliverGroupMode === 'dueDate' ? (getISODateOnly(a.dueDate) || '9999-99-99') : (getISODateOnly(a.receivedAt) || '9999-99-99');
+          const kb = deliverGroupMode === 'dueDate' ? (getISODateOnly(b.dueDate) || '9999-99-99') : (getISODateOnly(b.receivedAt) || '9999-99-99');
+          return ka.localeCompare(kb) || String(a.receivedAt || '').localeCompare(String(b.receivedAt || ''));
         });
 
         const showQuickContact = settings.features ? settings.features.quickContact !== false : true;
         const todayISO = getTodayISO(0);
 
         if (deliverFilter === 'all') {
-          // Bảng trạng thái 3 cột: Đang giặt | Giặt xong | Đã giao
+          // Bảng trạng thái 3 cột (hỗ trợ kéo thả trên máy tính)
           const cols = [
             { key: 'washing', title: 'Đang giặt', hdr: 'bg-amber-500 text-white', border: 'border-amber-200', bg: 'bg-amber-50/40' },
             { key: 'ready', title: 'Giặt xong', hdr: 'bg-sky-600 text-white', border: 'border-sky-200', bg: 'bg-sky-50/40' },
@@ -7207,12 +7187,12 @@
           listEl.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-start">` + cols.map(col => {
             const colOrders = sortOrders(filtered.filter(o => o.status === col.key));
             return `
-              <div class="rounded-2xl border ${col.border} ${col.bg} overflow-hidden">
+              <div data-deliver-drop-status="${col.key}" class="rounded-2xl border-2 ${col.border} ${col.bg} overflow-hidden transition-all">
                 <div class="${col.hdr} px-3.5 py-2.5 flex items-center justify-between">
                   <span class="font-extrabold text-sm">${col.title}</span>
                   <span class="px-2 py-0.5 rounded-full bg-white/20 text-xs font-extrabold">${colOrders.length}</span>
                 </div>
-                <div class="p-2.5 space-y-2.5 max-h-[70vh] overflow-y-auto">
+                <div class="p-2.5 space-y-2.5 max-h-[70vh] min-h-[120px] overflow-y-auto">
                   ${colOrders.length
                     ? colOrders.map((o, idx) => renderDeliverOrderCardHtml(o, idx, todayISO, showQuickContact)).join('')
                     : `<p class="text-xs text-slate-400 text-center py-6">Trống</p>`}
@@ -7221,7 +7201,6 @@
             `;
           }).join('') + `</div>`;
         } else {
-          // Lưới nhiều ô khi lọc 1 trạng thái cụ thể
           const sorted = sortOrders(filtered);
           listEl.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${sorted.map((o, idx) => renderDeliverOrderCardHtml(o, idx, todayISO, showQuickContact)).join('')}</div>`;
         }
@@ -9804,7 +9783,67 @@
         document.querySelectorAll('.deliver-filter-btn').forEach(btn => btn.addEventListener('click', () => { deliverFilter = btn.dataset.filter; renderDeliverList(); }));
         document.querySelectorAll('.group-mode-btn').forEach(btn => btn.addEventListener('click', () => { deliverGroupMode = btn.dataset.groupMode; renderDeliverList(); }));
 
-        document.getElementById('deliver-order-list').addEventListener('click', e => {
+        const deliverListEl = document.getElementById('deliver-order-list');
+        // Desktop Drag & Drop giữa các cột trạng thái
+        deliverListEl.addEventListener('dragstart', e => {
+          const card = e.target.closest('[data-deliver-drag-id]');
+          if (!card) return;
+          deliverDraggingOrderId = card.dataset.deliverDragId;
+          card.classList.add('opacity-50');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', deliverDraggingOrderId);
+          }
+        });
+        deliverListEl.addEventListener('dragend', e => {
+          const card = e.target.closest('[data-deliver-drag-id]');
+          if (card) card.classList.remove('opacity-50');
+          deliverDraggingOrderId = null;
+          deliverListEl.querySelectorAll('[data-deliver-drop-status]').forEach(col => col.classList.remove('ring-2', 'ring-sky-500'));
+        });
+        deliverListEl.addEventListener('dragover', e => {
+          const col = e.target.closest('[data-deliver-drop-status]');
+          if (!col) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          col.classList.add('ring-2', 'ring-sky-500');
+        });
+        deliverListEl.addEventListener('dragleave', e => {
+          const col = e.target.closest('[data-deliver-drop-status]');
+          if (col && !col.contains(e.relatedTarget)) col.classList.remove('ring-2', 'ring-sky-500');
+        });
+        deliverListEl.addEventListener('drop', e => {
+          const col = e.target.closest('[data-deliver-drop-status]');
+          if (!col) return;
+          e.preventDefault();
+          col.classList.remove('ring-2', 'ring-sky-500');
+          const oid = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || deliverDraggingOrderId;
+          const targetStatus = col.dataset.deliverDropStatus;
+          if (oid && targetStatus) updateOrderStatusQuick(oid, targetStatus);
+        });
+
+        deliverListEl.addEventListener('click', e => {
+          const qStatusBtn = e.target.closest('[data-quick-status]');
+          if (qStatusBtn) {
+            e.stopPropagation();
+            updateOrderStatusQuick(qStatusBtn.dataset.orderId, qStatusBtn.dataset.quickStatus);
+            return;
+          }
+          const applyEstBtn = e.target.closest('[data-apply-est]');
+          if (applyEstBtn) {
+            e.stopPropagation();
+            const o = orders.find(x => x.id === applyEstBtn.dataset.applyEst);
+            if (o) {
+              const est = calcEstimatedOrderPrice(o);
+              o.amount = est;
+              o.updatedAt = new Date().toISOString();
+              safeSetStorage(STORAGE_KEY_ORDERS, orders);
+              renderDeliverTab();
+              maybeAutoSyncDrive();
+              showToast(`Đã áp dụng giá đề xuất: ${formatVND(est)}`, 'success');
+            }
+            return;
+          }
           const zoomImg = e.target.closest('[data-card-zoom]');
           if (zoomImg) { e.stopPropagation(); openLightbox(zoomImg.dataset.cardZoom); return; }
           const callBtn = e.target.closest('[data-card-call]');
@@ -9825,34 +9864,7 @@
 
         document.querySelectorAll('.status-step-btn').forEach(btn => {
           btn.addEventListener('click', () => {
-            const o = orders.find(x => x.id === selectedOrderId);
-            if (!o) return;
-            o.status = btn.dataset.setStatus;
-            const nowIso = new Date().toISOString();
-            o.updatedAt = nowIso;
-            if (o.status === 'delivered') {
-              o.deliveredAt = nowIso;
-              o.paid = true;
-            } else {
-              delete o.deliveredAt;
-            }
-            let releasedLabel = '';
-            if (o.status === 'delivered' && o.shelfLocation && o.shelfLocation.shelfId) {
-              releasedLabel = getOrderShelfLabel(o);
-              o.lastShelfLocation = { ...o.shelfLocation, releasedAt: nowIso };
-              delete o.shelfLocation;
-            }
-            safeSetStorage(STORAGE_KEY_ORDERS, orders);
-            updateActiveBadges();
-            renderDeliverTab();
-            renderAdminWarehouseTab();
-            if (currentTab === 'warehouse' && currentWarehouseHubTab === 'database') renderAdminDatabaseTab();
-            maybeAutoSyncDrive();
-            if (o.status === 'ready') {
-              showToast(isSuperAdmin() ? 'Đã chuyển sang "Giặt xong" — có thể xếp vào kệ trong Quản lý kho!' : 'Đã chuyển sang "Giặt xong" — bấm Gửi SMS / Zalo để báo khách!', 'info');
-            } else if (releasedLabel) {
-              showToast(`Đã giao khách & tự động giải phóng vị trí ${releasedLabel}`, 'success');
-            }
+            if (selectedOrderId) updateOrderStatusQuick(selectedOrderId, btn.dataset.setStatus);
           });
         });
 
